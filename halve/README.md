@@ -3,7 +3,7 @@
 Cut a shape into two exactly equal halves with one straight swipe. You are
 scored on how wrong you were, to two decimal places.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Halve (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.halve`
 
@@ -39,7 +39,7 @@ Capped interstitial between runs. Pro for the full shape archive and history.
 |---|---|
 | `docs/` | `SPEC.md` — shape generation, area maths, scoring |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

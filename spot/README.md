@@ -3,7 +3,7 @@
 Five penalties, then five in goal. Your shots are replayed against other
 players' keepers, and theirs against yours.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Spot (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.spot`
 
@@ -46,7 +46,7 @@ between duels. Pro for history, opponent tendencies and no ads.
 |---|---|
 | `docs/` | `SPEC.md` — shot model, keeper model, duel format |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

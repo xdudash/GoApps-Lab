@@ -7,6 +7,8 @@ about that product lives inside its folder.
 
 ```
 /docs                     Studio-wide standards: process, release checklist
+/shared/web/core/         The arcade kit: the shell every game runs inside
+/shared/web/tools/        Headless check that plays every game end to end
 /_template/               Copy this to start a new product
 /<product>/
     README.md             What this product is, in English — read this first
@@ -28,13 +30,13 @@ it is not finished.
 | Folder | Product | Status |
 |---|---|---|
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
-| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Approved, not started |
-| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Approved, not started |
-| [`pour/`](pour/) | **Pour** — fill to an exact volume | Approved, not started |
-| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Approved, not started |
-| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Approved, not started |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Approved, not started |
-| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Approved, not started |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Web MVP playable |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Web MVP playable |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Web MVP playable |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Web MVP playable |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Web MVP playable |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Web MVP playable |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Web MVP playable |
 
 ## Starting a new product
 
@@ -46,6 +48,22 @@ Then fill `<product-slug>/README.md` before writing any code. If the README
 cannot be written convincingly — in particular the "why this product exists"
 and "growth" sections — that is a signal to reconsider the product rather than
 to start building it.
+
+## The arcade kit
+
+Every game runs inside one shared shell — [`shared/web/core`](shared/web/core/) —
+which owns the screens, the run loop, persistence, ranks, the daily challenge,
+the result screen, audio and charts. A game supplies only its own mechanic,
+typically a single file of two to three hundred lines.
+
+Seven games were built in parallel. Without one shell they would have become
+seven codebases with seven copies of the same storage bug.
+
+```bash
+python3 -m http.server 8788                               # from the repo root
+NODE_PATH=/opt/npm-tools/node_modules \
+  node shared/web/tools/smoke.js                          # plays all seven headless
+```
 
 ## Workflow
 

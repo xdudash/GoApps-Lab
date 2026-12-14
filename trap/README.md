@@ -3,7 +3,7 @@
 Clays launch from the house, cross the screen, and have to be broken before
 they fall. You shoot where the clay is going, not where it is.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Trap (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.trap`
 
@@ -43,7 +43,7 @@ clay. Capped interstitial between rounds. Pro for history and station practice.
 |---|---|
 | `docs/` | `SPEC.md` — launch model, shot model, scoring |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

@@ -3,7 +3,7 @@
 Flags, countries and capitals, scored on how fast you answer rather than on
 whether you can.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Flags (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.flags`
 
@@ -45,7 +45,7 @@ interstitial. Pro for continent-specific drills and full history.
 |---|---|
 | `docs/` | `SPEC.md` — dataset, question generation, scoring |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

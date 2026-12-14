@@ -3,7 +3,7 @@
 One finger, endless traffic — except the traffic is identical for every player
 that day.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Weave (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.weave`
 
@@ -48,7 +48,7 @@ for history, car skins and no ads.
 |---|---|
 | `docs/` | `SPEC.md` — traffic generation, difficulty curve, scoring |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

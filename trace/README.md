@@ -3,7 +3,7 @@
 Follow a line with your finger without leaving it. The line gets narrower and
 longer; the clock runs the whole time.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Trace (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.trace`
 
@@ -42,7 +42,7 @@ interstitial between runs. Pro for full history and the custom path generator.
 |---|---|
 | `docs/` | `SPEC.md` — path generation, scoring, progression |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step

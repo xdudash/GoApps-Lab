@@ -3,7 +3,7 @@
 Fill the glass to exactly the amount asked for. No markings, no second attempt,
 and the flow is never quite the same twice.
 
-**Status:** approved for development · nothing built yet
+**Status:** web MVP playable · iOS port not started
 **Working title:** Pour (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.pour`
 
@@ -43,7 +43,7 @@ interstitial. Pro for history and a free-pour practice mode.
 |---|---|
 | `docs/` | `SPEC.md` — flow model, scoring, difficulty |
 | `mockups/` | Screens and their generator |
-| `web/` | Web build — reference implementation |
+| [`web/`](web/) | Web build — reference implementation, playable |
 | `ios/` | Flutter port |
 
 ## Next step
