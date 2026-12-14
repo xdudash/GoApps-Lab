@@ -1,0 +1,182 @@
+// Halve — one straight swipe should split the shape into equal areas.
+// All geometry is polygons: shoelace area, Sutherland-Hodgman clipping.
+import { boot } from '../../../shared/web/core/shell.js';
+import { mean } from '../../../shared/web/core/score.js';
+
+const LIME = '#D8FA3A', RED = '#FF4D4D';
+const SHAPES = 10;
+
+const area = ring => {
+  let a = 0;
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const p = ring[i], q = ring[(i + 1) % n];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return Math.abs(a) / 2;
+};
+
+/** Keep the half-plane where side(p) >= 0. */
+function clip(ring, side) {
+  const out = [];
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    const da = side(a), db = side(b);
+    if (da >= 0) out.push(a);
+    if ((da >= 0) !== (db >= 0)) {
+      const t = da / (da - db);
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+  }
+  return out;
+}
+
+function makeShape(rng, i) {
+  const family = i < 3 ? 'convex' : i < 7 ? 'lobed' : 'pierced';
+  const n = 9 + Math.floor(rng() * 7);
+  const outer = [];
+  const lobes = family === 'lobed' ? 2 + Math.floor(rng() * 2) : 0;
+  const phase = rng() * 7;
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2;
+    let r = 0.62 + rng() * 0.12;
+    if (lobes) r *= 0.74 + 0.34 * Math.abs(Math.sin(a * lobes / 2 + phase));
+    outer.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+  }
+  const holes = [];
+  if (family === 'pierced') {
+    const hx = (rng() - 0.5) * 0.5, hy = (rng() - 0.5) * 0.5, hr = 0.14 + rng() * 0.1;
+    const hn = 8;
+    const hole = [];
+    for (let k = 0; k < hn; k++) {
+      const a = k / hn * Math.PI * 2;
+      hole.push({ x: hx + Math.cos(a) * hr, y: hy + Math.sin(a) * hr });
+    }
+    holes.push(hole.reverse());
+  }
+  return { family, outer, holes };
+}
+
+function cutError(shape, p, dir) {
+  const side = s => q => s * ((q.x - p.x) * dir.y - (q.y - p.y) * dir.x);
+  let left = area(clip(shape.outer, side(1)));
+  let right = area(clip(shape.outer, side(-1)));
+  for (const h of shape.holes) {
+    left -= area(clip(h, side(1)));
+    right -= area(clip(h, side(-1)));
+  }
+  left = Math.max(0, left); right = Math.max(0, right);
+  const tot = left + right;
+  return tot > 0 ? Math.abs(left - right) / tot : 1;
+}
+
+boot({
+  id: 'halve', name: 'Halve',
+  rules: 'One straight swipe should split the shape into two equal halves. Ten shapes, no retries.',
+  hint: 'One swipe per shape',
+  metricLabelShort: 'mean error',
+  curve: { floor: 0.12, ceil: 0 },           // inverted: a smaller error is better
+  useAccuracy: false,
+  countdown: false,
+
+  init(g) {
+    g.custom.i = 0;
+    g.custom.errors = [];
+    g.custom.shapes = Array.from({ length: SHAPES }, (_, i) => makeShape(g.rng, i));
+    g.custom.drag = null;
+    g.custom.flash = 0;
+  },
+
+  down(g, p) { if (!g.custom.locked) g.custom.drag = { a: p, b: p }; },
+  move(g, p) { if (g.custom.drag && !g.custom.locked) g.custom.drag.b = p; },
+  up(g) {
+    const C = g.custom;
+    if (!C.drag || C.locked) return;
+    const { a, b } = C.drag;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 26) { C.drag = null; return; }       // a tap is not a cut
+
+    const S = this._fit(g);
+    const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    const p = { x: (a.x - S.cx) / S.r, y: (a.y - S.cy) / S.r };
+    const err = cutError(C.shapes[C.i], p, dir);
+    C.errors.push(err);
+    C.lastErr = err;
+    C.locked = true;
+    C.flash = g.now;
+    g.snd.hit(err < 0.02 ? 8 : 0);
+    g.buzz(err < 0.02 ? [8, 30, 8] : 10);
+    setTimeout(() => {
+      C.i++; C.drag = null; C.locked = false;
+    }, 850);
+  },
+
+  _fit(g) {
+    const r = Math.min(g.w, g.h) * 0.40;
+    return { cx: g.w / 2, cy: g.h / 2, r };
+  },
+
+  draw(g, c) {
+    const C = g.custom;
+    const shape = C.shapes[Math.min(C.i, SHAPES - 1)];
+    if (!shape) return;
+    const S = this._fit(g);
+    const X = q => S.cx + q.x * S.r, Y = q => S.cy + q.y * S.r;
+
+    c.beginPath();
+    shape.outer.forEach((q, i) => i ? c.lineTo(X(q), Y(q)) : c.moveTo(X(q), Y(q)));
+    c.closePath();
+    for (const h of shape.holes) {
+      c.moveTo(X(h[0]), Y(h[0]));
+      h.forEach((q, i) => i && c.lineTo(X(q), Y(q)));
+      c.closePath();
+    }
+    const flashing = C.flash && g.now - C.flash < 850;
+    c.fillStyle = flashing ? (C.lastErr < 0.02 ? 'rgba(216,250,58,.3)' : 'rgba(216,250,58,.16)')
+                           : 'rgba(216,250,58,.16)';
+    c.fill('evenodd');
+    c.strokeStyle = LIME; c.lineWidth = 2.4; c.stroke();
+
+    if (C.drag) {
+      const { a, b } = C.drag;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const L = Math.hypot(dx, dy) || 1;
+      const ux = dx / L * 2000, uy = dy / L * 2000;
+      c.setLineDash([8, 7]);
+      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(a.x - ux, a.y - uy); c.lineTo(a.x + ux, a.y + uy); c.stroke();
+      c.setLineDash([]);
+    }
+    if (flashing) {
+      c.fillStyle = C.lastErr < 0.02 ? LIME : (C.lastErr < 0.05 ? '#fff' : RED);
+      c.font = '800 34px Inter, sans-serif'; c.textAlign = 'center';
+      c.fillText(`${(C.lastErr * 100).toFixed(2)}%`, g.w / 2, S.cy + S.r + 54);
+    } else if (!C.drag) {
+      c.fillStyle = '#8A8F98'; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center';
+      c.fillText('Swipe to cut', g.w / 2, S.cy + S.r + 50);
+    }
+  },
+
+  hud(g) {
+    const C = g.custom;
+    const m = C.errors.length ? mean(C.errors) : 0;
+    return [
+      { v: `${Math.min(C.i + 1, SHAPES)}/${SHAPES}`, k: 'SHAPE' },
+      { v: C.lastErr != null ? `${(C.lastErr * 100).toFixed(2)}%` : '—', k: 'LAST' },
+      { v: C.errors.length ? `${(m * 100).toFixed(2)}%` : '—', k: 'MEAN' }
+    ];
+  },
+  progress(g) { return g.custom.errors.length / SHAPES; },
+  done(g) { return g.custom.errors.length >= SHAPES && !g.custom.locked; },
+  metric(g) { return mean(g.custom.errors); },
+  metricLabel(g) { return `${(mean(g.custom.errors) * 100).toFixed(2)}% mean error`; },
+  breakdown(g) {
+    const e = g.custom.errors;
+    const best = Math.min(...e), worst = Math.max(...e);
+    const under2 = e.filter(x => x < 0.02).length;
+    return [
+      { name: 'Best cut', value: `${(best * 100).toFixed(2)}%`, frac: 1 - best / 0.12 },
+      { name: 'Worst cut', value: `${(worst * 100).toFixed(2)}%`, frac: Math.max(0, 1 - worst / 0.12) },
+      { name: 'Under 2%', value: `${under2}/${SHAPES}`, frac: under2 / SHAPES }
+    ];
+  }
+});

@@ -1,0 +1,159 @@
+// Pour — hold to pour, release to stop, hit the target volume.
+// The flow ramps and surges, and a tail keeps dripping after release: a player
+// who releases exactly on the number overshoots. That tail is the skill.
+import { boot } from '../../../shared/web/core/shell.js';
+import { mean } from '../../../shared/web/core/score.js';
+
+const LIME = '#D8FA3A', RED = '#FF4D4D';
+const POURS = 8;
+
+function makePour(rng, i) {
+  const d = i / (POURS - 1);
+  return {
+    target: Math.round((70 + rng() * 210) / 5) * 5,
+    base: 18 + rng() * 26,
+    tau: 260 - 140 * d + rng() * 120,
+    amp: 0.10 + 0.25 * d * rng(),
+    period: 600 + rng() * 1200,
+    phase: rng() * 7,
+    tail: 90 + rng() * 70
+  };
+}
+
+const rateAt = (p, t) =>
+  p.base * (1 - Math.exp(-t / p.tau)) * (1 + p.amp * Math.sin(2 * Math.PI * t / p.period + p.phase));
+
+boot({
+  id: 'pour', name: 'Pour',
+  rules: 'Fill to exactly the amount asked for. The glass has no markings and the flow is never the same twice.',
+  hint: 'Hold to pour, release to stop',
+  metricLabelShort: 'mean error',
+  curve: { floor: 24, ceil: 0 },             // inverted: fewer millilitres of error is better
+  useAccuracy: false,
+  countdown: false,
+
+  init(g) {
+    g.custom.i = 0;
+    g.custom.errors = [];
+    g.custom.pours = Array.from({ length: POURS }, (_, i) => makePour(g.rng, i));
+    g.custom.poured = 0;
+    g.custom.state = 'ready';                // ready | pouring | tail | shown
+  },
+
+  down(g) {
+    const C = g.custom;
+    if (C.state !== 'ready') return;
+    C.state = 'pouring';
+    C.holdStart = g.now;
+    C.poured = 0;
+  },
+  up(g) {
+    const C = g.custom;
+    if (C.state !== 'pouring') return;
+    C.state = 'tail';
+    C.tailStart = g.now;
+    C.rateAtRelease = rateAt(C.pours[C.i], g.now - C.holdStart);
+  },
+
+  update(g, dt) {
+    const C = g.custom;
+    const p = C.pours[C.i];
+    if (!p) return;
+    if (C.state === 'pouring') {
+      C.poured += rateAt(p, g.now - C.holdStart) * dt / 1000;
+      if (C.poured > p.target * 3) { C.state = 'tail'; C.tailStart = g.now; C.rateAtRelease = 0; }
+    } else if (C.state === 'tail') {
+      const k = (g.now - C.tailStart) / p.tail;
+      if (k >= 1) {
+        const err = Math.abs(C.poured - p.target);
+        C.errors.push(err);
+        C.lastErr = C.poured - p.target;
+        C.state = 'shown';
+        C.shownAt = g.now;
+        g.snd.hit(err < 4 ? 8 : 0);
+        g.buzz(err < 4 ? [8, 30, 8] : 12);
+      } else {
+        C.poured += C.rateAtRelease * Math.max(0, 1 - k) * dt / 1000;
+      }
+    } else if (C.state === 'shown' && g.now - C.shownAt > 1000) {
+      C.i++; C.poured = 0; C.state = 'ready';
+    }
+  },
+
+  draw(g, c) {
+    const C = g.custom;
+    const p = C.pours[Math.min(C.i, POURS - 1)];
+    if (!p) return;
+    const gw = Math.min(g.w * 0.46, 190), gh = Math.min(g.h * 0.46, 290);
+    const gx = (g.w - gw) / 2, gy = g.h - gh - 60;
+    const maxV = 340;
+    const fill = Math.min(1, C.poured / maxV);
+
+    c.fillStyle = '#fff'; c.font = '800 54px Inter, sans-serif'; c.textAlign = 'center';
+    c.fillText(`${p.target}`, g.w / 2, gy - 72);
+    c.fillStyle = '#8A8F98'; c.font = '700 13px Inter, sans-serif';
+    c.fillText('MILLILITRES', g.w / 2, gy - 48);
+
+    // liquid
+    const lh = gh * fill;
+    c.save();
+    c.beginPath();
+    c.roundRect(gx, gy, gw, gh, [10, 10, 22, 22]);
+    c.clip();
+    c.fillStyle = 'rgba(216,250,58,.9)';
+    c.fillRect(gx, gy + gh - lh, gw, lh);
+    if (lh > 2) {
+      c.fillStyle = 'rgba(255,255,255,.35)';
+      c.beginPath();
+      c.ellipse(gx + gw / 2, gy + gh - lh, gw / 2, 5, 0, 0, 7);
+      c.fill();
+    }
+    c.restore();
+
+    c.strokeStyle = '#3A4049'; c.lineWidth = 2.5;
+    c.beginPath(); c.roundRect(gx, gy, gw, gh, [10, 10, 22, 22]); c.stroke();
+
+    if (C.state === 'pouring' || C.state === 'tail') {
+      const t = C.state === 'pouring' ? g.now - C.holdStart : 1e9;
+      const r = C.state === 'pouring' ? rateAt(p, t) : C.rateAtRelease * 0.4;
+      const wdt = Math.max(2, Math.min(11, r / 4));
+      c.fillStyle = 'rgba(216,250,58,.85)';
+      c.fillRect(g.w / 2 - wdt / 2, gy - 34, wdt, 34 + 6);
+    }
+
+    if (C.state === 'shown') {
+      const e = C.lastErr;
+      c.fillStyle = Math.abs(e) < 4 ? LIME : (Math.abs(e) < 12 ? '#fff' : RED);
+      c.font = '800 30px Inter, sans-serif';
+      c.fillText(`${e > 0 ? '+' : ''}${e.toFixed(1)} ml`, g.w / 2, gy + gh + 42);
+    } else if (C.state === 'ready') {
+      c.fillStyle = '#8A8F98'; c.font = '600 13px Inter, sans-serif';
+      c.fillText('Hold anywhere to pour', g.w / 2, gy + gh + 40);
+    }
+  },
+
+  hud(g) {
+    const C = g.custom;
+    return [
+      { v: `${Math.min(C.i + 1, POURS)}/${POURS}`, k: 'POUR' },
+      { v: C.lastErr != null ? `${C.lastErr > 0 ? '+' : ''}${C.lastErr.toFixed(0)}` : '—', k: 'LAST ML' },
+      { v: C.errors.length ? mean(C.errors).toFixed(1) : '—', k: 'MEAN ERR' }
+    ];
+  },
+  progress(g) { return g.custom.errors.length / POURS; },
+  done(g) { return g.custom.errors.length >= POURS && g.custom.state === 'ready'; },
+  metric(g) { return mean(g.custom.errors); },
+  metricLabel(g) { return `${mean(g.custom.errors).toFixed(1)} ml mean error`; },
+  breakdown(g) {
+    const e = g.custom.errors;
+    const best = Math.min(...e);
+    const under5 = e.filter(x => x < 5).length;
+    const over = e.length ? e.filter((x, i) => true).length : 0;
+    return [
+      { name: 'Closest pour', value: `${best.toFixed(1)} ml`, frac: Math.max(0, 1 - best / 24) },
+      { name: 'Within 5 ml', value: `${under5}/${POURS}`, frac: under5 / POURS },
+      { name: 'Worst pour', value: `${Math.max(...e).toFixed(1)} ml`,
+        frac: Math.max(0, 1 - Math.max(...e) / 60) }
+    ];
+  }
+});

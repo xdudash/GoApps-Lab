@@ -1,0 +1,153 @@
+// Weave — the traffic sequence is identical for every player that day.
+// The generator is a pure function of (seed, formation index) and the
+// simulation runs on a fixed 120 Hz accumulator, so the same seed produces the
+// same road on every device. That is the product's only claim; it has to hold.
+import { boot } from '../../../shared/web/core/shell.js';
+import { mulberry32 } from '../../../shared/web/core/rng.js';
+
+const LIME = '#D8FA3A';
+const LANES = 5;
+const STEP = 1000 / 120;
+const SPACING = 42;                       // metres between formations
+
+/** Pure: (seed, index) -> formation. No state, so web and Flutter can be
+ *  compared value by value. */
+function formation(seed, index) {
+  const r = mulberry32((seed ^ (index * 2654435761)) >>> 0);
+  r(); r();
+  const difficulty = Math.min(1, index * SPACING / 4200);
+  const blocked = 1 + Math.floor(difficulty * 2.4 + r() * 0.6);
+  const lanes = [];
+  const pool = [0, 1, 2, 3, 4];
+  for (let i = 0; i < Math.min(blocked, LANES - 1); i++) {
+    lanes.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  }
+  return { lanes, offset: (r() - 0.5) * 0.5, speedDelta: (r() - 0.5) * 0.3, index };
+}
+
+boot({
+  id: 'weave', name: 'Weave',
+  rules: 'One finger. The traffic is the same for every player today — the ranking is who drove it better.',
+  hint: 'Drag to steer',
+  metricLabelShort: 'distance',
+  curve: { floor: 250, ceil: 3800 },
+  useAccuracy: false,
+
+  init(g) {
+    g.custom.dist = 0;
+    g.custom.acc = 0;
+    g.custom.carX = 0.5;
+    g.custom.targetX = 0.5;
+    g.custom.cars = [];
+    g.custom.nextIndex = 0;
+    g.custom.near = 0;
+    g.custom.dead = false;
+    g.custom.nearFlash = 0;
+  },
+
+  move(g, p) { g.custom.targetX = Math.max(0.06, Math.min(0.94, p.x / g.w)); },
+  down(g, p) { g.custom.targetX = Math.max(0.06, Math.min(0.94, p.x / g.w)); },
+
+  update(g, dt) {
+    const C = g.custom;
+    if (C.dead) return;
+    C.acc += dt;
+    while (C.acc >= STEP) {
+      C.acc -= STEP;
+      const h = STEP / 1000;
+      const difficulty = Math.min(1, C.dist / 4200);
+      const scroll = 7.4 + 6.2 * difficulty;
+      C.dist += scroll * h;
+
+      // steering: constant lateral speed, never scaled by difficulty
+      const d = C.targetX - C.carX;
+      const maxStep = 1.25 * h;
+      C.carX += Math.max(-maxStep, Math.min(maxStep, d));
+
+      while (C.nextIndex * SPACING < C.dist + 120) {
+        const f = formation(g.seed, C.nextIndex);
+        for (const lane of f.lanes) {
+          C.cars.push({
+            lane, y: C.nextIndex * SPACING, speed: f.speedDelta,
+            off: f.offset, id: C.nextIndex + '-' + lane
+          });
+        }
+        C.nextIndex++;
+      }
+
+      const carLane = C.carX * LANES - 0.5;
+      for (let i = C.cars.length - 1; i >= 0; i--) {
+        const o = C.cars[i];
+        o.y -= o.speed * h * 8;
+        const rel = o.y - C.dist;                     // metres ahead of the player
+        if (rel < -18) { C.cars.splice(i, 1); continue; }
+        const laneDist = Math.abs((o.lane + o.off) - carLane);
+        if (Math.abs(rel) < 3.2 && laneDist < 0.78) { C.dead = true; g.snd.miss(); g.buzz(60); }
+        else if (Math.abs(rel) < 2.4 && laneDist < 1.25 && !o.counted) {
+          o.counted = true; C.near++; C.nearFlash = g.now; g.snd.hit(Math.min(C.near, 12));
+        }
+      }
+    }
+  },
+
+  draw(g, c) {
+    const C = g.custom;
+    const laneW = g.w / LANES;
+    const mPx = g.h / 46;                             // pixels per metre of road
+
+    c.fillStyle = '#0B0D10'; c.fillRect(0, 0, g.w, g.h);
+    c.strokeStyle = '#1A1E24'; c.lineWidth = 2;
+    for (let i = 1; i < LANES; i++) {
+      const x = i * laneW;
+      c.setLineDash([18, 22]);
+      c.lineDashOffset = -(C.dist * mPx) % 40;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, g.h); c.stroke();
+    }
+    c.setLineDash([]);
+
+    const carY = g.h - 110;
+    for (const o of C.cars) {
+      const rel = o.y - C.dist;
+      const y = carY - rel * mPx;
+      if (y < -60 || y > g.h + 60) continue;
+      const x = (o.lane + o.off + 0.5) * laneW;
+      c.fillStyle = '#39414C';
+      c.beginPath(); c.roundRect(x - laneW * 0.32, y - 30, laneW * 0.64, 60, 9); c.fill();
+      c.fillStyle = '#20252C';
+      c.fillRect(x - laneW * 0.22, y - 16, laneW * 0.44, 18);
+    }
+
+    if (C.nearFlash && g.now - C.nearFlash < 260) {
+      c.globalAlpha = (1 - (g.now - C.nearFlash) / 260) * 0.25;
+      c.fillStyle = LIME; c.fillRect(0, 0, g.w, g.h); c.globalAlpha = 1;
+    }
+
+    const px = C.carX * g.w;
+    c.fillStyle = C.dead ? '#FF4D4D' : LIME;
+    c.beginPath(); c.roundRect(px - laneW * 0.28, carY - 28, laneW * 0.56, 56, 9); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.45)';
+    c.fillRect(px - laneW * 0.18, carY - 14, laneW * 0.36, 16);
+  },
+
+  hud(g) {
+    const C = g.custom;
+    return [
+      { v: `${Math.round(C.dist)}`, k: 'METRES' },
+      { v: String(C.near), k: 'NEAR MISS' },
+      { v: `${(7.4 + 6.2 * Math.min(1, C.dist / 4200)).toFixed(1)}`, k: 'SPEED' }
+    ];
+  },
+  progress(g) { return Math.min(1, g.custom.dist / 3800); },
+  done(g) { return !!g.custom.dead; },
+  metric(g) { return g.custom.dist; },
+  metricLabel(g) { return `${Math.round(g.custom.dist)} m · ${g.custom.near} near misses`; },
+  breakdown(g) {
+    const C = g.custom;
+    return [
+      { name: 'Distance', value: `${Math.round(C.dist)} m`, frac: Math.min(1, C.dist / 3800) },
+      { name: 'Near misses', value: String(C.near), frac: Math.min(1, C.near / 40) },
+      { name: 'Top speed', value: `${(7.4 + 6.2 * Math.min(1, C.dist / 4200)).toFixed(1)} m/s`,
+        frac: Math.min(1, C.dist / 4200) }
+    ];
+  }
+});
