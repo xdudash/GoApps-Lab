@@ -1,34 +1,55 @@
 # GoApps Lab
 
-Repository for all GoApps Lab mobile products. One folder per product, each
-containing its specification, mockups and code.
+Every product the studio builds lives here. One folder per product; everything
+about that product lives inside its folder.
 
 ## Layout
 
 ```
-/docs                 Studio-wide standards: checklists, process, release rules
+/docs                     Studio-wide standards: process, release checklist
+/_template/               Copy this to start a new product
 /<product>/
-    docs/             Specification (SPEC.md), decisions, analytics plan
-    mockups/          Screen mockups (SVG) and exported previews
-    web/              Web version — built and validated first
-    ios/              Flutter / iOS version — built after the web version proves out
+    README.md             What this product is, in English — read this first
+    docs/
+        SPEC.md           Mechanics, formulas, scope, analytics
+    mockups/              Screen mockups and their generator
+    web/                  Web build — written and validated first
+    ios/                  Flutter / iOS port — written after the web build proves out
 ```
+
+**Every product folder starts with a `README.md` that explains, in plain
+English, what the product is and what the player actually does.** Anyone — a
+partner, a contractor, a future team member, or an agent — should understand
+the product from that one file without opening anything else. A folder without
+it is not finished.
 
 ## Products
 
-| Folder | Name | Stage |
+| Folder | Product | Status |
 |---|---|---|
-| `aim/` | Aim — mobile aim trainer | Web prototype |
+| [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
+
+## Starting a new product
+
+```bash
+cp -r _template <product-slug>
+```
+
+Then fill `<product-slug>/README.md` before writing any code. If the README
+cannot be written convincingly — in particular the "why this product exists"
+and "growth" sections — that is a signal to reconsider the product rather than
+to start building it.
 
 ## Workflow
 
-1. Specification goes in `docs/SPEC.md` before any code.
-2. Mockups go in `mockups/` and define the visual target.
-3. The **web version is built first** — it is cheap to iterate and can be tested
-   by real people in a browser within minutes.
-4. Only once the web version passes the prototype gate (see
-   `/docs/process.md`) is the iOS version started in `ios/`.
-5. Commits go straight to `main`. No pull requests, no review gates.
+1. `README.md` and `docs/SPEC.md` before any code.
+2. Mockups define the visual target.
+3. The **web build comes first** — cheap to iterate and testable by real people
+   in a browser within minutes.
+4. The web build must pass the prototype gate in [`docs/process.md`](docs/process.md)
+   before the iOS port is started.
+5. [`docs/checklist.md`](docs/checklist.md) must be fully ticked before release.
+6. Commits go straight to `main`. No pull requests, no review gates.
 
 ## Brand
 
