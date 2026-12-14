@@ -3,7 +3,7 @@
 Clays launch from the house, cross the screen, and have to be broken before
 they fall. You shoot where the clay is going, not where it is.
 
-**Status:** web MVP playable · iOS port not started
+**Status:** standalone web build playable, with advertising logic · iOS port not started
 **Working title:** Trap (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.trap`
 
@@ -31,6 +31,22 @@ same people, a different component of the same skill.
 
 The same 25 launches for everyone each day, one round. Result card: the score
 out of 25 drawn as the sport's own scorecard grid.
+
+## Advertising
+
+This game owns its advertising logic — `web/js/ads.js`, written for this game
+and shared with nothing.
+
+- **Interstitial:** one per 2 finished runs, never before the player has
+  finished two, never after a personal best, never during a run.
+- **Rewarded:** the shot map and your lead bias. Always player-initiated.
+- **Consent:** asked once before any personalised ad request, changeable in settings.
+- **Remove ads:** a purchase flag honoured by every placement.
+
+The web build has no AdMob SDK — the placements, the cap, the reward and the
+consent gate are real and testable, and a labelled overlay stands in for the
+creative. Google's official test unit ids are carried in `ads.js` so the Flutter
+port replaces one function and nothing else.
 
 ## Monetization
 

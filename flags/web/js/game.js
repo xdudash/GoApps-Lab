@@ -1,7 +1,6 @@
 // Flags — twenty questions, one clock. A wrong answer costs five seconds
 // rather than ending the run, so knowing every flag is not the ceiling:
 // knowing them quickly is.
-import { boot } from '../../../shared/web/core/shell.js';
 import { COUNTRIES, similar, flagSVG } from './data.js';
 
 const QUESTIONS = 20;
@@ -40,7 +39,7 @@ function buildQuiz(rng) {
   return quiz;
 }
 
-boot({
+export const GAME = {
   id: 'flags', name: 'Flags',
   rules: 'Twenty questions, one clock. A wrong answer adds five seconds — it does not stop the run.',
   hint: 'Answer as fast as you can',
@@ -138,5 +137,18 @@ boot({
       { name: 'Slowest answer', value: `${(slowest / 1000).toFixed(2)} s`,
         frac: Math.max(0, Math.min(1, (12000 - slowest) / 10000)) }
     ];
-  }
-});
+  },
+
+  /** Rewarded: the questions that actually cost you the clock. */
+  rewardDetail(g) {
+    const C = g.custom;
+    const rows = C.times.map((t, i) => ({ t, q: C.quiz[i] }))
+      .filter(r => r.q)
+      .sort((a, b) => b.t - a.t)
+      .slice(0, 6)
+      .map(r => `<div class="bar-t"><span>${r.q.country.n}${r.q.kind === 'capital' ? ' · capital' : ''}</span>
+                 <span>${(r.t / 1000).toFixed(2)} s</span></div>`).join('');
+    return `<div class="label">YOUR SLOWEST SIX</div>
+            <div style="margin-top:12px">${rows}</div>`;
+  },
+};

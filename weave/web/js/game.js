@@ -1,9 +1,8 @@
+import { mulberry32 } from './rng.js';
 // Weave — the traffic sequence is identical for every player that day.
 // The generator is a pure function of (seed, formation index) and the
 // simulation runs on a fixed 120 Hz accumulator, so the same seed produces the
 // same road on every device. That is the product's only claim; it has to hold.
-import { boot } from '../../../shared/web/core/shell.js';
-import { mulberry32 } from '../../../shared/web/core/rng.js';
 
 const LIME = '#D8FA3A';
 const LANES = 5;
@@ -25,7 +24,7 @@ function formation(seed, index) {
   return { lanes, offset: (r() - 0.5) * 0.5, speedDelta: (r() - 0.5) * 0.3, index };
 }
 
-boot({
+export const GAME = {
   id: 'weave', name: 'Weave',
   rules: 'One finger. The traffic is the same for every player today — the ranking is who drove it better.',
   hint: 'Drag to steer',
@@ -155,5 +154,15 @@ boot({
       { name: 'Top speed', value: `${(7.4 + 6.2 * Math.min(1, C.dist / 4200)).toFixed(1)} m/s`,
         frac: Math.min(1, C.dist / 4200) }
     ];
-  }
-});
+  },
+
+  /** A rewarded continue, offered once per run and never in the daily. */
+  canContinue(g) { return !!g.custom.dead; },
+  applyContinue(g) {
+    const C = g.custom;
+    C.dead = false;
+    // clear the road immediately around the player so the revive is survivable
+    C.cars = C.cars.filter(o => Math.abs(o.y - C.dist) > 26);
+    C.nearFlash = g.now;
+  },
+};

@@ -1,0 +1,305 @@
+// Halve — app shell: screens, run loop, scoring, result, advertising hooks.
+// This file belongs to Halve; nothing here is shared with another game.
+import { GAME } from './game.js';
+import { Store } from './store.js';
+import { Ads } from './ads.js';
+import { mulberry32, dailySeed } from './rng.js';
+import * as Snd from './audio.js';
+
+const $ = id => document.getElementById(id);
+const qsa = s => [...document.querySelectorAll(s)];
+const USES_CANVAS = true;
+const COUNTDOWN = false;
+
+const RANKS = [
+  ['BRONZE', 0], ['SILVER', 200], ['GOLD', 350], ['PLATINUM', 500],
+  ['DIAMOND', 650], ['MASTER', 780], ['GRANDMASTER', 890]
+];
+const rankOf = v => RANKS.reduce((a, r) => v >= r[1] ? r : a, RANKS[0]);
+const nextOf = v => RANKS.find(r => r[1] > v);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function score(metric, accuracy) {
+  const c = GAME.curve;
+  if (!isFinite(metric)) return 0;
+  let s = clamp(Math.round(1000 * (metric - c.floor) / (c.ceil - c.floor)), 0, 1000);
+  if (GAME.useAccuracy && accuracy != null) s = Math.round(s * (0.55 + 0.45 * clamp(accuracy, 0, 1)));
+  return s;
+}
+
+function trend(cv, values, h = 112) {
+  const w = cv.clientWidth || (cv.parentElement ? cv.parentElement.clientWidth - 36 : 0);
+  if (!w) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.height = h + 'px';
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+  if (values.length < 2) {
+    c.fillStyle = muted; c.font = '500 12px Inter, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('Not enough runs yet', w / 2, h / 2);
+    return;
+  }
+  const pad = 10, max = Math.max(...values), min = Math.min(...values);
+  const span = Math.max(1, max - min);
+  const X = i => pad + i * (w - pad * 2) / (values.length - 1);
+  const Y = v => h - pad - (v - min) / span * (h - pad * 2);
+  c.beginPath();
+  values.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)));
+  c.strokeStyle = accent; c.lineWidth = 2.4; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.stroke();
+  c.fillStyle = accent;
+  c.beginPath(); c.arc(X(values.length - 1), Y(values[values.length - 1]), 4, 0, 7); c.fill();
+}
+
+let g = null, raf = null, last = null, cancelCd = null, lastFrame = 0;
+
+function go(name) {
+  qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
+  if (name === 'home') home();
+}
+
+function home() {
+  const best = Store.best();
+  $('best').textContent = best;
+  const r = rankOf(best), n = nextOf(best);
+  $('rank').textContent = r[0];
+  $('toNext').textContent = n ? `${n[1] - best} points to ${n[0][0]}${n[0].slice(1).toLowerCase()}`
+                             : 'Top rank reached';
+  const st = Store.streak();
+  $('streak').textContent = st === 1 ? '1 day streak' : `${st} day streak`;
+  const l = Store.last();
+  $('lastScore').textContent = l ? l.score : '—';
+  $('weekRuns').textContent = Store.since(7 * 864e5).length;
+  trend($('trendHome'), Store.runs.slice(-20).map(x => x.score));
+  const d = dailySeed(), done = Store.dailyResult(d.key);
+  $('daily').disabled = !!done;
+  $('daily').textContent = done ? `DAILY DONE · ${done.score}` : 'DAILY CHALLENGE';
+}
+
+function start(daily) {
+  const seed = daily ? dailySeed().seed : (Math.random() * 2 ** 32) >>> 0;
+  go('run');
+  Snd.unlock();
+  Snd.setEnabled(Store.settings.sound !== false);
+  $('hint').textContent = GAME.hint || '';
+  $('prog').style.width = '0%';
+  $('ov').innerHTML = '';
+  const cv = $('cv');
+  cv.style.display = USES_CANVAS ? 'block' : 'none';
+
+  g = {
+    cv, c: cv.getContext('2d'), w: 0, h: 0, dpr: 1,
+    rng: mulberry32(seed), seed, daily,
+    t0: 0, now: 0, elapsed: 0, started: false, continued: 0,
+    custom: {}, pointer: { x: -999, y: -999, down: false },
+    overlay: $('ov'), snd: Snd,
+    haptics: Store.settings.haptics !== false,
+    buzz(p) { if (this.haptics && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },
+    finish() { end(); }
+  };
+  resize();
+  if (GAME.init) GAME.init(g);
+
+  const begin = () => { g.t0 = performance.now(); g.now = g.t0; lastFrame = g.t0; g.started = true;
+                        raf = requestAnimationFrame(loop); };
+  if (COUNTDOWN) countdown(3, begin); else begin();
+}
+
+function countdown(n, done) {
+  const el = $('cd'), num = $('cdNum');
+  el.hidden = false; num.textContent = n; Snd.tick();
+  let i = n;
+  const iv = setInterval(() => {
+    i--;
+    if (i <= 0) { clearInterval(iv); el.hidden = true; Snd.tick(true); cancelCd = null; done(); return; }
+    num.textContent = i; Snd.tick();
+  }, 650);
+  cancelCd = () => { clearInterval(iv); el.hidden = true; cancelCd = null; };
+}
+
+function stop() { if (raf) cancelAnimationFrame(raf); raf = null; if (g) g.started = false; }
+
+function loop(ts) {
+  if (!g || !g.started) return;
+  const dt = Math.min(ts - lastFrame, 50);
+  lastFrame = ts; g.now = ts; g.elapsed = ts - g.t0;
+
+  if (GAME.update) GAME.update(g, dt);
+  if (USES_CANVAS && GAME.draw) { g.c.clearRect(0, 0, g.w, g.h); GAME.draw(g, g.c); }
+
+  const hud = GAME.hud ? GAME.hud(g) : [];
+  ['A', 'B', 'C'].forEach((k, i) => {
+    $('h' + k).textContent = hud[i] ? hud[i].v : '';
+    $('k' + k).textContent = hud[i] ? hud[i].k : '';
+  });
+  $('prog').style.width = clamp((GAME.progress ? GAME.progress(g) : 0) * 100, 0, 100).toFixed(1) + '%';
+
+  if (GAME.done && GAME.done(g)) { offerContinue(); return; }
+  raf = requestAnimationFrame(loop);
+}
+
+/** A rewarded continue is offered only where the game supports one, never in
+ *  the daily challenge, and never more than once per run: a ranking you can
+ *  buy your way up is worthless. */
+async function offerContinue() {
+  stop();
+  if (!GAME.canContinue || g.daily || g.continued >= 1 || Ads.removed || !GAME.canContinue(g)) {
+    end(); return;
+  }
+  const choice = await new Promise(resolve => {
+    g.overlay.innerHTML = `
+      <div style="text-align:center">
+        <div class="label" style="margin-bottom:10px">RUN OVER</div>
+        <button class="btn primary" id="contBtn" style="margin-bottom:10px">WATCH AD · CONTINUE</button>
+        <button class="btn ghost" id="endBtn">END RUN</button>
+      </div>`;
+    $('contBtn').onclick = () => resolve(true);
+    $('endBtn').onclick = () => resolve(false);
+  });
+  g.overlay.innerHTML = '';
+  if (!choice) { end(); return; }
+  const earned = await Ads.rewarded('Continue this run');
+  if (!earned) { end(); return; }
+  g.continued++;
+  GAME.applyContinue(g);
+  g.started = true; lastFrame = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+
+async function end() {
+  if (!g) return;
+  stop();
+  const metric = GAME.metric ? GAME.metric(g) : 0;
+  const accuracy = GAME.accuracy ? GAME.accuracy(g) : null;
+  const prevBest = Store.best();
+  const s = score(metric, accuracy);
+  const run = Store.addRun({ score: s, metric, accuracy, ms: Math.round(g.elapsed),
+                            seed: g.seed, daily: !!g.daily, continued: g.continued });
+  if (g.daily) Store.setDaily(dailySeed().key, s);
+  last = { run, prevBest, isBest: s > prevBest, g };
+  Snd.finish(last.isBest);
+
+  go('result');
+  result();
+  await Ads.maybeInterstitial({ isBest: last.isBest });
+}
+
+function result() {
+  const { run, prevBest, isBest, g: rg } = last;
+  $('resTitle').textContent = run.daily ? 'DAILY CHALLENGE' : 'HALVE';
+  $('resScore').textContent = run.score;
+  $('resBadge').textContent = isBest && prevBest ? `NEW BEST  +${run.score - prevBest}`
+                            : isBest ? 'FIRST RUN' : `BEST ${prevBest}`;
+  $('resMetric').textContent = GAME.metricLabel ? GAME.metricLabel(rg) : '';
+  const bars = GAME.breakdown ? GAME.breakdown(rg) : [];
+  $('bars').innerHTML = bars.map(b => `
+    <div class="bar">
+      <div class="bar-t"><span>${b.name}</span><span>${b.value}</span></div>
+      <div class="bar-track"><div class="bar-fill" data-f="${b.frac}"></div></div>
+    </div>`).join('');
+  requestAnimationFrame(() => qsa('.bar-fill').forEach(el => {
+    el.style.width = clamp(+el.dataset.f, 0, 1) * 100 + '%';
+  }));
+  trend($('trend'), Store.runs.slice(-20).map(x => x.score), 120);
+
+  const rb = $('rewardBtn');
+  rb.style.display = GAME.rewardDetail && !GAME.canContinue ? '' : 'none';
+  rb.disabled = false;
+  rb.textContent = 'Reveal the perfect line';
+}
+
+/* ------------------------------------------------------------------ bind */
+$('play').onclick = () => start(false);
+$('daily').onclick = () => start(true);
+$('again').onclick = () => start(false);
+$('quit').onclick = () => { if (cancelCd) cancelCd(); stop(); go('home'); };
+qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+$('settingsBtn').onclick = () => go('settings');
+
+$('rewardBtn').onclick = async () => {
+  const btn = $('rewardBtn');
+  btn.disabled = true;
+  const earned = await Ads.rewarded('Reveal the perfect line');
+  if (!earned) { btn.disabled = false; return; }
+  btn.style.display = 'none';
+  const html = GAME.rewardDetail(last.g, last.run);
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.textAlign = 'left';
+  card.innerHTML = html;
+  $('bars').after(card);
+};
+
+$('share').onclick = () => {
+  const t = `Halve · ${last.run.score}` + (GAME.metricLabel ? `\n${GAME.metricLabel(last.g)}` : '');
+  if (navigator.share) navigator.share({ text: t }).catch(() => {});
+  else navigator.clipboard?.writeText(t);
+};
+
+$('setSound').checked = Store.settings.sound !== false;
+$('setHaptics').checked = Store.settings.haptics !== false;
+$('setSound').onchange = e => { Store.setSetting('sound', e.target.checked); Snd.setEnabled(e.target.checked); };
+$('setHaptics').onchange = e => Store.setSetting('haptics', e.target.checked);
+$('removeAds').onclick = () => {
+  if (Ads.removed) return;
+  if (confirm('Remove ads from Halve? (prototype: no payment is taken)')) {
+    Ads.purchaseRemoveAds();
+    $('removeAds').textContent = 'ADS REMOVED';
+  }
+};
+if (Ads.removed) $('removeAds').textContent = 'ADS REMOVED';
+$('resetConsent').onclick = async () => { Store.setConsent(null); await Ads.ensureConsent(); };
+$('resetData').onclick = () => {
+  if (confirm('Delete every run and setting for Halve?')) { Store.reset(); go('home'); }
+};
+
+function resize() {
+  if (!g) return;
+  const cv = $('cv');
+  const r = USES_CANVAS ? cv.getBoundingClientRect() : cv.parentElement.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  g.w = r.width; g.h = r.height; g.dpr = dpr;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  g.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (GAME.resized) GAME.resized(g);
+}
+new ResizeObserver(resize).observe($('cv').parentElement);
+
+const cv = $('cv');
+const local = e => {
+  const r = cv.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top,
+           at: (typeof e.timeStamp === 'number' && e.timeStamp > 0) ? e.timeStamp : performance.now() };
+};
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!g || !g.started) return;
+  const p = local(e); g.pointer = { ...p, down: true };
+  if (GAME.down) GAME.down(g, p);
+}, { passive: false });
+cv.addEventListener('pointermove', e => {
+  e.preventDefault();
+  if (!g) return;
+  const p = local(e); g.pointer.x = p.x; g.pointer.y = p.y;
+  if (g.started && GAME.move) GAME.move(g, p);
+}, { passive: false });
+const up = e => {
+  if (!g) return;
+  g.pointer.down = false;
+  if (g.started && GAME.up) GAME.up(g, local(e));
+};
+window.addEventListener('pointerup', up);
+window.addEventListener('pointercancel', up);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && g && g.started) { stop(); go('home'); }
+});
+window.addEventListener('pointerdown', () => Snd.unlock(), { once: true });
+
+go('home');
+window.__game = { GAME, Store, Ads, go, start, get g() { return g; } };

@@ -1,0 +1,102 @@
+/* Trap — Clay Shooting. GoApps Lab. */
+:root {
+  --bg:#15110D; --surf:#231C14; --surf2:#312619; --line:#45351F;
+  --accent:#FF7A2F; --muted:#9C8A74; --bad:#FF4D4D;
+  --r:10px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:var(--font);color:#fff;-webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;touch-action:manipulation}
+#app{position:relative;height:100svh;width:100%;max-width:560px;margin:0 auto;overflow:hidden}
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.screen.active{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 22px calc(28px + env(safe-area-inset-bottom))}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 0}
+.title{font-size:15px;font-weight:800;letter-spacing:2.4px;color:var(--accent)}
+.sub{font-size:11px;font-weight:600;letter-spacing:1.6px;color:var(--muted);margin-top:3px}
+.streak{font-size:12px;font-weight:700;color:var(--muted)}
+
+.label{font-size:10.5px;font-weight:700;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+.muted{color:var(--muted)} .small{font-size:12px;font-weight:500;line-height:1.5}
+.big{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:6px}
+.center{text-align:center}
+
+.hero{padding:22px 0 6px}
+.hero .num{font-size:64px;font-weight:800;letter-spacing:-2.5px;line-height:1;color:var(--accent)}
+.rank{display:inline-block;border:1.4px solid var(--line);color:var(--muted);border-radius:999px;
+  padding:6px 14px;font-size:11px;font-weight:800;letter-spacing:1.2px;margin-top:12px}
+
+.card{background:var(--surf);border-radius:var(--r);padding:18px;margin:12px 0}
+.card canvas{display:block;width:100%;height:auto;margin-top:8px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duo .card{margin:0}
+
+.btn{border:0;border-radius:var(--r);padding:18px;font-family:inherit;font-size:14px;
+  font-weight:800;letter-spacing:1.2px;cursor:pointer;width:100%}
+.btn.primary{background:var(--accent);color:var(--bg)}
+.btn.ghost{background:transparent;border:1.4px solid var(--line);color:#fff}
+.btn+.btn{margin-top:10px}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.45}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row .btn+.btn{margin-top:0}
+
+.hud{display:flex;justify-content:space-between;padding:14px 22px 4px}
+.hud-cell.c{text-align:center} .hud-cell.r{text-align:right}
+.hud-v{font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.hud-k{font-size:9.5px;font-weight:700;letter-spacing:1.6px;color:var(--muted);margin-top:3px}
+.prog{height:3px;background:var(--surf2);margin:10px 22px 0;border-radius:2px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px}
+
+.stage{flex:1;margin:12px 14px;border-radius:var(--r);overflow:hidden;background:var(--surf);
+  border:1px solid var(--line);position:relative}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;padding:18px;pointer-events:none}
+.ov > *{pointer-events:auto}
+.foot{display:flex;align-items:center;justify-content:space-between;
+  padding:4px 22px calc(18px + env(safe-area-inset-bottom))}
+.foot .small{max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot .btn{width:auto;padding:11px 18px;font-size:11px;border-radius:999px}
+
+.cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.82);z-index:5}
+.cd[hidden]{display:none}
+.cd span{font-size:92px;font-weight:800;color:var(--accent);letter-spacing:-4px}
+
+.score{font-size:76px;font-weight:800;letter-spacing:-3px;line-height:1;margin:10px 0;color:var(--accent)}
+.bar{margin-bottom:15px}
+.bar-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.bar-t span:first-child{font-size:12px;font-weight:600;color:var(--muted)}
+.bar-t span:last-child{font-size:13px;font-weight:700}
+.bar-track{height:6px;background:var(--surf2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:var(--accent);border-radius:3px;
+  transition:width .5s cubic-bezier(.2,.9,.3,1)}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--surf);
+  border-radius:var(--r);padding:16px 18px;margin:10px 0;font-size:15px;font-weight:600}
+input[type=checkbox]{width:44px;height:26px;appearance:none;background:var(--surf2);border-radius:999px;
+  position:relative;cursor:pointer;transition:background .2s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;
+  border-radius:50%;background:#fff;transition:transform .2s}
+input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--bg)}
+
+/* ---- advertising ---- */
+.ad-layer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:flex;
+  align-items:center;justify-content:center;padding:24px}
+.ad-box{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+  padding:26px;max-width:420px;width:100%;text-align:center}
+.ad-tag{font-size:9.5px;font-weight:800;letter-spacing:1.6px;color:var(--muted);margin-bottom:16px}
+.ad-title{font-size:21px;font-weight:800;margin-bottom:10px}
+.ad-body{font-size:13.5px;line-height:1.6;color:var(--muted);margin-bottom:22px}
+.ad-skip{background:var(--surf2);color:#fff;border:0;border-radius:999px;padding:14px 26px;
+  font-family:inherit;font-size:13px;font-weight:800;letter-spacing:1px;cursor:pointer;min-width:96px}
+.ad-skip.primary{background:var(--accent);color:var(--bg)}
+.ad-skip:disabled{opacity:.5;cursor:default}
+.ad-row{display:flex;gap:10px;justify-content:center}
+.ad-reward{font-size:11.5px;font-weight:700;color:var(--accent);margin-top:14px;letter-spacing:.6px}

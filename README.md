@@ -7,8 +7,7 @@ about that product lives inside its folder.
 
 ```
 /docs                     Studio-wide standards: process, release checklist
-/shared/web/core/         The arcade kit: the shell every game runs inside
-/shared/web/tools/        Headless check that plays every game end to end
+/tools/                   Headless check that plays every game end to end
 /_template/               Copy this to start a new product
 /<product>/
     README.md             What this product is, in English — read this first
@@ -30,13 +29,13 @@ it is not finished.
 | Folder | Product | Status |
 |---|---|---|
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
-| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Web MVP playable |
-| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Web MVP playable |
-| [`pour/`](pour/) | **Pour** — fill to an exact volume | Web MVP playable |
-| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Web MVP playable |
-| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Web MVP playable |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Web MVP playable |
-| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Web MVP playable |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Standalone web build, with ad logic |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Standalone web build, with ad logic |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Standalone web build, with ad logic |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Standalone web build, with ad logic |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Standalone web build, with ad logic |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Standalone web build, with ad logic |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Standalone web build, with ad logic |
 
 ## Starting a new product
 
@@ -49,20 +48,19 @@ cannot be written convincingly — in particular the "why this product exists"
 and "growth" sections — that is a signal to reconsider the product rather than
 to start building it.
 
-## The arcade kit
+## Independence
 
-Every game runs inside one shared shell — [`shared/web/core`](shared/web/core/) —
-which owns the screens, the run loop, persistence, ranks, the daily challenge,
-the result screen, audio and charts. A game supplies only its own mechanic,
-typically a single file of two to three hundred lines.
+Every game is a standalone build: its own HTML, its own stylesheet and palette,
+its own storage, its own audio, its own advertising logic and its own mechanic.
+No game imports anything from another, and none of them share a framework.
+Changing one cannot break another.
 
-Seven games were built in parallel. Without one shell they would have become
-seven codebases with seven copies of the same storage bug.
+The only shared thing in this repository is `tools/smoke.js`, a development
+script that plays every game headlessly — it ships with nothing.
 
 ```bash
-python3 -m http.server 8788                               # from the repo root
-NODE_PATH=/opt/npm-tools/node_modules \
-  node shared/web/tools/smoke.js                          # plays all seven headless
+python3 -m http.server 8788                              # from the repo root
+NODE_PATH=/opt/npm-tools/node_modules node tools/smoke.js
 ```
 
 ## Workflow

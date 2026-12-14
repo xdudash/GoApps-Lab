@@ -1,6 +1,5 @@
 // Trace — follow the line without leaving it.
 // Leaving never ends the run; it costs time. That is the whole design.
-import { boot } from '../../../shared/web/core/shell.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D', DIM = '#2A2F37';
 
@@ -49,7 +48,7 @@ function segDist(px, py, a, b) {
   return { d: Math.hypot(px - (a.x + dx * t), py - (a.y + dy * t)), t };
 }
 
-boot({
+export const GAME = {
   id: 'trace', name: 'Trace',
   rules: 'Drag from the ring to the end without leaving the line. Drifting costs time, it never ends the run.',
   hint: 'Stay on the line',
@@ -161,5 +160,19 @@ boot({
       { name: 'Drift penalty', value: `${(C.drift / 1000).toFixed(1)}`,
         frac: Math.max(0, 1 - C.drift / 9000) }
     ];
-  }
-});
+  },
+
+  /** Rewarded: where the run actually leaked time. */
+  rewardDetail(g) {
+    const C = g.custom;
+    const total = Math.max(1, g.now - C.startAt);
+    const clean = Math.max(0, 1 - C.offTime / total);
+    return `<div class="label">DRIFT REPLAY</div>
+      <p class="small muted" style="margin:10px 0 0">
+        You held the line for ${(clean * 100).toFixed(1)}% of the run.
+        Time lost to drifting: ${(C.offTime / 1000).toFixed(2)} s, which cost
+        ${((C.offTime * 2 + C.drift * 0.5) / 1000).toFixed(2)} s once the penalty is applied.
+        Raw time was ${(total / 1000).toFixed(2)} s — a clean run at the same speed
+        would have scored as ${(total / 1000).toFixed(2)} s effective.</p>`;
+  },
+};

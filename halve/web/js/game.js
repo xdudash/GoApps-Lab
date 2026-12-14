@@ -1,7 +1,6 @@
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // Halve — one straight swipe should split the shape into equal areas.
 // All geometry is polygons: shoelace area, Sutherland-Hodgman clipping.
-import { boot } from '../../../shared/web/core/shell.js';
-import { mean } from '../../../shared/web/core/score.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D';
 const SHAPES = 10;
@@ -69,7 +68,7 @@ function cutError(shape, p, dir) {
   return tot > 0 ? Math.abs(left - right) / tot : 1;
 }
 
-boot({
+export const GAME = {
   id: 'halve', name: 'Halve',
   rules: 'One straight swipe should split the shape into two equal halves. Ten shapes, no retries.',
   hint: 'One swipe per shape',
@@ -178,5 +177,16 @@ boot({
       { name: 'Worst cut', value: `${(worst * 100).toFixed(2)}%`, frac: Math.max(0, 1 - worst / 0.12) },
       { name: 'Under 2%', value: `${under2}/${SHAPES}`, frac: under2 / SHAPES }
     ];
-  }
-});
+  },
+
+  /** Rewarded: every cut, worst first. */
+  rewardDetail(g) {
+    const rows = g.custom.errors
+      .map((e, i) => ({ e, i }))
+      .sort((a, b) => b.e - a.e)
+      .map(r => `<div class="bar-t"><span>Shape ${r.i + 1}</span>
+                 <span>${(r.e * 100).toFixed(2)}%</span></div>`).join('');
+    return `<div class="label">EVERY CUT, WORST FIRST</div>
+            <div style="margin-top:12px">${rows}</div>`;
+  },
+};

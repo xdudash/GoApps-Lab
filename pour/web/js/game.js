@@ -1,8 +1,7 @@
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // Pour — hold to pour, release to stop, hit the target volume.
 // The flow ramps and surges, and a tail keeps dripping after release: a player
 // who releases exactly on the number overshoots. That tail is the skill.
-import { boot } from '../../../shared/web/core/shell.js';
-import { mean } from '../../../shared/web/core/score.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D';
 const POURS = 8;
@@ -23,7 +22,7 @@ function makePour(rng, i) {
 const rateAt = (p, t) =>
   p.base * (1 - Math.exp(-t / p.tau)) * (1 + p.amp * Math.sin(2 * Math.PI * t / p.period + p.phase));
 
-boot({
+export const GAME = {
   id: 'pour', name: 'Pour',
   rules: 'Fill to exactly the amount asked for. The glass has no markings and the flow is never the same twice.',
   hint: 'Hold to pour, release to stop',
@@ -155,5 +154,20 @@ boot({
       { name: 'Worst pour', value: `${Math.max(...e).toFixed(1)} ml`,
         frac: Math.max(0, 1 - Math.max(...e) / 60) }
     ];
-  }
-});
+  },
+
+  /** Rewarded: the flow behind each pour, and whether you were over or under. */
+  rewardDetail(g) {
+    const C = g.custom;
+    const rows = C.pours.slice(0, C.errors.length).map((p, i) => {
+      const e = C.errors[i];
+      return `<div class="bar-t"><span>${p.target} ml · flow ${p.base.toFixed(0)} ml/s</span>
+              <span>${e.toFixed(1)} ml off</span></div>`;
+    }).join('');
+    const over = C.errors.length ? 'tail' : '';
+    return `<div class="label">FLOW CURVE PER POUR</div>
+            <div style="margin-top:12px">${rows}</div>
+            <p class="small muted" style="margin-top:12px">A faster base flow needs an
+            earlier release: the ${over} keeps running for up to 160 ms after you let go.</p>`;
+  },
+};

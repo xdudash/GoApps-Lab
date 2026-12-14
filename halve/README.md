@@ -3,7 +3,7 @@
 Cut a shape into two exactly equal halves with one straight swipe. You are
 scored on how wrong you were, to two decimal places.
 
-**Status:** web MVP playable · iOS port not started
+**Status:** standalone web build playable, with advertising logic · iOS port not started
 **Working title:** Halve (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.halve`
 
@@ -27,6 +27,22 @@ comparing, and it is cheap to build because it is geometry rather than physics.
 
 Ten shapes a day, the same ten for everyone, one attempt. The result card is a
 row of ten error percentages — compact, comparable, and meaningless to fake.
+
+## Advertising
+
+This game owns its advertising logic — `web/js/ads.js`, written for this game
+and shared with nothing.
+
+- **Interstitial:** one per 3 finished runs, never before the player has
+  finished two, never after a personal best, never during a run.
+- **Rewarded:** every cut ranked worst first. Always player-initiated.
+- **Consent:** asked once before any personalised ad request, changeable in settings.
+- **Remove ads:** a purchase flag honoured by every placement.
+
+The web build has no AdMob SDK — the placements, the cap, the reward and the
+consent gate are real and testable, and a labelled overlay stands in for the
+creative. Google's official test unit ids are carried in `ads.js` so the Flutter
+port replaces one function and nothing else.
 
 ## Monetization
 

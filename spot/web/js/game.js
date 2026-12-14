@@ -2,7 +2,6 @@
 // The keeper commits before the ball is struck and telegraphs it with a lean.
 // Without that tell the shooting half is a coin toss, and a coin toss is not a
 // skill game.
-import { boot } from '../../../shared/web/core/shell.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D', WHITE = '#fff';
 const ROUNDS = 5;
@@ -24,7 +23,7 @@ function opponent(rng) {
 }
 const pick = (o, rng) => rng() < o.bias ? o.favourite : Math.floor(rng() * 3);
 
-boot({
+export const GAME = {
   id: 'spot', name: 'Spot',
   rules: 'Five penalties, then five in goal. Watch the keeper lean — and hide your own.',
   hint: 'Drag from the ball to shoot',
@@ -238,5 +237,19 @@ boot({
       { name: 'Save rate', value: `${C.saves}/${ROUNDS}`, frac: C.saves / ROUNDS },
       { name: 'Total', value: `${C.goals + C.saves}/10`, frac: (C.goals + C.saves) / 10 }
     ];
-  }
-});
+  },
+
+  /** Rewarded: what the keepers you faced actually preferred. */
+  rewardDetail(g) {
+    const C = g.custom;
+    const names = ['left', 'centre', 'right'];
+    const rows = C.keepers.map((k, i) =>
+      `<div class="bar-t"><span>Keeper ${i + 1}</span>
+       <span>favours ${names[k.favourite]} · ${(k.bias * 100).toFixed(0)}% of the time</span></div>`
+    ).join('');
+    return `<div class="label">OPPONENT TENDENCIES</div>
+      <div style="margin-top:12px">${rows}</div>
+      <p class="small muted" style="margin-top:12px">A keeper who favours a corner
+      commits to it before you strike. The lean is visible 150 ms before the dive.</p>`;
+  },
+};

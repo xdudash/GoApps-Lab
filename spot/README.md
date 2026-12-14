@@ -3,7 +3,7 @@
 Five penalties, then five in goal. Your shots are replayed against other
 players' keepers, and theirs against yours.
 
-**Status:** web MVP playable · iOS port not started
+**Status:** standalone web build playable, with advertising logic · iOS port not started
 **Working title:** Spot (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.spot`
 
@@ -34,6 +34,22 @@ crowded — this wins on feel and on the duel structure or it does not win.
 A daily five-and-five against the day's shared opponent set — the same shots
 and the same keeper behaviour for every player that day, so the day's result is
 directly comparable. Result card: the 5×5 grid of goals and saves.
+
+## Advertising
+
+This game owns its advertising logic — `web/js/ads.js`, written for this game
+and shared with nothing.
+
+- **Interstitial:** one per 2 finished runs, never before the player has
+  finished two, never after a personal best, never during a run.
+- **Rewarded:** the keepers' tendencies. Always player-initiated.
+- **Consent:** asked once before any personalised ad request, changeable in settings.
+- **Remove ads:** a purchase flag honoured by every placement.
+
+The web build has no AdMob SDK — the placements, the cap, the reward and the
+consent gate are real and testable, and a labelled overlay stands in for the
+creative. Google's official test unit ids are carried in `ads.js` so the Flutter
+port replaces one function and nothing else.
 
 ## Monetization
 

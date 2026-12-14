@@ -3,7 +3,7 @@
 Follow a line with your finger without leaving it. The line gets narrower and
 longer; the clock runs the whole time.
 
-**Status:** web MVP playable · iOS port not started
+**Status:** standalone web build playable, with advertising logic · iOS port not started
 **Working title:** Trace (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.trace`
 
@@ -30,6 +30,22 @@ against their own record.
 One path per day, identical for everyone, one attempt, result card showing the
 effective time and the cleanest stretch. A fixed path is directly comparable
 between players, which is what makes the shared result worth posting.
+
+## Advertising
+
+This game owns its advertising logic — `web/js/ads.js`, written for this game
+and shared with nothing.
+
+- **Interstitial:** one per 3 finished runs, never before the player has
+  finished two, never after a personal best, never during a run.
+- **Rewarded:** a drift breakdown of the run. Always player-initiated.
+- **Consent:** asked once before any personalised ad request, changeable in settings.
+- **Remove ads:** a purchase flag honoured by every placement.
+
+The web build has no AdMob SDK — the placements, the cap, the reward and the
+consent gate are real and testable, and a labelled overlay stands in for the
+creative. Google's official test unit ids are carried in `ads.js` so the Flutter
+port replaces one function and nothing else.
 
 ## Monetization
 

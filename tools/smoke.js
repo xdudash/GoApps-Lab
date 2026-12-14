@@ -1,0 +1,188 @@
+/* Headless check for every game on the arcade kit: boots it, plays a run with a
+   game-specific bot, asserts a scored run was recorded, reports console errors
+   and writes a screenshot.
+   Usage:  node shared/web/tools/smoke.js [game ...]      (server on :8788) */
+const { chromium } = require('playwright');
+const fs = require('fs'); const path = require('path');
+
+const BASE = process.env.BASE || 'http://127.0.0.1:8788/';
+const OUT = path.join(__dirname, 'shots');
+const ALL = ['trace', 'halve', 'pour', 'trap', 'spot', 'flags', 'weave'];
+const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Each bot plays until the game ends. They are deliberately mediocre: the
+ *  point is that the mechanic runs and scores, not that it scores well. */
+const BOTS = {
+  async trace(page) {
+    const poly = await page.evaluate(() => {
+      const g = window.__game.g; const r = g.cv.getBoundingClientRect();
+      return g.custom.poly.map(p => ({ x: r.left + p.x, y: r.top + p.y }));
+    });
+    await page.mouse.move(poly[0].x, poly[0].y);
+    await page.mouse.down();
+    for (let i = 0; i < poly.length; i += 3) {
+      const j = (Math.random() - 0.5) * 7;
+      await page.mouse.move(poly[i].x + j, poly[i].y + j);
+      if (i % 30 === 0) await sleep(4);
+    }
+    const e = poly[poly.length - 1];
+    await page.mouse.move(e.x, e.y);
+    await page.mouse.up();
+  },
+  async halve(page) {
+    for (let k = 0; k < 10; k++) {
+      const box = await page.evaluate(() => {
+        const g = window.__game.g; if (!g) return null;
+        const r = g.cv.getBoundingClientRect();
+        return { cx: r.left + g.w / 2, cy: r.top + g.h / 2, s: Math.min(g.w, g.h) * 0.4 };
+      });
+      if (!box) break;
+      const a = Math.random() * Math.PI;
+      const off = (Math.random() - 0.5) * box.s * 0.3;
+      const dx = Math.cos(a) * box.s, dy = Math.sin(a) * box.s;
+      await page.mouse.move(box.cx - dx + off, box.cy - dy + off);
+      await page.mouse.down();
+      await page.mouse.move(box.cx + dx + off, box.cy + dy + off, { steps: 6 });
+      await page.mouse.up();
+      await sleep(950);
+    }
+  },
+  async pour(page) {
+    for (let k = 0; k < 8; k++) {
+      const target = await page.evaluate(() => {
+        const g = window.__game.g; if (!g) return null;
+        const p = g.custom.pours[g.custom.i]; return p ? p.target : null;
+      });
+      if (target == null) break;
+      await page.mouse.move(200, 500);
+      await page.mouse.down();
+      await sleep(Math.max(300, target * 28 + (Math.random() - 0.5) * 300));
+      await page.mouse.up();
+      await sleep(1300);
+    }
+  },
+  async trap(page) {
+    for (let k = 0; k < 25; k++) {
+      const btn = await page.$('#callBtn');
+      if (!btn) break;
+      try { await btn.click({ timeout: 1500 }); } catch (e) { /* hidden between birds */ }
+      await sleep(500 + Math.random() * 500);
+      const aim = await page.evaluate(() => {
+        const g = window.__game.g; if (!g || !g.custom.clay) return null;
+        const r = g.cv.getBoundingClientRect(); const c = g.custom.clay;
+        return { x: r.left + c.x + c.vx * 120, y: r.top + c.y + c.vy * 120 };
+      });
+      if (aim) { await page.mouse.move(aim.x, aim.y); await page.mouse.down(); await page.mouse.up(); }
+      await sleep(900);
+      const done = await page.evaluate(() => !window.__game.g || window.__game.g.custom.i >= 25);
+      if (done) break;
+    }
+  },
+  async spot(page) {
+    for (let k = 0; k < 12; k++) {
+      const st = await page.evaluate(() => {
+        const g = window.__game.g; if (!g || !g.started) return null;
+        const r = g.cv.getBoundingClientRect();
+        return { phase: g.custom.phase, locked: g.custom.locked,
+                 bx: r.left + g.w / 2, by: r.top + g.h - 70,
+                 left: r.left, w: g.w, top: r.top, h: g.h };
+      });
+      if (!st) break;
+      if (st.locked) { await sleep(700); continue; }
+      if (st.phase === 'shoot') {
+        await page.mouse.move(st.bx, st.by);
+        await page.mouse.down();
+        const dx = (Math.random() - 0.5) * st.w * 0.22;
+        await page.mouse.move(st.bx + dx, st.by - st.h * 0.3, { steps: 5 });
+        await page.mouse.up();
+      } else {
+        const x = st.left + st.w * (0.2 + Math.random() * 0.6);
+        await page.mouse.move(x, st.top + st.h * 0.6);
+        await page.mouse.down(); await page.mouse.up();
+      }
+      await sleep(1800);
+    }
+  },
+  async flags(page) {
+    for (let k = 0; k < 20; k++) {
+      const opt = await page.$$('[data-i]');
+      if (!opt.length) break;
+      try { await opt[Math.floor(Math.random() * opt.length)].click({ timeout: 1200 }); }
+      catch (e) { break; }
+      await sleep(520);
+    }
+  },
+  async weave(page) {
+    // Weave is endless by design, so the bot drives well for a while and then
+    // stops avoiding, to end the run and exercise the result path.
+    for (let k = 0; k < 500; k++) {
+      if (k > 220) { await sleep(40); continue; }
+      const st = await page.evaluate(() => {
+        const g = window.__game.g;
+        if (!g || !g.started || g.custom.dead) return null;
+        const r = g.cv.getBoundingClientRect();
+        const lanes = [0, 1, 2, 3, 4].filter(l =>
+          !g.custom.cars.some(c => Math.abs(c.lane + c.off - l) < 0.8 &&
+                                   c.y - g.custom.dist > -4 && c.y - g.custom.dist < 34));
+        const carLane = g.custom.carX * 5 - 0.5;
+        lanes.sort((a, b) => Math.abs(a - carLane) - Math.abs(b - carLane));
+        const target = lanes.length ? lanes[0] : carLane;
+        return { x: r.left + (target + 0.5) / 5 * g.w, y: r.top + g.h - 110 };
+      });
+      if (!st) break;
+      await page.mouse.move(st.x, st.y);
+      await sleep(26);
+    }
+  }
+};
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  const results = [];
+  for (const game of wanted) {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+      hasTouch: true, isMobile: true
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+    await page.goto(`${BASE}${game}/web/`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => !!window.__game, null, { timeout: 10000 });
+    await page.click('#play');
+    await page.waitForFunction(() => window.__game.g && window.__game.g.started,
+      null, { timeout: 10000 });
+    await page.screenshot({ path: path.join(OUT, game + '-run.png') });
+
+    await BOTS[game](page);
+
+    // A game that offers a rewarded continue blocks on that choice; the bot
+    // declines it, which is also how the decline path gets exercised.
+    const endBtn = await page.$('#endBtn');
+    if (endBtn) { try { await endBtn.click({ timeout: 2000 }); } catch (e) {} }
+
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-screen="result"]');
+      return el && el.classList.contains('active');
+    }, null, { timeout: 25000 }).catch(() => {});
+
+    const run = await page.evaluate(() => {
+      const r = window.__game.Store.last();
+      return r ? { score: r.score, metric: +(+r.metric).toFixed(2) } : null;
+    });
+    await page.screenshot({ path: path.join(OUT, game + '-result.png') });
+    results.push({ game, run, errors });
+    console.log(`${game.padEnd(7)} ${run ? `score ${String(run.score).padStart(4)}  metric ${run.metric}` : 'NO RUN RECORDED'}` +
+                (errors.length ? `  ERRORS: ${errors.slice(0, 2).join(' | ')}` : ''));
+    await ctx.close();
+  }
+  await browser.close();
+  const bad = results.filter(r => !r.run || r.errors.length);
+  console.log(bad.length ? `\nFAILED: ${bad.map(b => b.game).join(', ')}` : '\nall seven produced a scored run, no console errors');
+  process.exit(bad.length ? 1 : 0);
+})();

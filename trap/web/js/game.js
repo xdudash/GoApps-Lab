@@ -1,14 +1,13 @@
+const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // Trap — clay shooting. The pattern is placed where you tap, so you have to
 // shoot where the clay is going. It opens up with flight time: an early shot
 // is tight and must be accurate, a late one is forgiving but the clay is small.
-import { boot } from '../../../shared/web/core/shell.js';
-import { mean } from '../../../shared/web/core/score.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D', CLAY = '#E8803A';
 const CLAYS = 25;
 const MAX_FLIGHT = 2200;
 
-boot({
+export const GAME = {
   id: 'trap', name: 'Trap',
   rules: 'Call the clay, then lead it. Two shells per bird, 25 birds a round.',
   hint: 'Shoot ahead of the clay',
@@ -171,5 +170,24 @@ boot({
       { name: 'Lead bias', value: `${le > 0 ? 'ahead' : 'behind'} ${Math.abs(le).toFixed(0)} px`,
         frac: Math.max(0, 1 - Math.abs(le) / 90) }
     ];
-  }
-});
+  },
+
+  /** Rewarded: the shot map — lead bias is the one number worth changing. */
+  rewardDetail(g) {
+    const C = g.custom;
+    const ahead = C.leadErrors.filter(x => x > 0).length;
+    const behind = C.leadErrors.length - ahead;
+    const avg = C.leadErrors.length ? mean(C.leadErrors) : 0;
+    const bt = C.breakTimes.length ? mean(C.breakTimes) : 0;
+    return `<div class="label">SHOT MAP</div>
+      <div style="margin-top:12px">
+        <div class="bar-t"><span>Shots ahead of the bird</span><span>${ahead}</span></div>
+        <div class="bar-t"><span>Shots behind it</span><span>${behind}</span></div>
+        <div class="bar-t"><span>Average lead</span><span>${avg.toFixed(0)} px</span></div>
+        <div class="bar-t"><span>Mean break time</span><span>${bt ? Math.round(bt) : '—'} ms</span></div>
+      </div>
+      <p class="small muted" style="margin-top:12px">${avg < 0
+        ? 'You are shooting behind the bird. Move the tap further along its path.'
+        : 'You are leading the bird. Ease the tap back toward it.'}</p>`;
+  },
+};

@@ -3,11 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0D0E10">
-<title>Trap — GoApps Lab</title>
-<link rel="stylesheet" href="../../shared/web/core/shell.css">
+<meta name="theme-color" content="#15110D">
+<title>Trap — Clay Shooting</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
-<body><div id="app"></div>
-<script type="module" src="js/game.js"></script>
+<body>
+<div id="app">
+
+  <section class="screen" data-screen="home">
+    <header class="topbar">
+      <div><div class="title">TRAP</div><div class="sub">CLAY SHOOTING</div></div>
+      <div class="streak" id="streak"></div>
+    </header>
+    <div class="scroll">
+      <div class="hero center">
+        <div class="label">BEST</div>
+        <div class="num" id="best">0</div>
+        <div class="rank" id="rank">BRONZE</div>
+        <div class="small muted" id="toNext" style="margin-top:10px"></div>
+      </div>
+      <button class="btn primary" id="play">PLAY</button>
+      <button class="btn ghost" id="daily">DAILY CHALLENGE</button>
+      <div class="card">
+        <div class="label">LAST 20 RUNS</div>
+        <canvas id="trendHome"></canvas>
+      </div>
+      <div class="duo">
+        <div class="card"><div class="label">LAST</div><div class="big" id="lastScore">—</div>
+          <div class="small muted">broken</div></div>
+        <div class="card"><div class="label">THIS WEEK</div><div class="big" id="weekRuns">0</div>
+          <div class="small muted">runs</div></div>
+      </div>
+      <p class="small muted">Call the clay, then lead it. Two shells a bird, 25 birds a round.</p>
+      <button class="btn ghost" id="settingsBtn">SETTINGS</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="run">
+    <div class="hud">
+      <div class="hud-cell"><div class="hud-v" id="hA"></div><div class="hud-k" id="kA"></div></div>
+      <div class="hud-cell c"><div class="hud-v" id="hB"></div><div class="hud-k" id="kB"></div></div>
+      <div class="hud-cell r"><div class="hud-v" id="hC" style="color:var(--accent)"></div>
+        <div class="hud-k" id="kC"></div></div>
+    </div>
+    <div class="prog"><i id="prog"></i></div>
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="ov" id="ov"></div>
+      <div class="cd" id="cd" hidden><span id="cdNum">3</span></div>
+    </div>
+    <div class="foot">
+      <div class="small muted" id="hint"></div>
+      <button class="btn ghost" id="quit">QUIT</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="result">
+    <div class="scroll center">
+      <div class="label" id="resTitle" style="margin-top:18px"></div>
+      <div class="score" id="resScore">0</div>
+      <div class="rank" id="resBadge"></div>
+      <div class="small muted" id="resMetric" style="margin-top:10px"></div>
+      <div style="text-align:left;margin-top:26px" id="bars"></div>
+      <button class="btn ghost" id="rewardBtn">Show the shot map</button>
+      <div class="card"><div class="label">LAST 20 RUNS</div><canvas id="trend"></canvas></div>
+      <div class="row">
+        <button class="btn primary" id="again">RETRY</button>
+        <button class="btn ghost" id="share">SHARE</button>
+      </div>
+      <button class="btn ghost" data-go="home">HOME</button>
+    </div>
+  </section>
+
+  <section class="screen" data-screen="settings">
+    <div class="scroll">
+      <div class="label" style="margin:14px 0 4px">SETTINGS</div>
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <button class="btn ghost" id="removeAds">REMOVE ADS</button>
+      <button class="btn ghost" id="resetConsent">AD PREFERENCES</button>
+      <button class="btn ghost" id="resetData">DELETE ALL DATA</button>
+      <p class="small muted">Trap — Clay Shooting. GoApps Lab.<br>
+        Prototype build: ads are simulated, progress is stored in this browser only.</p>
+      <button class="btn ghost" data-go="home">BACK</button>
+    </div>
+  </section>
+
+</div>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
