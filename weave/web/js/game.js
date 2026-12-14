@@ -118,8 +118,14 @@ boot({
     }
 
     if (C.nearFlash && g.now - C.nearFlash < 260) {
-      c.globalAlpha = (1 - (g.now - C.nearFlash) / 260) * 0.25;
-      c.fillStyle = LIME; c.fillRect(0, 0, g.w, g.h); c.globalAlpha = 1;
+      // An edge glow, not a full-screen wash: a near miss should register at
+      // the periphery without repainting the road.
+      const a = (1 - (g.now - C.nearFlash) / 260) * 0.18;
+      const grd = c.createRadialGradient(g.w / 2, g.h * 0.7, g.h * 0.42,
+                                         g.w / 2, g.h * 0.7, g.h * 0.8);
+      grd.addColorStop(0, 'rgba(216,250,58,0)');
+      grd.addColorStop(1, `rgba(216,250,58,${a.toFixed(3)})`);
+      c.fillStyle = grd; c.fillRect(0, 0, g.w, g.h);
     }
 
     const px = C.carX * g.w;

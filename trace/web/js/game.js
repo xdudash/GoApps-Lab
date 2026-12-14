@@ -4,31 +4,31 @@ import { boot } from '../../../shared/web/core/shell.js';
 
 const LIME = '#D8FA3A', RED = '#FF4D4D', DIM = '#2A2F37';
 
-/** Catmull-Rom through the waypoints, sampled into a dense polyline. */
+/** Waypoints on a serpentine grid, jittered, then smoothed with Catmull-Rom.
+ *  A free random walk kept folding back on itself and left the path bunched in
+ *  one corner; a serpentine guarantees the path crosses the whole play area. */
 function buildPath(g, d) {
-  const m = 40 + 26 * (1 - d);
-  const w = g.w - m * 2, h = g.h - m * 2;
-  const n = 7 + Math.floor(d * 7);
+  const m = 44;
+  const cols = 3, rows = 4 + Math.round(d * 2);
+  const cw = (g.w - m * 2) / cols, ch = (g.h - m * 2) / rows;
   const pts = [];
-  let x = m + w * 0.12, y = m + h * 0.88;
-  pts.push({ x, y });
-  for (let i = 1; i <= n; i++) {
-    for (let tries = 0; tries < 24; tries++) {
-      const a = (g.rng() * 2 - 1) * Math.PI;
-      const step = (0.18 + g.rng() * 0.26) * Math.min(w, h);
-      const nx = x + Math.cos(a) * step, ny = y + Math.sin(a) * step;
-      if (nx < m || nx > m + w || ny < m || ny > m + h) continue;
-      let ok = true;
-      for (const p of pts.slice(0, -1)) if (Math.hypot(p.x - nx, p.y - ny) < step * 0.75) { ok = false; break; }
-      if (!ok) continue;
-      x = nx; y = ny; pts.push({ x, y }); break;
+  for (let r = 0; r < rows; r++) {
+    const idx = [...Array(cols).keys()];
+    if (r % 2) idx.reverse();
+    for (const ci of idx) {
+      pts.push({
+        x: m + cw * (ci + 0.5) + (g.rng() - 0.5) * cw * 0.55,
+        y: m + ch * (r + 0.5) + (g.rng() - 0.5) * ch * 0.45
+      });
     }
   }
+  pts.reverse();                       // start at the bottom of the screen
+
   const poly = [];
   const P = i => pts[Math.max(0, Math.min(pts.length - 1, i))];
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-    const steps = 26;
+    const steps = 30;
     for (let s = 0; s < steps; s++) {
       const t = s / steps, t2 = t * t, t3 = t2 * t;
       poly.push({

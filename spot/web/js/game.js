@@ -51,6 +51,8 @@ boot({
 
   _setup(g) {
     const C = g.custom;
+    // The last advance runs before done() is polled; there is no round to set up.
+    if (C.phase === 'keep' && C.round >= ROUNDS) { C.locked = true; return; }
     C.drag = null; C.ball = null; C.result = null; C.committed = null;
     C.leanAt = 0; C.locked = false;
     if (C.phase === 'shoot') {
