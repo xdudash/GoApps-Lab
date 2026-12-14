@@ -1,0 +1,51 @@
+# Trap — Clay Shooting
+
+Clays launch from the house, cross the screen, and have to be broken before
+they fall. You shoot where the clay is going, not where it is.
+
+**Status:** approved for development · nothing built yet
+**Working title:** Trap (App Store availability not verified)
+**Bundle id (proposed):** `com.goappslab.trap`
+
+## What the player does
+
+A round is 25 clays, five from each of five stations, exactly as in the sport.
+The player calls for the clay, it launches on a short random delay, and a tap
+fires a shot. A shot is a spreading pattern that exists for a few frames at the
+point it was fired — so a tap on the clay's current position misses, and the
+player has to lead the target.
+
+Scored on clays broken out of 25, with mean time-to-break as the tie-break.
+
+## Why this product exists
+
+Lead — aiming ahead of a moving target — is a genuine skill that almost no
+mobile game asks for, and it is the same skill the aim-trainer audience is
+already training. `clay shooting` and `skeet` are modest but real search terms
+with almost nothing decent behind them on mobile.
+
+It is also the natural second product for the audience Flickshot builds: the
+same people, a different component of the same skill.
+
+## Growth
+
+The same 25 launches for everyone each day, one round. Result card: the score
+out of 25 drawn as the sport's own scorecard grid.
+
+## Monetization
+
+Rewarded video for the shot map — where every pattern landed relative to the
+clay. Capped interstitial between rounds. Pro for history and station practice.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `docs/` | `SPEC.md` — launch model, shot model, scoring |
+| `mockups/` | Screens and their generator |
+| `web/` | Web build — reference implementation |
+| `ios/` | Flutter port |
+
+## Next step
+
+Prototype gate in `../docs/process.md`.

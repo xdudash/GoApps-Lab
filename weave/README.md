@@ -1,0 +1,57 @@
+# Weave — Same Road Every Day
+
+One finger, endless traffic — except the traffic is identical for every player
+that day.
+
+**Status:** approved for development · nothing built yet
+**Working title:** Weave (App Store availability not verified)
+**Bundle id (proposed):** `com.goappslab.weave`
+
+## What the player does
+
+The car moves left and right under one finger. Traffic comes down the road and
+speeds up the longer the run lasts. One touch ends it. The score is the
+distance survived.
+
+The whole difference from every other endless game is one sentence: **the
+traffic sequence is the same for everyone today.**
+
+## Why this product exists
+
+The endless-runner genre died of unfairness. Every run was a fresh roll of the
+dice, so comparing two players' scores compared their luck as much as their
+skill, and the leaderboard meant nothing. Fixing the sequence for the day turns
+the same mechanic into a sport: everyone drives the same road, so the ranking
+is the honest answer to who drove it better.
+
+This is the cheapest way to test whether the fixed-seed daily is really the
+growth loop the studio thinks it is, because here it is the *only* thing the
+product has.
+
+## Growth
+
+Weak on search — nobody looks for this. Growth depends entirely on the shared
+daily result, which is also exactly why it is worth building: it is a clean
+experiment on that loop, with no search traffic muddying the reading.
+
+If the daily loop cannot carry this product, it cannot carry the others either,
+and that is worth knowing early and cheaply.
+
+## Monetization
+
+Rewarded video to continue once in a non-daily run. Capped interstitial. Pro
+for history, car skins and no ads.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `docs/` | `SPEC.md` — traffic generation, difficulty curve, scoring |
+| `mockups/` | Screens and their generator |
+| `web/` | Web build — reference implementation |
+| `ios/` | Flutter port |
+
+## Next step
+
+Prototype gate in `../docs/process.md`. For this product the gate has a second
+question: do testers come back the next day? That is the thing being tested.

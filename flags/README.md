@@ -1,0 +1,53 @@
+# Flags — Speed Quiz
+
+Flags, countries and capitals, scored on how fast you answer rather than on
+whether you can.
+
+**Status:** approved for development · nothing built yet
+**Working title:** Flags (App Store availability not verified)
+**Bundle id (proposed):** `com.goappslab.flags`
+
+## What the player does
+
+Twenty questions, four options each, one after another with no pause between
+them. The clock runs continuously. A wrong answer adds five seconds — it does
+not stop the run. The result is a single time.
+
+Three question types: flag to country, country to capital, and outline to
+country.
+
+## Why this product exists
+
+`flags quiz` and `countries quiz` are large, evergreen search terms, and almost
+everything ranking for them is a lives-and-stars quiz where the answer is right
+or wrong and the run ends. Scoring on time instead changes who the product is
+for: someone who knows all two hundred flags still has somewhere to go, because
+knowing them in 40 seconds is a different achievement from knowing them in 90.
+
+It is the cheapest product on the approved list in content terms — the dataset
+is public domain and finite — which is what makes it worth building despite the
+crowded category.
+
+## Growth
+
+The same twenty questions for everyone each day, one attempt, result card
+showing the total time and the three slowest answers. Comparing times is
+meaningful in a way comparing scores out of twenty is not.
+
+## Monetization
+
+Rewarded video for a review of the answers you were slowest on. Capped
+interstitial. Pro for continent-specific drills and full history.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `docs/` | `SPEC.md` — dataset, question generation, scoring |
+| `mockups/` | Screens and their generator |
+| `web/` | Web build — reference implementation |
+| `ios/` | Flutter port |
+
+## Next step
+
+Prototype gate in `../docs/process.md`.

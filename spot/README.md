@@ -1,0 +1,54 @@
+# Spot — Penalty Duel
+
+Five penalties, then five in goal. Your shots are replayed against other
+players' keepers, and theirs against yours.
+
+**Status:** approved for development · nothing built yet
+**Working title:** Spot (App Store availability not verified)
+**Bundle id (proposed):** `com.goappslab.spot`
+
+## What the player does
+
+**Shooting:** drag back from the ball to set placement and power, release to
+strike. The keeper commits a fraction of a second before the ball is struck, so
+the player can be read — and can read.
+
+**Keeping:** an opponent's recorded shot is replayed. The player swipes to dive.
+The dive has to be committed before the ball is struck, which is exactly the
+problem a real keeper has.
+
+Five each way per duel. Most goals wins; sudden death on a tie.
+
+## Why this product exists
+
+The duel needs no live connection: a penalty is a sequence of independent
+one-second events, so a recorded shot replays against a live keeper with no
+loss of fidelity at all. That makes a genuinely competitive football game
+buildable by one person without a netcode budget.
+
+`penalty kick` is one of the largest global casual search terms. The category is
+crowded — this wins on feel and on the duel structure or it does not win.
+
+## Growth
+
+A daily five-and-five against the day's shared opponent set — the same shots
+and the same keeper behaviour for every player that day, so the day's result is
+directly comparable. Result card: the 5×5 grid of goals and saves.
+
+## Monetization
+
+Rewarded video to retake one missed penalty in the daily. Capped interstitial
+between duels. Pro for history, opponent tendencies and no ads.
+
+## Folders
+
+| Folder | Contents |
+|---|---|
+| `docs/` | `SPEC.md` — shot model, keeper model, duel format |
+| `mockups/` | Screens and their generator |
+| `web/` | Web build — reference implementation |
+| `ios/` | Flutter port |
+
+## Next step
+
+Prototype gate in `../docs/process.md`.

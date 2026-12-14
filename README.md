@@ -28,6 +28,13 @@ it is not finished.
 | Folder | Product | Status |
 |---|---|---|
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Approved, not started |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Approved, not started |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Approved, not started |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Approved, not started |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Approved, not started |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Approved, not started |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Approved, not started |
 
 ## Starting a new product
 
