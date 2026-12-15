@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GoApps Lab — seven games</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;font:400 16px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:#EEF2FF;background:#0B1026;
+  background-image:radial-gradient(90% 60% at 15% 0%,rgba(124,92,255,.30),transparent 60%),
+    radial-gradient(80% 50% at 90% 10%,rgba(79,209,255,.16),transparent 55%),
+    linear-gradient(180deg,#121a3d 0%,#0E1430 45%,#0B1026 100%);
+  background-attachment:fixed;padding:34px 20px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:13px;color:#A9B4DC}
+.dot{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 20deg,#FFC53D,#4FD1FF,#7C5CFF,#FFC53D)}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:22px 0 8px;font-weight:800}
+.sub{color:#A9B4DC;font-size:15px;max-width:48ch}
+.grid{display:grid;gap:12px;margin-top:26px}
+a.card{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;text-decoration:none;color:inherit;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}
+a.card:active{background:rgba(255,255,255,.10)}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;
+  font-weight:800;font-size:17px;color:#0E1430}
+.meta b{display:block;font-size:16.5px;letter-spacing:-.01em}
+.meta span{display:block;color:#A9B4DC;font-size:13.5px;margin-top:2px}
+.go{margin-left:auto;color:#6B77A6;font-size:20px}
+footer{margin-top:30px;color:#6B77A6;font-size:12.5px;line-height:1.7}
+.tag{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;font-size:10.5px;
+  letter-spacing:.08em;font-weight:700;background:rgba(255,197,61,.16);color:#FFC53D;vertical-align:2px}
+</style></head><body><div class="wrap">
+<div class="brand"><span class="dot"></span>GOAPPS LAB</div>
+<h1>Seven games, seven builds.</h1>
+<p class="sub">Each one is its own app — its own code, its own feel, its own scoring. Tap one to play it in the browser. Sound is on; put the phone off silent.</p>
+<div class="grid">
+  <a class="card" href="flags/web/"><span class="ico" style="background:#FFC53D">FL</span>
+    <span class="meta"><b>Flagly<span class="tag">NEW LOOK</span></b><span>Flags, capitals and a spinning globe · 188 countries</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="trace/web/"><span class="ico" style="background:#4FD1FF">TR</span>
+    <span class="meta"><b>Trace</b><span>Follow the line without leaving it</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="halve/web/"><span class="ico" style="background:#54E39B">HA</span>
+    <span class="meta"><b>Halve</b><span>Cut the shape exactly down the middle</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="pour/web/"><span class="ico" style="background:#FF9F2E">PO</span>
+    <span class="meta"><b>Pour</b><span>Fill to the line and stop</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="trap/web/"><span class="ico" style="background:#FF6B8B">TA</span>
+    <span class="meta"><b>Trap</b><span>Call the shot before it lands</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="spot/web/"><span class="ico" style="background:#B46CFF">SP</span>
+    <span class="meta"><b>Spot</b><span>Read the shooter, pick the corner</span></span><span class="go">&rsaquo;</span></a>
+  <a class="card" href="weave/web/"><span class="ico" style="background:#7C5CFF">WE</span>
+    <span class="meta"><b>Weave</b><span>Thread the gaps as the road speeds up</span></span><span class="go">&rsaquo;</span></a>
+</div>
+<footer>Prototypes from GoApps Lab · World Work, s.r.o.<br>
+Source: github.com/xdudash/GoApps-Lab · Ads are off in these builds.</footer>
+</div></body></html>
