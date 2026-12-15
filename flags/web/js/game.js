@@ -2,6 +2,7 @@
 // rather than ending the run, so knowing every flag is not the ceiling:
 // knowing them quickly is.
 import { COUNTRIES, WITH_FLAG, REGIONS, similar, sameRegion, flagSVG } from './data.js';
+import { Store } from './store.js';
 
 const QUESTIONS = 20;
 const PENALTY = 5000;
@@ -20,10 +21,16 @@ const shuffle = (arr, rng) => {
   return arr;
 };
 
-function buildQuiz(rng, count = QUESTIONS, region = 'All') {
+function buildQuiz(rng, count = QUESTIONS, region = 'All', weakNames = null) {
   const inRegion = c => region === 'All' || c.r === region;
-  const flagPool = WITH_FLAG.filter(inRegion);
-  const allPool = COUNTRIES.filter(inRegion);
+  const weakSet = weakNames ? new Set(weakNames) : null;
+  // In the weak-spot drill the questions come from your own history; the
+  // distractors still come from the whole pool, or the answers give themselves
+  // away.
+  const flagPool = WITH_FLAG.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
+  const allPool = COUNTRIES.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
+  const distractorPool = COUNTRIES.filter(inRegion);
+  const distractorFlags = WITH_FLAG.filter(inRegion);
   const quiz = [];
   const used = new Set();
   let guard = 0;
@@ -43,7 +50,8 @@ function buildQuiz(rng, count = QUESTIONS, region = 'All') {
     if (used.size >= source.length * 2) used.clear();
     used.add(key);
 
-    const near = kind === 'flag' ? similar(country, flagPool) : sameRegion(country, allPool);
+    const near = kind === 'flag' ? similar(country, distractorFlags)
+                                 : sameRegion(country, distractorPool);
     const distractors = [];
     const push = c => {
       if (c && c.n !== country.n && !distractors.some(d => d.n === c.n)) distractors.push(c);
@@ -55,7 +63,7 @@ function buildQuiz(rng, count = QUESTIONS, region = 'All') {
     push(near[3 + Math.floor(rng() * 4)]);
     let tries = 0;
     while (distractors.length < 3 && tries++ < 60) {
-      push(allPool[Math.floor(rng() * allPool.length)]);
+      push(distractorPool[Math.floor(rng() * distractorPool.length)]);
     }
     if (distractors.length < 3) continue;
 
@@ -77,7 +85,10 @@ export const GAME = {
       tagline: 'Twenty questions, one clock. A wrong answer adds five seconds.' },
     { id: 'survival', name: 'Survival',
       tagline: 'Three lives, no clock, and the questions keep coming. How far can you go?',
-      curve: { floor: 4, ceil: 60 } }
+      curve: { floor: 4, ceil: 60 } },
+    { id: 'weak', name: 'Weak Spots',
+      tagline: 'Built from the countries you get wrong and the ones you have not met yet.',
+      curve: { floor: 150000, ceil: 38000 } }
   ],
 
   missions: [
@@ -96,6 +107,8 @@ export const GAME = {
         localStorage.setItem('goapps.flags.regions', JSON.stringify(seen));
         return REGIONS.every(r => seen.includes(r));
       } },
+    { id: 'flags-learn50', text: 'Learn 50 countries (three correct in a row each)',
+      test: () => Store.learnedCount() >= 50 },
     { id: 'flags-capitals', text: 'Answer 25 capital questions correctly',
       test: (run, g) => {
         const n = +(localStorage.getItem('goapps.flags.caps') || 0) +
@@ -118,7 +131,11 @@ export const GAME = {
     g.custom.lives = 3;
     g.custom.bestStreak = 0;
     g.custom.region = g.region || 'All';
-    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS, g.custom.region);
+    const weak = g.mode === 'weak'
+      ? Store.weakest(COUNTRIES.filter(c => g.custom.region === 'All' || c.r === g.custom.region)
+                               .map(c => c.n), 60)
+      : null;
+    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS, g.custom.region, weak);
     g.custom.log = [];
     g.custom.i = 0;
     g.custom.wrong = 0;
@@ -165,6 +182,7 @@ export const GAME = {
           kind: q.kind, country: q.country, correct,
           chosen: q.options[i], ms: Math.round(g.now - C.qStart)
         });
+        Store.recordAnswer(q.country.n, correct);
         if (!correct) {
           C.wrong++;
           C.streak = 0;

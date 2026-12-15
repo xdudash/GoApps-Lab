@@ -1,6 +1,7 @@
 // Flags — app shell: screens, run loop, scoring, result, advertising hooks.
 // This file belongs to Flags; nothing here is shared with another game.
 import { GAME } from './game.js';
+import { COUNTRIES, REGIONS, flagSVG } from './data.js';
 import { Store } from './store.js';
 import { Ads } from './ads.js';
 import { mulberry32, dailySeed } from './rng.js';
@@ -96,6 +97,7 @@ function go(name) {
   qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
   if (name === 'home') { home(); startArt(); } else stopArt();
   if (name === 'stats') stats();
+  if (name === 'atlas') atlas();
 }
 
 function renderModes() {
@@ -139,6 +141,16 @@ function home() {
   const l = Store.last();
   $('lastScore').textContent = l ? l.score : '—';
   $('weekRuns').textContent = Store.since(7 * 864e5).length;
+  const learned = Store.learnedCount();
+  const total = COUNTRIES.length;
+  $('learnCount').textContent = learned;
+  $('learnOf').textContent = `of ${total} countries`;
+  $('learnBar').style.width = (learned / total * 100).toFixed(1) + '%';
+  const seen = Store.seenCount();
+  $('learnNote').textContent = seen === 0
+    ? 'A country counts as learned after three correct answers in a row.'
+    : `${seen} met · ${total - seen} not seen yet · learned after three in a row`;
+
   trend($('trendHome'),
         Store.runs.filter(r => (r.mode || activeMode) === activeMode &&
                                (r.region || 'All') === activeRegion)
@@ -331,6 +343,44 @@ function result() {
   rb.textContent = 'Review your slowest answers';
 }
 
+let atlasRegion = 'All';
+let atlasQuery = '';
+
+/** The atlas is the half the app was missing: somewhere to look a country up
+ *  instead of only being tested on it. */
+function atlas() {
+  const host = $('atlasRegions');
+  const regions = ['All', ...REGIONS];
+  host.innerHTML = regions.map(r =>
+    `<button class="chip${r === atlasRegion ? ' on' : ''}" data-ar="${r}">${r}</button>`).join('');
+  host.querySelectorAll('[data-ar]').forEach(b => b.onclick = () => {
+    atlasRegion = b.dataset.ar; atlas();
+  });
+
+  const q = atlasQuery.trim().toLowerCase();
+  const list = COUNTRIES.filter(c =>
+    (atlasRegion === 'All' || c.r === atlasRegion) &&
+    (!q || c.n.toLowerCase().includes(q) || c.cap.toLowerCase().includes(q)));
+
+  $('atlasCount').textContent = `${list.length} ${list.length === 1 ? 'country' : 'countries'}` +
+    (atlasRegion === 'All' ? '' : ` in ${atlasRegion}`);
+
+  $('atlasList').innerHTML = list.length ? list.map(c => {
+    const p = Store.progressFor(c.n);
+    const cls = !p ? '' : (p.streak >= 3 ? ' learned' : ' seen');
+    const flag = c.f ? flagSVG(c.f) : '<span>NO FLAG</span>';
+    const stat = p ? `${p.ok}/${p.seen} correct` : 'not met yet';
+    return `<div class="atlas-row">
+      <span class="atlas-flag">${flag}</span>
+      <span class="atlas-meta">
+        <span class="atlas-n">${c.n}</span>
+        <span class="atlas-c">${c.cap} · ${c.r} · ${stat}</span>
+      </span>
+      <span class="atlas-dot${cls}"></span>
+    </div>`;
+  }).join('') : '<div class="atlas-empty">Nothing matches that.</div>';
+}
+
 function stats() {
   const all = Store.runs;
   trend($('statTrend'), all.slice(-30).map(r => r.score), 130);
@@ -346,6 +396,8 @@ function stats() {
     ['Time played', ms > 3600000 ? `${(ms / 3600000).toFixed(1)} h` : `${Math.round(ms / 60000)} min`],
     ['Day streak', Store.streak()],
     ['Dailies done', Store.dailyCount()],
+    ['Countries learned', `${Store.learnedCount()}/${COUNTRIES.length}`],
+    ['Countries met', `${Store.seenCount()}/${COUNTRIES.length}`],
     ['Missions', `${Store.missionCount()}/${(GAME.missions || []).length}`]
   ];
   $('statTotals').innerHTML = '<div class="label" style="margin-bottom:4px">ALL TIME</div>' +
@@ -366,6 +418,8 @@ $('quit').onclick = () => { if (cancelCd) cancelCd(); stop(); go('home'); };
 qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 $('settingsBtn').onclick = () => go('settings');
 if ($('statsBtn')) $('statsBtn').onclick = () => go('stats');
+if ($('atlasBtn')) $('atlasBtn').onclick = () => go('atlas');
+if ($('atlasSearch')) $('atlasSearch').oninput = e => { atlasQuery = e.target.value; atlas(); };
 if ($('resetData2')) $('resetData2').onclick = () => {
   if (confirm('Delete every run, mission and setting?')) { Store.reset(); go('home'); }
 };

@@ -55,12 +55,31 @@ The same twenty questions for everyone each day, one attempt, result card
 showing the total time and the three slowest answers. Comparing times is
 meaningful in a way comparing scores out of twenty is not.
 
+## Atlas and learning
+
+The app does not only test — it teaches.
+
+**Atlas** lists all 188 countries with flag, capital and region, searchable by
+either name, filterable by region, and marked with what you personally know:
+not met, met, or learned.
+
+**Learning progress** is kept per country. A country counts as *learned* after
+three correct answers in a row — one lucky guess is not knowledge. The home
+screen shows how many of the 188 you have learned and how many you have not met
+yet.
+
+**Weak Spots** is a mode built from your own history: the countries you get
+wrong most often and the ones you have never seen. Distractors still come from
+the whole world, or the answers would give themselves away. A drill that
+repeats what you already know wastes the session.
+
 ## Modes
 
 | Mode | What changes |
 |---|---|
 | **Sprint** | Twenty questions against one clock. |
 | **Survival** | Three lives, no clock, questions without end. |
+| **Weak Spots** | Built from the countries you get wrong and the ones you have not met. |
 
 Each mode keeps its own personal best and its own scoring curve, so a score in
 one is never compared against the other.

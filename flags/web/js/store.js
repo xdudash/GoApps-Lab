@@ -4,6 +4,7 @@ const BLANK = {
   version: 1, runs: [], daily: {},
   settings: { sound: true, haptics: true },
   missions: {},              // { missionId: { at } }
+  progress: {},              // { country: { seen, ok, streak, last } }
   purchases: { removeAds: false },
   consent: null
 };
@@ -61,6 +62,37 @@ export const Store = {
     return true;
   },
   missionCount() { return Object.keys(state.missions).length; },
+
+  /* ---------------------------------------------------------- learning */
+  /** A country is counted as learned after three correct answers in a row:
+   *  one lucky guess is not knowledge, and the third removes most of the luck. */
+  recordAnswer(country, ok) {
+    const p = state.progress[country] || { seen: 0, ok: 0, streak: 0, last: 0 };
+    p.seen++;
+    if (ok) { p.ok++; p.streak++; } else { p.streak = 0; }
+    p.last = Date.now();
+    state.progress[country] = p;
+    save();
+  },
+  progressFor(country) { return state.progress[country] || null; },
+  learnedCount() {
+    return Object.values(state.progress).filter(p => p.streak >= 3).length;
+  },
+  seenCount() { return Object.keys(state.progress).length; },
+
+  /** Weakest first: countries answered wrong most often, then rarely seen ones.
+   *  A drill that repeats what you already know is a waste of the session. */
+  weakest(names, n) {
+    const scored = names.map(name => {
+      const p = state.progress[name];
+      if (!p) return { name, w: 0.55 };                 // unseen: worth asking
+      const rate = p.ok / Math.max(1, p.seen);
+      const recency = Math.min(1, (Date.now() - p.last) / (7 * 864e5));
+      return { name, w: (1 - rate) + (p.streak >= 3 ? -0.4 : 0.1) + recency * 0.2 };
+    });
+    scored.sort((a, b) => b.w - a.w);
+    return scored.slice(0, n).map(x => x.name);
+  },
   last() { return state.runs[state.runs.length - 1] || null; },
   since(ms) { const t = Date.now() - ms; return state.runs.filter(r => r.at >= t); },
   dailyResult(key) { return state.daily[key] || null; },

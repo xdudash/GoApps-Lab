@@ -156,3 +156,28 @@ input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--
 .stat-row span:last-child{font-weight:800}
 .new-mission{border:1.4px solid var(--accent);border-radius:var(--r);padding:14px 16px;
   margin:14px 0;font-size:13.5px;font-weight:700;color:var(--accent);text-align:left}
+
+/* ---- atlas and learning progress ---- */
+.learn-head{display:flex;align-items:baseline;gap:10px}
+.learn-head .big{margin-top:2px}
+.learn-track{height:7px;background:var(--surf2);border-radius:4px;overflow:hidden;margin:12px 0 8px}
+.learn-track i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px;
+  transition:width .6s cubic-bezier(.2,.9,.3,1)}
+.search{width:100%;background:var(--surf);border:1.4px solid var(--line);color:#fff;
+  border-radius:var(--r);padding:15px 16px;font-family:inherit;font-size:15px;
+  -webkit-user-select:text;user-select:text}
+.search::placeholder{color:var(--muted)}
+.search:focus{outline:none;border-color:var(--accent)}
+.atlas-row{display:flex;align-items:center;gap:13px;padding:11px 0;
+  border-bottom:1px solid var(--line)}
+.atlas-flag{width:50px;height:34px;flex:none;border-radius:5px;overflow:hidden;
+  background:var(--surf2);display:flex;align-items:center;justify-content:center}
+.atlas-flag span{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.5px}
+.atlas-meta{flex:1;min-width:0}
+.atlas-n{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.atlas-c{font-size:12px;color:var(--muted);margin-top:2px}
+.atlas-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--surf2)}
+.atlas-dot.seen{background:#6a6f85}
+.atlas-dot.learned{background:var(--accent)}
+.atlas-empty{padding:28px 0;text-align:center;color:var(--muted);font-size:13.5px}
