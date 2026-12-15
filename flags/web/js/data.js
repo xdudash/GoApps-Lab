@@ -249,8 +249,24 @@ export const isEasy = c => WELL_KNOWN.has(c.n);
 export const EASY_COUNTRIES = COUNTRIES.filter(isEasy);
 export const EASY_WITH_FLAG = EASY_COUNTRIES.filter(c => c.f);
 
+/** Two countries can share a flag exactly — Indonesia and Monaco are both a red
+ *  band over a white one. Asking either as a flag question produces a question
+ *  with two right answers, so neither is ever asked that way. They still appear
+ *  in the atlas and in capital questions. */
+const signature = c => c.f.t + '|' + (c.f.w || []).join('.') + '|' +
+  c.f.c.map(x => x.toUpperCase()).join(',');
+
+const SEEN = {};
+for (const c of COUNTRIES) {
+  if (!c.f) continue;
+  const k = signature(c);
+  (SEEN[k] = SEEN[k] || []).push(c.n);
+}
+export const AMBIGUOUS = new Set(
+  Object.values(SEEN).filter(list => list.length > 1).flat());
+
 /** Countries that can be asked as a flag question. */
-export const WITH_FLAG = COUNTRIES.filter(c => c.f);
+export const WITH_FLAG = COUNTRIES.filter(c => c.f && !AMBIGUOUS.has(c.n));
 
 /** Flags that look alike are the whole product: a quiz whose distractors are
  *  random is trivial. Similarity scores shared layout and shared colours. */

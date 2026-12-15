@@ -203,9 +203,11 @@ export const GAME = {
          <div class="ov-grid">
            ${labels.map((l, i) => `<button class="ov-opt" data-i="${i}">${l}</button>`).join('')}
          </div>
-         <div class="ov-note" style="margin-top:12px">${C.survival
-             ? `${'&#9679;'.repeat(Math.max(0, C.lives))}&nbsp; ${C.i} answered`
-             : `${C.i + 1} of ${QUESTIONS}`}</div>
+         <div class="ov-note">${
+             C.survival ? `${'&#9679;'.repeat(Math.max(0, C.lives))}&nbsp; ${C.i} answered`
+           : C.attack   ? `${C.points} point${C.points === 1 ? '' : 's'}`
+           : C.marathon ? `${C.i + 1} of ${C.total}`
+           : `${C.i + 1} of ${QUESTIONS}`}</div>
        </div>`;
 
     if (q.kind === 'where') {

@@ -34,11 +34,11 @@ shot () {
 
 echo "6.9 inch (1320x2868):"
 shot raw-1-home.png      "Every flag. Every capital."   "188 countries in one app"            6.9-1.png
-shot raw-2-question.png  "Three ways to be asked"       "Flag, capital, and capital to country" 6.9-2.png
+shot raw-2-question.png  "Four ways to be asked"        "Flag, capital, country, and place on the globe" 6.9-2.png
 shot raw-3-atlas.png     "A searchable atlas"           "Look a country up, not just get tested" 6.9-3.png
 shot raw-4-review.png    "See what you missed"          "Every question, wrong ones first"      6.9-4.png
-shot raw-5-records.png   "Beat your own records"        "Five modes across six regions"        6.9-5.png
-shot raw-6-stats.png     "Watch yourself improve"       "Progress kept for every country"      6.9-6.png
+shot raw-5-records.png   "Beat your own records"        "A best score for every mode and region"        6.9-5.png
+shot raw-6-modes.png     "Five ways to play"            "Sprint, Survival, Time Attack, Marathon, Weak Spots" 6.9-6.png
 shot raw-7-globe.png     "Find it on the globe"         "Where in the world is this country?"  6.9-7.png
 
 echo "6.5 inch (1242x2688):"

@@ -170,12 +170,22 @@ const BOTS = {
 
     await page.goto(`${BASE}${game}/web/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => !!window.__game, null, { timeout: 10000 });
-    // Each game now has two modes; MODE picks which one this pass plays.
-    if (MODE > 0) {
-      const chips = await page.$$('[data-mode]');
-      if (chips[MODE]) await chips[MODE].click();
+    // Two shapes of entry: a chip row on the home screen, or a mode screen
+    // behind the play button (Flags).
+    const chips = await page.$$('[data-mode]');
+    if (chips.length) {
+      if (MODE > 0 && chips[MODE]) await chips[MODE].click();
+      await page.click('#play');
+    } else {
+      await page.click('#play');
+      const cards = await page.waitForSelector('[data-m]', { timeout: 4000 }).catch(() => null);
+      if (cards) {
+        const all = await page.$$('[data-m]');
+        await all[Math.min(MODE, all.length - 1)].click();
+        await page.waitForSelector('#start', { timeout: 4000 });
+        await page.click('#start');
+      }
     }
-    await page.click('#play');
     // First run shows the onboarding card; dismiss it the way a player would.
     const got = await page.waitForSelector('.ad-layer button', { timeout: 3000 }).catch(() => null);
     if (got) await got.click();

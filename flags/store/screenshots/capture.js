@@ -79,14 +79,18 @@ const SEED = {
   await page.waitForTimeout(600);
   await shot('5-records');
 
-  await page.evaluate(() => window.__game.go('stats'));
+  await page.evaluate(() => window.__game.go('modes'));
   await page.waitForTimeout(700);
-  await shot('6-stats');
+  await shot('6-modes');
 
   // a live question
   await page.evaluate(() => window.__game.go('home'));
   await page.waitForTimeout(300);
   await page.click('#play');
+  await page.waitForSelector('[data-m]', { timeout: 5000 });
+  await page.click('[data-m="sprint"]');
+  await page.waitForSelector('#start', { timeout: 5000 });
+  await page.click('#start');
   await page.waitForFunction(() => window.__game.g && window.__game.g.started, null, { timeout: 9000 });
   // pick a flag question for the shot
   for (let i = 0; i < 6; i++) {
