@@ -1,18 +1,18 @@
 # Trace — Steady Hand
 
 Follow a line with your finger without leaving it. The line gets narrower and
-longer; the clock runs the whole time.
+longer; the clock runs the whole time. Leaving the line never ends a run — it
+costs time. That one decision is the whole design.
 
-**Status:** standalone web build playable, with advertising logic · iOS port not started
+**Status:** web build complete and playable · iOS port not started
 **Working title:** Trace (App Store availability not verified)
-**Bundle id (proposed):** `com.goappslab.trace`
+**Bundle id (proposed):** `com.worldwork.trace`
 
 ## What the player does
 
-A path is drawn across the screen. The player puts a finger on the start and
-drags to the end. Time counts from the first touch. Every millisecond spent
-outside the line is counted separately and added back as a penalty, so leaving
-the line is never fatal but always costs.
+A path is drawn across the screen. The player puts a finger on the start ring
+and drags to the end. Time counts from the first touch. Every millisecond spent
+outside the line is counted separately and added back as a penalty.
 
 The skill is the trade-off: go fast and drift, or go clean and lose the clock.
 
@@ -25,32 +25,39 @@ unpleasant — one slip and the attempt is gone. Scoring drift instead of
 punishing it turns the same interaction into something a player can grind
 against their own record.
 
-## Growth
-
-One path per day, identical for everyone, one attempt, result card showing the
-effective time and the cleanest stretch. A fixed path is directly comparable
-between players, which is what makes the shared result worth posting.
-
 ## Modes
 
 | Mode | What changes |
 |---|---|
-| **Classic** | Follow the line; drifting costs time. |
-| **Precision** | The narrowest lane and no clock — only drift is scored. |
+| **Classic** | One path. The clock runs and drifting is added to it. Difficulty follows the player's rank. |
+| **Precision** | The narrowest lane and no clock at all — only drift is scored. |
+| **Time Attack** | Forty-five seconds. Finish as many short paths as possible. |
+| **Endless** | Paths keep coming, each narrower than the last, against a drift allowance that shrinks with every one. |
 
 Each mode keeps its own personal best and its own scoring curve, so a score in
-one is never compared against the other.
+one is never compared against another.
+
+## Courses
+
+24 fixed courses in four chapters of six: First Steps, Curves, Narrow, Knots.
+A course is a shape, a difficulty, a lane width and a seed, so it is the same
+path for every player on every screen — which is what makes a time on it worth
+comparing.
+
+- **Stars.** Three per course, 72 in total. The targets are not fixed times:
+  they are derived from the path's own length and lane width at the size it is
+  actually played at, so a tall phone is not an advantage.
+- **Chapters unlock on stars** — 6, 16 and 30.
+- **Ghosts.** Beating your own time on a course stores that run. The next
+  attempt shows it as a dot moving along the same path, so you can see where
+  you were faster. Switchable in settings.
+- **Thumbnails.** Every course draws its own path on its card: the list is
+  shapes, not names.
 
 ## Missions
 
-Four missions, written against this game's own numbers rather than a generic
-"play ten times". They are checked when a run is scored, completed once, and
-listed on the statistics screen.
-
-## Statistics
-
-Score history across runs, best per mode, time played, day streak, dailies
-completed and mission progress.
+Eight, written against this game's own numbers rather than a generic "play ten
+times". Checked when a run is scored, completed once, listed under More.
 
 ## Advertising
 
@@ -59,7 +66,7 @@ and shared with nothing.
 
 - **Interstitial:** one per 3 finished runs, never before the player has
   finished two, never after a personal best, never during a run.
-- **Rewarded:** a drift breakdown of the run. Always player-initiated.
+- **Rewarded:** a breakdown of where the run lost time. Always player-initiated.
 - **Consent:** asked once before any personalised ad request, changeable in settings.
 - **Remove ads:** a purchase flag honoured by every placement.
 
@@ -67,22 +74,16 @@ and shared with nothing.
 no interstitial is shown, no consent is asked, the remove-ads purchase is hidden
 and rewarded content is simply granted — gating it behind an ad that cannot play
 would only be a dead button. Everything above stays in the code: turning ads on
-is flipping that flag and supplying real unit ids. Google's official test unit
-ids are already in the file so the Flutter port is mechanical.
-
-## Monetization
-
-Rewarded video for a replay of the run with the drift drawn in. Capped
-interstitial between runs. Pro for full history and the custom path generator.
+is flipping that flag and supplying real unit ids.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `docs/` | `SPEC.md` — path generation, scoring, progression |
-| `mockups/` | Screens and their generator |
 | [`web/`](web/) | Web build — reference implementation, playable |
-| `ios/` | Flutter port |
+| `store/` | App Store listing, ASO and screenshots |
+| `ios/` | Not started |
 
 ## Next step
 

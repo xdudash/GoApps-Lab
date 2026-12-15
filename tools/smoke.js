@@ -182,8 +182,9 @@ const BOTS = {
       if (cards) {
         const all = await page.$$('[data-m]');
         await all[Math.min(MODE, all.length - 1)].click();
-        await page.waitForSelector('#start', { timeout: 4000 });
-        await page.click('#start');
+        // Flags asks for a region before starting; Trace starts on the card.
+        const start = await page.waitForSelector('#start', { timeout: 2500 }).catch(() => null);
+        if (start) await start.click();
       }
     }
     // First run shows the onboarding card; dismiss it the way a player would.

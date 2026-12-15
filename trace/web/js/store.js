@@ -4,6 +4,8 @@ const BLANK = {
   version: 1, runs: [], daily: {},
   settings: { sound: true, haptics: true },
   missions: {},              // { missionId: { at } }
+  courses: {},               // { courseId: { stars, best, runs } }
+  ghosts: {},                // { courseId: [{ t, f }] } — best run, for the ghost
   purchases: { removeAds: false },
   consent: null
 };
@@ -55,6 +57,40 @@ export const Store = {
     return true;
   },
   missionCount() { return Object.keys(state.missions).length; },
+
+  /* ------------------------------------------------------------ courses */
+  course(id) { return state.courses[id] || null; },
+  /** Records a course attempt. Returns what improved, for the result screen. */
+  recordCourse(id, effective, stars) {
+    const c = state.courses[id] || { stars: 0, best: Infinity, runs: 0 };
+    const prevBest = c.best, prevStars = c.stars;
+    c.runs++;
+    if (effective < c.best) c.best = effective;
+    if (stars > c.stars) c.stars = stars;
+    state.courses[id] = c;
+    save();
+    return { improvedTime: effective < prevBest, prevBest,
+             improvedStars: stars > prevStars, prevStars };
+  },
+  starsIn(id) { return (state.courses[id] || {}).stars || 0; },
+  bestOn(id) { const c = state.courses[id]; return c && isFinite(c.best) ? c.best : null; },
+  totalStars() { return Object.values(state.courses).reduce((a, c) => a + (c.stars || 0), 0); },
+  coursesCleared() { return Object.values(state.courses).filter(c => c.stars > 0).length; },
+
+  /* ------------------------------------------------- ghosts of best runs */
+  /** A ghost is a list of {t, f}: milliseconds since the start, and how far
+   *  along the path the finger was. Resolution-independent, so it replays
+   *  correctly on any screen. */
+  ghost(id) { return state.ghosts[id] || null; },
+  setGhost(id, samples) {
+    if (!samples || samples.length < 4) return;
+    state.ghosts[id] = samples;
+    // ghosts are the biggest thing in here; keep only the twelve most recent
+    const keys = Object.keys(state.ghosts);
+    if (keys.length > 12) delete state.ghosts[keys[0]];
+    save();
+  },
+  hasGhost(id) { return !!state.ghosts[id]; },
   last() { return state.runs[state.runs.length - 1] || null; },
   since(ms) { const t = Date.now() - ms; return state.runs.filter(r => r.at >= t); },
   dailyResult(key) { return state.daily[key] || null; },
