@@ -2,8 +2,9 @@
 const KEY = 'goapps.halve.v1';
 const BLANK = {
   version: 1, runs: [], daily: {},
-  settings: { sound: true, haptics: true },
-  missions: {},              // { missionId: { at } }
+  settings: { sound: true, haptics: true, perfect: true },
+  missions: {},
+  figures: {},               // { figureId: { stars, best, runs } }              // { missionId: { at } }
   purchases: { removeAds: false },
   consent: null
 };
@@ -55,6 +56,24 @@ export const Store = {
     return true;
   },
   missionCount() { return Object.keys(state.missions).length; },
+
+  /* ------------------------------------------------------------ figures */
+  /** Records an attempt at a figure. Returns what improved, for the result. */
+  recordFigure(id, error, stars) {
+    const f = state.figures[id] || { stars: 0, best: Infinity, runs: 0 };
+    const prevBest = f.best, prevStars = f.stars;
+    f.runs++;
+    if (error < f.best) f.best = error;
+    if (stars > f.stars) f.stars = stars;
+    state.figures[id] = f;
+    save();
+    return { improvedError: error < prevBest, prevBest,
+             improvedStars: stars > prevStars, prevStars };
+  },
+  starsIn(id) { return (state.figures[id] || {}).stars || 0; },
+  bestOn(id) { const f = state.figures[id]; return f && isFinite(f.best) ? f.best : null; },
+  totalStars() { return Object.values(state.figures).reduce((a, f) => a + (f.stars || 0), 0); },
+  figuresCut() { return Object.values(state.figures).filter(f => f.stars > 0).length; },
   last() { return state.runs[state.runs.length - 1] || null; },
   since(ms) { const t = Date.now() - ms; return state.runs.filter(r => r.at >= t); },
   dailyResult(key) { return state.daily[key] || null; },

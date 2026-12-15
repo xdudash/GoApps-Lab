@@ -1,73 +1,89 @@
 # Halve — specification
 
 ## 1. What this is
-A judgement trainer. One interaction: a single straight cut that should split a
-shape into equal areas.
+A judgement trainer. One interaction: a single straight swipe that should split
+a shape into two equal areas.
 
 ## 2. Core loop
-1. A shape is drawn, centred, filling about 60% of the play area.
-2. The player drags; a live line follows the drag and the shape previews split.
-3. On release the line is fixed, the two areas are computed, the error is shown
-   with the perfect line revealed only if the player pays for it.
-4. Ten shapes per run.
+1. A shape appears, centred, scaled to a fixed radius.
+2. The player swipes. The swipe defines an infinite line, drawn live so the
+   angle is readable before release. A swipe shorter than 26 px is a tap and is
+   ignored.
+3. The two areas are measured and the error is shown, with the halves shaded
+   along the cut so the number has a picture beside it.
+4. After 950 ms the next shape arrives.
 
-## 3. Shape generation
-Deterministic from the seed. Four families, difficulty rising through the run:
-- **Convex** — 5–9 vertices on a jittered circle
-- **Concave** — the same with 1–3 vertices pulled inward past the hull
-- **Compound** — two overlapping convex shapes unioned
-- **Pierced** — a convex shape with one convex hole
+## 3. Geometry
+All polygons. Shoelace for area, Sutherland-Hodgman for clipping against the
+half-planes of the cut. Holes are rings wound the other way and are subtracted
+from whichever side they fall on.
 
-All shapes are stored as polygon rings (outer ring plus optional hole rings),
-so every later computation is polygon maths with no curves.
-
-## 4. The maths
-Area of a ring by the shoelace formula; a hole contributes negative area.
-A cut is a line `(p, dir)`; each ring is clipped against the two half-planes by
-Sutherland–Hodgman, giving two polygon sets. Then:
 ```
-error = |A_left - A_right| / (A_left + A_right)      // 0 .. 1
+error = |left/(left+right) - ratio| / max(ratio, 1-ratio)
 ```
-For a pierced shape the hole is clipped alongside the outer ring and subtracted
-from whichever side it falls in — a cut through a hole is the interesting case
-and must be handled exactly, not approximated.
+`ratio` is 0.5 everywhere except Thirds, where it is 1/3. Dividing by the larger
+share keeps the error on a 0..1 scale in both cases.
 
-The perfect line is not unique: for any convex shape there is a line through
-the centroid in every direction that bisects it. The reference line used for
-the reveal is the bisector nearest in angle to the player's cut, found by
-bisection on the offset at the player's angle — so the reveal shows how far
-the line was from being right, not a different line entirely.
+Every figure's outline is scaled so its bounding radius is the same, so no
+shape is harder merely for being drawn small.
 
-## 5. Scoring
-Per shape:
+## 4. The perfect cut
+For any direction there is exactly one line that splits a shape in the required
+ratio. `perfectParallel` finds it by 40 halvings of the offset along the cut's
+normal — exact to about 1e-12 — and the game draws it beside the player's cut.
+
+This is the single most instructive thing in the game, and it is honest: it
+compares the player against the best line *at the angle they chose*, not
+against an unrelated ideal.
+
+## 5. Shape families
+Fifteen: convex, blob, egg, drop, bar, lobed, star, fan, hook, pierced, ring,
+twin, crescent, sieve, dumbbell. Each takes its parameters from the seed, so
+two figures of the same family are not the same figure.
+
+In the endless modes the family pool widens with the shape index: the first
+three are from the plain six, then eleven, then all fifteen.
+
+## 6. Scoring
+Mode scores use a per-mode curve over the metric — mean error in Open, Blind
+and Thirds, shapes cleared in Survival and Time Attack.
+
+**Figures are scored against their own star thresholds**, because a plain disc
+and a pierced crescent are not the same task and should not pay the same.
+
 ```
-shapeScore = clamp(1000 * (1 - error / 0.12), 0, 1000)
+three = fig.star %          (0.8% on Disc, 3.0% on Last Cut)
+two   = three × 2.6
+one   = three × 6
 ```
-An error of 12% or worse scores zero; 0% scores 1000. Run score is the mean of
-the ten, with no accuracy multiplier — the error already is the accuracy.
 
-## 6. Daily challenge
-`seed = YYYYMMDD`, one attempt, the same ten shapes for everyone. Result card:
-mean error, best single cut, and a strip of ten bars sized by error.
+## 7. Progression
+- 24 figures, four chapters, 72 stars. Chapters open at 6, 16 and 30.
+- Survival starts with 12% allowed and tightens by 0.7 points a shape, to a
+  floor of 1%.
 
-## 7. Screens
-Home · Run · Result (ten errors, mean, best) · Stats · Settings
+## 8. Daily set
+`seed = YYYYMMDD`, ten shapes, one attempt, the same ten for everyone.
 
-## 8. Monetization
-Rewarded: reveal the reference line on all ten shapes. Interstitial: one per
-four runs. Pro: shape archive, full history, free reveals.
+## 9. Screens
+Home · Modes · Run · Result · Figures · Records · More
 
-## 9. Analytics
-`run_start {seed}`, `shape_cut {family, error, angle}`, `run_complete {mean}`,
+## 10. Advertising
+Rewarded: every cut ranked worst first. Interstitial: one per three runs, never
+after a personal best. Off in this build.
+
+## 11. Analytics
+`run_start {mode, figure}`, `cut {error, ratio, family}`,
+`run_complete {metric, mean, best, worst}`, `figure_star {figure, stars}`,
 `pb_achieved`, `daily_complete`
 
-## 10. Technical notes
-- All geometry in a normalised unit box, scaled at draw time; the score must not
-  depend on screen size.
-- Clip with doubles; a float32 path loses precision exactly where the score is
-  decided.
-- The live preview re-clips on every pointer move — cheap at these vertex counts,
-  and the instant feedback is most of the feel.
+## 12. Technical notes
+- The aiming line is drawn 2400 px past both ends so the angle, not the swipe
+  length, is what the player reads.
+- The verdict shading is clipped to the shape with `evenodd`, so holes stay
+  holes while the halves are tinted.
+- There is no per-frame state: the game has no `update` step at all, and the
+  shell treats that hook as optional rather than being handed an empty one.
 
-## 11. Out of scope for v1
-Curved cuts, multiple cuts, multiplayer.
+## 13. Out of scope for v1
+Curved cuts, multiple cuts per shape, multiplayer, online boards.

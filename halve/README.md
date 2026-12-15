@@ -3,17 +3,18 @@
 Cut a shape into two exactly equal halves with one straight swipe. You are
 scored on how wrong you were, to two decimal places.
 
-**Status:** standalone web build playable, with advertising logic · iOS port not started
+**Status:** web build complete and playable · iOS port not started
 **Working title:** Halve (App Store availability not verified)
-**Bundle id (proposed):** `com.goappslab.halve`
+**Bundle id (proposed):** `com.worldwork.halve`
 
 ## What the player does
 
 A shape appears. The player swipes once; the swipe defines an infinite straight
 line that cuts the shape. The two resulting areas are measured and the error is
-shown as a percentage. Ten shapes per run, no retries inside a run.
+shown as a percentage.
 
-There is no timer. The entire product is the judgement of one line.
+There is no timer in the main modes. The entire product is the judgement of one
+line.
 
 ## Why this product exists
 
@@ -23,31 +24,45 @@ measure the cut. A cut that is scored to a hundredth of a percent is a
 different product: it has a real skill ceiling, it produces a number worth
 comparing, and it is cheap to build because it is geometry rather than physics.
 
-## Growth
+## The perfect cut
 
-Ten shapes a day, the same ten for everyone, one attempt. The result card is a
-row of ten error percentages — compact, comparable, and meaningless to fake.
+After every cut the game can draw the line that would have been perfect — at
+**the player's own angle**. That matters: for any direction there is exactly
+one line that halves a shape, so showing it answers "how far off was I" rather
+than "what was the one right answer". It is a binary search on the offset, and
+it is exact to twelve decimal places. Switchable in settings.
 
 ## Modes
 
 | Mode | What changes |
 |---|---|
-| **Open** | The shape stays on screen. Ten cuts. |
-| **Blind** | The shape shows for a moment, then hides. Cut from memory. |
+| **Open** | Ten shapes, in view the whole time. |
+| **Blind** | The shape shows for 900 ms, then hides. Cut it from memory. |
+| **Thirds** | Cut off exactly one third, not one half. |
+| **Survival** | Shapes keep coming and the allowed error keeps shrinking. One bad cut ends it. |
+| **Time Attack** | Sixty seconds. Every cut under ten percent counts. |
 
-Each mode keeps its own personal best and its own scoring curve, so a score in
-one is never compared against the other.
+Each mode keeps its own personal best and its own scoring curve.
+
+## Figures
+
+24 fixed figures in four chapters of six: Plain, Lobed, Pierced, Awkward. A
+figure is a family, a seed and a few parameters, so it is the same outline for
+every player — which is what makes an error on it worth comparing.
+
+- **Stars.** Three per figure, 72 in total. The thresholds are errors, not
+  times: cutting is not a race. Three stars on *Disc* is 0.8%; on *Last Cut*
+  it is 3.0%.
+- **Chapters unlock on stars** — 6, 16 and 30.
+- **Every card draws its own outline**, so the list is shapes, not names.
+- Fifteen outline families, all normalised to the same size on screen: the
+  difficulty should come from the shape, never from how much of the canvas it
+  happens to use.
 
 ## Missions
 
-Four missions, written against this game's own numbers rather than a generic
-"play ten times". They are checked when a run is scored, completed once, and
-listed on the statistics screen.
-
-## Statistics
-
-Score history across runs, best per mode, time played, day streak, dailies
-completed and mission progress.
+Eight, written against this game's own numbers. Checked when a run is scored,
+completed once, listed under More.
 
 ## Advertising
 
@@ -56,31 +71,22 @@ and shared with nothing.
 
 - **Interstitial:** one per 3 finished runs, never before the player has
   finished two, never after a personal best, never during a run.
-- **Rewarded:** every cut ranked worst first. Always player-initiated.
+- **Rewarded:** every cut of the run ranked worst first. Always player-initiated.
 - **Consent:** asked once before any personalised ad request, changeable in settings.
 - **Remove ads:** a purchase flag honoured by every placement.
 
-**Ads are off in this build.** `ADS_ENABLED` is `false` in `web/js/ads.js`, so
-no interstitial is shown, no consent is asked, the remove-ads purchase is hidden
-and rewarded content is simply granted — gating it behind an ad that cannot play
-would only be a dead button. Everything above stays in the code: turning ads on
-is flipping that flag and supplying real unit ids. Google's official test unit
-ids are already in the file so the Flutter port is mechanical.
-
-## Monetization
-
-Rewarded video to see the perfect line drawn over your own on each shape.
-Capped interstitial between runs. Pro for the full shape archive and history.
+**Ads are off in this build.** `ADS_ENABLED` is `false` in `web/js/ads.js`.
 
 ## Folders
 
 | Folder | Contents |
 |---|---|
-| `docs/` | `SPEC.md` — shape generation, area maths, scoring |
-| `mockups/` | Screens and their generator |
+| `docs/` | `SPEC.md` — geometry, scoring, progression |
 | [`web/`](web/) | Web build — reference implementation, playable |
-| `ios/` | Flutter port |
+| `store/` | App Store listing, ASO and screenshots |
+| `ios/` | WKWebView shell, never compiled |
 
 ## Next step
 
-Prototype gate in `../docs/process.md`.
+Prototype gate in `../docs/process.md`: five people outside the team play the
+web build.
