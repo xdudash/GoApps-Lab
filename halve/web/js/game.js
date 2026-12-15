@@ -2,7 +2,7 @@ const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // Halve — one straight swipe should split the shape into equal areas.
 // All geometry is polygons: shoelace area, Sutherland-Hodgman clipping.
 
-const LIME = '#D8FA3A', RED = '#FF4D4D';
+const ACC = '#FFB23E', RED = '#FF5C5C';
 const SHAPES = 10;
 
 const area = ring => {
@@ -85,8 +85,20 @@ export const GAME = {
     g.custom.flash = 0;
   },
 
-  down(g, p) { if (!g.custom.locked) g.custom.drag = { a: p, b: p }; },
-  move(g, p) { if (g.custom.drag && !g.custom.locked) g.custom.drag.b = p; },
+  down(g, p) {
+    if (g.custom.locked) return;
+    g.custom.drag = { a: p, b: p };
+    g.custom.swiped = false;
+  },
+  move(g, p) {
+    const C = g.custom;
+    if (!C.drag || C.locked) return;
+    C.drag.b = p;
+    if (!C.swiped && Math.hypot(p.x - C.drag.a.x, p.y - C.drag.a.y) > 30) {
+      C.swiped = true;
+      g.snd.swipe();
+    }
+  },
   up(g) {
     const C = g.custom;
     if (!C.drag || C.locked) return;
@@ -102,8 +114,17 @@ export const GAME = {
     C.lastErr = err;
     C.locked = true;
     C.flash = g.now;
-    g.snd.hit(err < 0.02 ? 8 : 0);
+    C.cut = { a: { ...a }, b: { ...b } };
+    g.snd.verdict(err);
     g.buzz(err < 0.02 ? [8, 30, 8] : 10);
+
+    // The cut itself gets the feedback: sparks along the line, a shake when the
+    // judgement was badly off, and the number thrown where the blade passed.
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const good = err < 0.02;
+    g.fx.burst(mid.x, mid.y, good ? 26 : 12, good ? ACC : RED, good ? 0.34 : 0.2);
+    g.fx.float(mid.x, mid.y - 26, `${(err * 100).toFixed(2)}%`, good ? ACC : '#fff');
+    if (err > 0.06) g.fx.shake(7, 220);
     setTimeout(() => {
       C.i++; C.drag = null; C.locked = false;
     }, 850);
@@ -130,10 +151,30 @@ export const GAME = {
       c.closePath();
     }
     const flashing = C.flash && g.now - C.flash < 850;
-    c.fillStyle = flashing ? (C.lastErr < 0.02 ? 'rgba(216,250,58,.3)' : 'rgba(216,250,58,.16)')
-                           : 'rgba(216,250,58,.16)';
-    c.fill('evenodd');
-    c.strokeStyle = LIME; c.lineWidth = 2.4; c.stroke();
+    c.save();
+    c.clip('evenodd');
+    if (flashing && C.cut) {
+      // Split the shape visually along the cut so the player sees the two
+      // halves they actually made, not just a number.
+      const { a, b } = C.cut;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L;
+      [[1, 'rgba(255,178,62,.34)'], [-1, 'rgba(255,178,62,.12)']].forEach(([sgn, fill]) => {
+        c.beginPath();
+        c.moveTo(a.x - dx * 9, a.y - dy * 9);
+        c.lineTo(b.x + dx * 9, b.y + dy * 9);
+        c.lineTo(b.x + dx * 9 + nx * sgn * 3000, b.y + dy * 9 + ny * sgn * 3000);
+        c.lineTo(a.x - dx * 9 + nx * sgn * 3000, a.y - dy * 9 + ny * sgn * 3000);
+        c.closePath();
+        c.fillStyle = fill; c.fill();
+      });
+    } else {
+      c.fillStyle = 'rgba(255,178,62,.16)';
+      c.fillRect(0, 0, g.w, g.h);
+    }
+    c.restore();
+    c.strokeStyle = ACC; c.lineWidth = 2.4; c.stroke();
 
     if (C.drag) {
       const { a, b } = C.drag;
@@ -141,12 +182,20 @@ export const GAME = {
       const L = Math.hypot(dx, dy) || 1;
       const ux = dx / L * 2000, uy = dy / L * 2000;
       c.setLineDash([8, 7]);
-      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.lineDashOffset = -(g.now / 28) % 15;
+      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2;
       c.beginPath(); c.moveTo(a.x - ux, a.y - uy); c.lineTo(a.x + ux, a.y + uy); c.stroke();
       c.setLineDash([]);
     }
-    if (flashing) {
-      c.fillStyle = C.lastErr < 0.02 ? LIME : (C.lastErr < 0.05 ? '#fff' : RED);
+    if (flashing && C.cut) {
+      const { a, b } = C.cut;
+      c.strokeStyle = C.lastErr < 0.02 ? ACC : '#fff';
+      c.lineWidth = 2.5; c.globalAlpha = Math.max(0, 1 - (g.now - C.flash) / 850);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      c.beginPath();
+      c.moveTo(a.x - dx * 9, a.y - dy * 9); c.lineTo(b.x + dx * 9, b.y + dy * 9);
+      c.stroke(); c.globalAlpha = 1;
+      c.fillStyle = C.lastErr < 0.02 ? ACC : (C.lastErr < 0.05 ? '#fff' : RED);
       c.font = '800 34px Inter, sans-serif'; c.textAlign = 'center';
       c.fillText(`${(C.lastErr * 100).toFixed(2)}%`, g.w / 2, S.cy + S.r + 54);
     } else if (!C.drag) {

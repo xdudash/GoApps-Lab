@@ -3,7 +3,7 @@ const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // The flow ramps and surges, and a tail keeps dripping after release: a player
 // who releases exactly on the number overshoots. That tail is the skill.
 
-const LIME = '#D8FA3A', RED = '#FF4D4D';
+const ACC = '#5FE3C0', RED = '#FF6B6B';
 const POURS = 8;
 
 function makePour(rng, i) {
@@ -45,6 +45,7 @@ export const GAME = {
     C.state = 'pouring';
     C.holdStart = g.now;
     C.poured = 0;
+    g.snd.startPour();
   },
   up(g) {
     const C = g.custom;
@@ -52,6 +53,8 @@ export const GAME = {
     C.state = 'tail';
     C.tailStart = g.now;
     C.rateAtRelease = rateAt(C.pours[C.i], g.now - C.holdStart);
+    g.snd.stopPour();
+    g.snd.drip(3);
   },
 
   update(g, dt) {
@@ -59,7 +62,16 @@ export const GAME = {
     const p = C.pours[C.i];
     if (!p) return;
     if (C.state === 'pouring') {
-      C.poured += rateAt(p, g.now - C.holdStart) * dt / 1000;
+      const rate = rateAt(p, g.now - C.holdStart);
+      C.poured += rate * dt / 1000;
+      g.snd.updatePour(Math.min(1, C.poured / 340), rate);
+      if (g.now - (C.lastDrop || 0) > 55) {
+        C.lastDrop = g.now;
+        const gw = Math.min(g.w * 0.46, 190), gh = Math.min(g.h * 0.46, 290);
+        const gy = g.h - gh - 60;
+        const lh = gh * Math.min(1, C.poured / 340);
+        g.fx.spray(g.w / 2, gy + gh - lh, 0, -1, 2, ACC);
+      }
       if (C.poured > p.target * 3) { C.state = 'tail'; C.tailStart = g.now; C.rateAtRelease = 0; }
     } else if (C.state === 'tail') {
       const k = (g.now - C.tailStart) / p.tail;
@@ -69,8 +81,16 @@ export const GAME = {
         C.lastErr = C.poured - p.target;
         C.state = 'shown';
         C.shownAt = g.now;
-        g.snd.hit(err < 4 ? 8 : 0);
+        g.snd.good(err < 4 ? 8 : 0);
         g.buzz(err < 4 ? [8, 30, 8] : 12);
+        const gw = Math.min(g.w * 0.46, 190), gh = Math.min(g.h * 0.46, 290);
+        const gy = g.h - gh - 60;
+        if (err < 4) {
+          g.fx.burst(g.w / 2, gy + gh / 2, 22, ACC, 0.3);
+          g.fx.float(g.w / 2, gy - 10, 'PERFECT', ACC);
+        } else if (err > 18) {
+          g.fx.shake(6, 200);
+        }
       } else {
         C.poured += C.rateAtRelease * Math.max(0, 1 - k) * dt / 1000;
       }
@@ -102,27 +122,45 @@ export const GAME = {
     c.fillStyle = 'rgba(216,250,58,.9)';
     c.fillRect(gx, gy + gh - lh, gw, lh);
     if (lh > 2) {
-      c.fillStyle = 'rgba(255,255,255,.35)';
+      // A surface that settles rather than snapping to its new level.
+      const wob = (C.state === 'pouring' ? Math.sin(g.now / 90) * 2.2 : 0);
+      c.fillStyle = 'rgba(255,255,255,.4)';
       c.beginPath();
-      c.ellipse(gx + gw / 2, gy + gh - lh, gw / 2, 5, 0, 0, 7);
+      c.ellipse(gx + gw / 2, gy + gh - lh + wob, gw / 2, 5, 0, 0, 7);
       c.fill();
+      const grd = c.createLinearGradient(gx, 0, gx + gw, 0);
+      grd.addColorStop(0, 'rgba(255,255,255,.18)');
+      grd.addColorStop(0.18, 'rgba(255,255,255,0)');
+      grd.addColorStop(0.82, 'rgba(0,0,0,.14)');
+      c.fillStyle = grd;
+      c.fillRect(gx, gy + gh - lh, gw, lh);
     }
     c.restore();
 
-    c.strokeStyle = '#3A4049'; c.lineWidth = 2.5;
+    c.strokeStyle = '#274034'; c.lineWidth = 2.5;
     c.beginPath(); c.roundRect(gx, gy, gw, gh, [10, 10, 22, 22]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(gx + 12, gy + 16); c.lineTo(gx + 12, gy + gh - 28);
+    c.stroke();
 
     if (C.state === 'pouring' || C.state === 'tail') {
       const t = C.state === 'pouring' ? g.now - C.holdStart : 1e9;
       const r = C.state === 'pouring' ? rateAt(p, t) : C.rateAtRelease * 0.4;
       const wdt = Math.max(2, Math.min(11, r / 4));
-      c.fillStyle = 'rgba(216,250,58,.85)';
-      c.fillRect(g.w / 2 - wdt / 2, gy - 34, wdt, 34 + 6);
+      // The stream narrows as it falls, the way a real one does.
+      c.fillStyle = 'rgba(95,227,192,.9)';
+      c.beginPath();
+      c.moveTo(g.w / 2 - wdt / 2, gy - 38);
+      c.lineTo(g.w / 2 + wdt / 2, gy - 38);
+      c.lineTo(g.w / 2 + wdt * 0.32, gy + 6);
+      c.lineTo(g.w / 2 - wdt * 0.32, gy + 6);
+      c.closePath(); c.fill();
     }
 
     if (C.state === 'shown') {
       const e = C.lastErr;
-      c.fillStyle = Math.abs(e) < 4 ? LIME : (Math.abs(e) < 12 ? '#fff' : RED);
+      c.fillStyle = Math.abs(e) < 4 ? ACC : (Math.abs(e) < 12 ? '#fff' : RED);
       c.font = '800 30px Inter, sans-serif';
       c.fillText(`${e > 0 ? '+' : ''}${e.toFixed(1)} ml`, g.w / 2, gy + gh + 42);
     } else if (C.state === 'ready') {

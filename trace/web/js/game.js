@@ -1,7 +1,8 @@
+import { Store } from './store.js';
 // Trace — follow the line without leaving it.
 // Leaving never ends the run; it costs time. That is the whole design.
 
-const LIME = '#D8FA3A', RED = '#FF4D4D', DIM = '#2A2F37';
+const LIME = '#4DE2FF', RED = '#FF5C7A', DIM = '#3C4A78';
 
 /** Waypoints on a serpentine grid, jittered, then smoothed with Catmull-Rom.
  *  A free random walk kept folding back on itself and left the path bunched in
@@ -57,7 +58,10 @@ export const GAME = {
   useAccuracy: false,
 
   init(g) {
-    g.custom.d = 0.55;
+    // Difficulty follows the player's rank: the line narrows and lengthens as
+    // they get better, which is the progression the specification asks for.
+    const best = Store.best();
+    g.custom.d = Math.max(0.35, Math.min(0.95, 0.35 + best / 1000 * 0.6));
     g.custom.lane = 34 - 20 * g.custom.d;
     g.custom.poly = buildPath(g, g.custom.d);
     g.custom.cur = 0;
@@ -73,15 +77,21 @@ export const GAME = {
     if (!g.custom.active && Math.hypot(p.x - s.x, p.y - s.y) < 46) {
       g.custom.active = true;
       g.custom.startAt = g.now;
+      g.custom.mark = 0;
+      g.snd.startHum();
+      g.fx.burst(s.x, s.y, 12, g.fx.ACCENT, 0.2);
     }
   },
-  up(g) { if (g.custom.active && !g.custom.finished) g.custom.lift = g.now; },
+  up(g) { if (g.custom.active && !g.custom.finished) { g.custom.lift = g.now; g.snd.setHum(1); } },
   move(g) { if (g.custom.active) g.custom.lift = 0; },
 
   update(g, dt) {
     const C = g.custom;
     if (!C.active || C.finished) return;
-    if (C.lift && g.now - C.lift > 300) { C.finished = true; C.voided = true; return; }
+    if (C.lift && g.now - C.lift > 300) {
+      C.finished = true; C.voided = true; g.snd.stopHum(); g.snd.miss(); g.fx.shake(10, 300);
+      return;
+    }
     if (!g.pointer.down) return;
 
     const poly = C.poly;
@@ -92,9 +102,30 @@ export const GAME = {
     }
     if (best.i > C.cur) C.cur = best.i;
     const half = C.lane / 2;
-    if (best.d > half) { C.offTime += dt; C.drift += (best.d - half) * dt; }
+    const off = Math.max(0, (best.d - half) / half);
+    if (best.d > half) {
+      C.offTime += dt;
+      C.drift += (best.d - half) * dt;
+      if (g.now - (C.lastSpray || 0) > 60) {
+        C.lastSpray = g.now;
+        g.fx.spray(g.pointer.x, g.pointer.y, 0, 1, 3, g.fx.BAD);
+      }
+    }
+    g.snd.setHum(off);
     C.lastDist = best.d;
-    if (C.cur >= poly.length - 3) C.finished = true;
+
+    // A quiet marker every quarter of the path: progress you can hear.
+    const frac = C.cur / Math.max(1, poly.length - 3);
+    if (frac >= (C.mark + 1) * 0.25 && C.mark < 3) {
+      C.mark++;
+      g.snd.checkpoint();
+      g.fx.float(g.pointer.x, g.pointer.y - 22, `${C.mark * 25}%`);
+    }
+    if (C.cur >= poly.length - 3) {
+      C.finished = true;
+      g.snd.stopHum();
+      g.fx.burst(poly[poly.length - 1].x, poly[poly.length - 1].y, 24, g.fx.ACCENT, 0.3);
+    }
   },
 
   draw(g, c) {
@@ -102,20 +133,27 @@ export const GAME = {
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = DIM; c.lineWidth = C.lane;
     c.beginPath(); poly.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
-    c.strokeStyle = '#0E1013'; c.lineWidth = C.lane - 3;
+    c.strokeStyle = '#171E39'; c.lineWidth = C.lane - 3;
     c.beginPath(); poly.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
 
     if (C.cur > 0) {
-      c.strokeStyle = LIME; c.lineWidth = C.lane - 6; c.globalAlpha = 0.45;
+      c.save();
+      c.shadowColor = LIME; c.shadowBlur = 18;
+      c.strokeStyle = LIME; c.lineWidth = C.lane - 6; c.globalAlpha = 0.5;
       c.beginPath();
       for (let i = 0; i <= C.cur; i++) i ? c.lineTo(poly[i].x, poly[i].y) : c.moveTo(poly[i].x, poly[i].y);
       c.stroke(); c.globalAlpha = 1;
+      c.restore();
     }
     const s = poly[0], e = poly[poly.length - 1];
+    const pulse = 1 + Math.sin(g.now / 320) * 0.12;
     c.strokeStyle = C.active ? DIM : LIME; c.lineWidth = 3;
     c.beginPath(); c.arc(s.x, s.y, 24, 0, 7); c.stroke();
     c.strokeStyle = LIME; c.lineWidth = 3;
-    c.beginPath(); c.arc(e.x, e.y, 20, 0, 7); c.stroke();
+    c.beginPath(); c.arc(e.x, e.y, 20 * pulse, 0, 7); c.stroke();
+    c.globalAlpha = 0.25;
+    c.beginPath(); c.arc(e.x, e.y, 30 * pulse, 0, 7); c.stroke();
+    c.globalAlpha = 1;
     if (!C.active) {
       c.fillStyle = '#8A8F98'; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center';
       c.fillText('START HERE', s.x, s.y + 46);

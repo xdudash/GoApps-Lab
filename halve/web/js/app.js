@@ -5,6 +5,7 @@ import { Store } from './store.js';
 import { Ads } from './ads.js';
 import { mulberry32, dailySeed } from './rng.js';
 import * as Snd from './audio.js';
+import { createFx } from './fx.js';
 
 const $ = id => document.getElementById(id);
 const qsa = s => [...document.querySelectorAll(s)];
@@ -81,7 +82,31 @@ function home() {
   $('daily').textContent = done ? `DAILY DONE · ${done.score}` : 'DAILY CHALLENGE';
 }
 
-function start(daily) {
+
+/** Shown once, before the first run. A player who has to work out the rules
+ *  from a one-line hint is a player who quits on the first attempt. */
+const ONBOARD_KEY = 'goapps.halve.onboarded';
+function onboard() {
+  if (localStorage.getItem(ONBOARD_KEY)) return Promise.resolve();
+  return new Promise(resolve => {
+    const el = document.createElement('div');
+    el.className = 'ad-layer';
+    el.innerHTML = `
+      <div class="ad-box" style="text-align:left">
+        <div class="ad-tag">HOW HALVE WORKS</div>
+        <p class="small muted" style="margin:0 0 10px">One swipe cuts the shape along a straight line.</p><p class="small muted" style="margin:0 0 10px">You are scored on how unequal the two halves are.</p><p class="small muted" style="margin:0 0 10px">Ten shapes. No retries, no timer — only judgement.</p>
+        <button class="ad-skip primary" style="width:100%;margin-top:14px">GOT IT</button>
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelector('button').onclick = () => {
+      try { localStorage.setItem(ONBOARD_KEY, '1'); } catch (e) {}
+      el.remove(); resolve();
+    };
+  });
+}
+
+async function start(daily) {
+  await onboard();
   const seed = daily ? dailySeed().seed : (Math.random() * 2 ** 32) >>> 0;
   go('run');
   Snd.unlock();
@@ -97,7 +122,7 @@ function start(daily) {
     rng: mulberry32(seed), seed, daily,
     t0: 0, now: 0, elapsed: 0, started: false, continued: 0,
     custom: {}, pointer: { x: -999, y: -999, down: false },
-    overlay: $('ov'), snd: Snd,
+    overlay: $('ov'), snd: Snd, fx: createFx(),
     haptics: Store.settings.haptics !== false,
     buzz(p) { if (this.haptics && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } },
     finish() { end(); }
@@ -130,7 +155,14 @@ function loop(ts) {
   lastFrame = ts; g.now = ts; g.elapsed = ts - g.t0;
 
   if (GAME.update) GAME.update(g, dt);
-  if (USES_CANVAS && GAME.draw) { g.c.clearRect(0, 0, g.w, g.h); GAME.draw(g, g.c); }
+  if (USES_CANVAS && GAME.draw) {
+    g.c.clearRect(0, 0, g.w, g.h);
+    const shifted = g.fx.begin(g.c, dt);
+    GAME.draw(g, g.c);
+    g.fx.update(dt);
+    g.fx.draw(g.c);
+    g.fx.end(g.c, shifted);
+  }
 
   const hud = GAME.hud ? GAME.hud(g) : [];
   ['A', 'B', 'C'].forEach((k, i) => {

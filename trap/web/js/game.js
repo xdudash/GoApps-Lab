@@ -3,7 +3,7 @@ const mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0;
 // shoot where the clay is going. It opens up with flight time: an early shot
 // is tight and must be accurate, a late one is forgiving but the clay is small.
 
-const LIME = '#D8FA3A', RED = '#FF4D4D', CLAY = '#E8803A';
+const ACC = '#FF7A2F', RED = '#FF4D4D', CLAY = '#E8803A';
 const CLAYS = 25;
 const MAX_FLIGHT = 2200;
 
@@ -33,7 +33,7 @@ export const GAME = {
       g.custom.state = 'waiting';
       g.custom.pending = g.now + 200 + g.rng() * 700;
       g.overlay.querySelector('#callBtn').style.visibility = 'hidden';
-      g.snd.tick();
+      g.snd.pull();
     };
   },
 
@@ -54,17 +54,22 @@ export const GAME = {
     C.leadErrors.push(lead);
 
     C.shotFx.push({ x: p.x, y: p.y, r: radius, t: g.now, hit });
+    g.snd.shot();
+    g.fx.shake(hit ? 5 : 3, 160);
     if (hit) {
       C.broken++;
       if (C.shots === 1) C.firstBarrel++;
       C.breakTimes.push(ft);
+      g.fx.burst(clay.x, clay.y, 20, CLAY, 0.3);
+      g.fx.burst(clay.x, clay.y, 8, '#fff', 0.2);
+      g.fx.float(clay.x, clay.y - 26, `${Math.round(ft)} ms`, ACC);
       C.clay = null;
       C.state = 'between';
       C.nextAt = g.now + 700;
-      g.snd.hit(C.broken % 10);
+      g.snd.brk();
       g.buzz(12);
     } else {
-      g.snd.miss();
+      g.fx.spray(p.x, p.y, clay.vx, clay.vy, 5, '#5A4635');
       if (C.shots >= 2) { C.state = 'losing'; }
     }
   },
@@ -108,17 +113,43 @@ export const GAME = {
     // horizon
     const hz = g.h * 0.72;
     const grd = c.createLinearGradient(0, 0, 0, hz);
-    grd.addColorStop(0, '#0B0D10'); grd.addColorStop(1, '#13171C');
+    grd.addColorStop(0, '#120C08'); grd.addColorStop(0.6, '#241509'); grd.addColorStop(1, '#3A2210');
     c.fillStyle = grd; c.fillRect(0, 0, g.w, hz);
-    c.fillStyle = '#0E1114'; c.fillRect(0, hz, g.w, g.h - hz);
-    c.strokeStyle = '#1C2026'; c.lineWidth = 1;
+    // low sun on the horizon
+    c.fillStyle = 'rgba(255,122,47,.18)';
+    c.beginPath(); c.arc(g.w * 0.68, hz, 54, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,170,90,.26)';
+    c.beginPath(); c.arc(g.w * 0.68, hz, 26, 0, 7); c.fill();
+    c.fillStyle = '#140E09'; c.fillRect(0, hz, g.w, g.h - hz);
+    c.strokeStyle = '#3A2210'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(0, hz); c.lineTo(g.w, hz); c.stroke();
 
     // trap house
-    c.fillStyle = '#20262E';
-    c.fillRect(g.w / 2 - 26, g.h - 34, 52, 24);
+    c.fillStyle = '#2A1F14';
+    c.beginPath(); c.roundRect(g.w / 2 - 26, g.h - 34, 52, 24, 5); c.fill();
+    c.fillStyle = '#1A120B';
+    c.fillRect(g.w / 2 - 8, g.h - 34, 16, 8);
+
+    // station markers along the base
+    for (let i = 0; i < 5; i++) {
+      const x = g.w * (0.18 + i * 0.16);
+      const on = i === C.i % 5;
+      c.fillStyle = on ? ACC : '#2A2016';
+      c.beginPath(); c.arc(x, g.h - 12, on ? 4.5 : 3, 0, 7); c.fill();
+    }
 
     if (C.clay) {
+      // a short motion trail makes the line of flight readable
+      const sp = Math.hypot(C.clay.vx, C.clay.vy) || 1;
+      for (let i = 1; i <= 5; i++) {
+        c.globalAlpha = 0.1 * (6 - i);
+        c.fillStyle = CLAY;
+        c.beginPath();
+        c.ellipse(C.clay.x - C.clay.vx * i * 16, C.clay.y - C.clay.vy * i * 16,
+                  C.clay.r * (1 - i * 0.1), C.clay.r * 0.4 * (1 - i * 0.1), 0, 0, 7);
+        c.fill();
+      }
+      c.globalAlpha = 1;
       c.save();
       c.translate(C.clay.x, C.clay.y);
       c.fillStyle = CLAY;
@@ -131,7 +162,7 @@ export const GAME = {
     for (const f of C.shotFx) {
       const p = (g.now - f.t) / 420;
       c.globalAlpha = (1 - p) * 0.7;
-      c.strokeStyle = f.hit ? LIME : RED;
+      c.strokeStyle = f.hit ? ACC : RED;
       c.lineWidth = 2;
       c.beginPath(); c.arc(f.x, f.y, f.r * (0.7 + p * 0.5), 0, 7); c.stroke();
       c.globalAlpha = 1;
@@ -140,9 +171,11 @@ export const GAME = {
     c.fillStyle = '#8A8F98'; c.font = '700 11px Inter, sans-serif'; c.textAlign = 'center';
     c.fillText(`STATION ${C.i % 5 + 1}`, g.w / 2, 24);
     if (C.state === 'flight' || C.state === 'losing') {
-      c.fillStyle = C.shots === 0 ? LIME : (C.shots === 1 ? '#fff' : '#8A8F98');
-      c.textAlign = 'left';
-      c.fillText(`SHELLS ${2 - C.shots}`, 14, 24);
+      for (let i = 0; i < 2; i++) {
+        const spent = i < C.shots;
+        c.fillStyle = spent ? '#45351F' : ACC;
+        c.beginPath(); c.roundRect(14 + i * 13, 16, 8, 16, 3); c.fill();
+      }
     }
   },
 

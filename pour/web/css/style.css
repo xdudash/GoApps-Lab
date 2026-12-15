@@ -100,3 +100,26 @@ input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--
 .ad-skip:disabled{opacity:.5;cursor:default}
 .ad-row{display:flex;gap:10px;justify-content:center}
 .ad-reward{font-size:11.5px;font-weight:700;color:var(--accent);margin-top:14px;letter-spacing:.6px}
+
+/* ---- overlay controls (call button, quiz options) ---- */
+.ov-btn{background:var(--accent);color:var(--bg);border:0;border-radius:var(--r);
+  padding:18px 30px;font-family:inherit;font-size:15px;font-weight:800;letter-spacing:1.2px;
+  cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.ov-btn.ghost{background:transparent;border:1.4px solid var(--line);color:#fff;box-shadow:none}
+.ov-btn:active{transform:scale(.97)}
+.ov-wrap{width:100%;max-width:430px}
+.ov-q{font-size:25px;font-weight:800;letter-spacing:-.4px;text-align:center;
+  margin:0 0 16px;line-height:1.25}
+.ov-grid{display:grid;grid-template-columns:1fr;gap:10px;width:100%}
+.ov-opt{background:var(--surf2);border:1.4px solid var(--line);color:#fff;
+  border-radius:var(--r);padding:17px;font-family:inherit;font-size:16px;font-weight:700;
+  cursor:pointer;text-align:center;transition:border-color .12s,background .12s}
+.ov-opt:active{transform:scale(.99)}
+.ov-opt.right{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);
+  color:var(--accent)}
+.ov-opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);
+  color:var(--bad)}
+.ov-note{font-size:12px;font-weight:700;letter-spacing:1.4px;color:var(--muted);
+  text-align:center;margin-top:14px}
+.ov-flag{width:148px;height:99px;margin:0 auto 18px;border-radius:10px;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}

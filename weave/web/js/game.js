@@ -4,7 +4,7 @@ import { mulberry32 } from './rng.js';
 // simulation runs on a fixed 120 Hz accumulator, so the same seed produces the
 // same road on every device. That is the product's only claim; it has to hold.
 
-const LIME = '#D8FA3A';
+const ACC = '#FF4D8D';
 const LANES = 5;
 const STEP = 1000 / 120;
 const SPACING = 42;                       // metres between formations
@@ -33,6 +33,7 @@ export const GAME = {
   useAccuracy: false,
 
   init(g) {
+    g.snd.startEngine();
     g.custom.dist = 0;
     g.custom.acc = 0;
     g.custom.carX = 0.5;
@@ -57,6 +58,7 @@ export const GAME = {
       const difficulty = Math.min(1, C.dist / 4200);
       const scroll = 7.4 + 6.2 * difficulty;
       C.dist += scroll * h;
+      if (!C._sndAt || C.dist - C._sndAt > 6) { C._sndAt = C.dist; g.snd.setSpeed(scroll); }
 
       // steering: constant lateral speed, never scaled by difficulty
       const d = C.targetX - C.carX;
@@ -81,9 +83,19 @@ export const GAME = {
         const rel = o.y - C.dist;                     // metres ahead of the player
         if (rel < -18) { C.cars.splice(i, 1); continue; }
         const laneDist = Math.abs((o.lane + o.off) - carLane);
-        if (Math.abs(rel) < 3.2 && laneDist < 0.78) { C.dead = true; g.snd.miss(); g.buzz(60); }
+        if (Math.abs(rel) < 3.2 && laneDist < 0.78) {
+          C.dead = true;
+          g.snd.crash();
+          g.buzz(60);
+          g.fx.shake(16, 480);
+          g.fx.burst(C.carX * g.w, g.h - 110, 30, ACC, 0.4);
+          g.fx.burst(C.carX * g.w, g.h - 110, 16, '#fff', 0.3);
+        }
         else if (Math.abs(rel) < 2.4 && laneDist < 1.25 && !o.counted) {
-          o.counted = true; C.near++; C.nearFlash = g.now; g.snd.hit(Math.min(C.near, 12));
+          o.counted = true; C.near++; C.nearFlash = g.now;
+          g.snd.whoosh();
+          g.fx.float((o.lane + o.off + 0.5) * (g.w / LANES), g.h - 150, 'CLOSE', ACC);
+          g.fx.spray(C.carX * g.w, g.h - 120, 0, 1, 4, ACC);
         }
       }
     }
@@ -94,8 +106,29 @@ export const GAME = {
     const laneW = g.w / LANES;
     const mPx = g.h / 46;                             // pixels per metre of road
 
-    c.fillStyle = '#0B0D10'; c.fillRect(0, 0, g.w, g.h);
-    c.strokeStyle = '#1A1E24'; c.lineWidth = 2;
+    const spd = 7.4 + 6.2 * Math.min(1, C.dist / 4200);
+    const k = (spd - 7.4) / 6.2;
+    c.fillStyle = '#0A080C'; c.fillRect(0, 0, g.w, g.h);
+
+    // road edges glow harder as the speed climbs
+    const edge = c.createLinearGradient(0, 0, g.w, 0);
+    edge.addColorStop(0, `rgba(255,77,141,${(0.05 + k * 0.1).toFixed(3)})`);
+    edge.addColorStop(0.1, 'rgba(255,77,141,0)');
+    edge.addColorStop(0.9, 'rgba(255,77,141,0)');
+    edge.addColorStop(1, `rgba(255,77,141,${(0.05 + k * 0.1).toFixed(3)})`);
+    c.fillStyle = edge; c.fillRect(0, 0, g.w, g.h);
+
+    // speed lines: cheap, and the only thing that sells velocity in 2D
+    c.strokeStyle = `rgba(255,255,255,${(0.04 + k * 0.08).toFixed(3)})`;
+    c.lineWidth = 1.5;
+    for (let i = 0; i < 14; i++) {
+      const sx = ((i * 97 + (C.dist * 60) % 900) % g.w);
+      const len = 30 + k * 90;
+      const sy = ((i * 211 + (C.dist * 140)) % (g.h + len)) - len;
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, sy + len); c.stroke();
+    }
+
+    c.strokeStyle = '#231A26'; c.lineWidth = 2;
     for (let i = 1; i < LANES; i++) {
       const x = i * laneW;
       c.setLineDash([18, 22]);
@@ -110,10 +143,14 @@ export const GAME = {
       const y = carY - rel * mPx;
       if (y < -60 || y > g.h + 60) continue;
       const x = (o.lane + o.off + 0.5) * laneW;
-      c.fillStyle = '#39414C';
+      c.fillStyle = '#3A2F3E';
       c.beginPath(); c.roundRect(x - laneW * 0.32, y - 30, laneW * 0.64, 60, 9); c.fill();
-      c.fillStyle = '#20252C';
+      c.fillStyle = '#241D27';
       c.fillRect(x - laneW * 0.22, y - 16, laneW * 0.44, 18);
+      // tail lights: the car ahead reads as a car, not a block
+      c.fillStyle = 'rgba(255,60,60,.85)';
+      c.fillRect(x - laneW * 0.28, y + 22, laneW * 0.14, 5);
+      c.fillRect(x + laneW * 0.14, y + 22, laneW * 0.14, 5);
     }
 
     if (C.nearFlash && g.now - C.nearFlash < 260) {
@@ -128,8 +165,24 @@ export const GAME = {
     }
 
     const px = C.carX * g.w;
-    c.fillStyle = C.dead ? '#FF4D4D' : LIME;
+    // headlight cone
+    if (!C.dead) {
+      const cone = c.createLinearGradient(0, carY - 30, 0, carY - 230);
+      cone.addColorStop(0, 'rgba(255,77,141,.22)');
+      cone.addColorStop(1, 'rgba(255,77,141,0)');
+      c.fillStyle = cone;
+      c.beginPath();
+      c.moveTo(px - laneW * 0.22, carY - 28);
+      c.lineTo(px + laneW * 0.22, carY - 28);
+      c.lineTo(px + laneW * 0.9, carY - 230);
+      c.lineTo(px - laneW * 0.9, carY - 230);
+      c.closePath(); c.fill();
+    }
+    c.save();
+    c.shadowColor = ACC; c.shadowBlur = C.dead ? 0 : 16;
+    c.fillStyle = C.dead ? '#FF4D4D' : ACC;
     c.beginPath(); c.roundRect(px - laneW * 0.28, carY - 28, laneW * 0.56, 56, 9); c.fill();
+    c.restore();
     c.fillStyle = 'rgba(0,0,0,.45)';
     c.fillRect(px - laneW * 0.18, carY - 14, laneW * 0.36, 16);
   },

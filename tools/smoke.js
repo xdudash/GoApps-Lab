@@ -135,6 +135,10 @@ const BOTS = {
       await page.mouse.move(st.x, st.y);
       await sleep(26);
     }
+    // Endless by design: wait for the crash rather than assuming it happened.
+    await page.waitForFunction(
+      () => !window.__game.g || window.__game.g.custom.dead || !window.__game.g.started,
+      null, { timeout: 30000 }).catch(() => {});
   }
 };
 
@@ -155,21 +159,26 @@ const BOTS = {
     await page.goto(`${BASE}${game}/web/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => !!window.__game, null, { timeout: 10000 });
     await page.click('#play');
+    // First run shows the onboarding card; dismiss it the way a player would.
+    const got = await page.waitForSelector('.ad-layer button', { timeout: 3000 }).catch(() => null);
+    if (got) await got.click();
     await page.waitForFunction(() => window.__game.g && window.__game.g.started,
-      null, { timeout: 10000 });
+      null, { timeout: 12000 });
     await page.screenshot({ path: path.join(OUT, game + '-run.png') });
 
     await BOTS[game](page);
 
     // A game that offers a rewarded continue blocks on that choice; the bot
     // declines it, which is also how the decline path gets exercised.
-    const endBtn = await page.$('#endBtn');
+    // The offer appears a frame after the run ends, so wait for it rather than
+    // sampling once.
+    const endBtn = await page.waitForSelector('#endBtn', { timeout: 3000 }).catch(() => null);
     if (endBtn) { try { await endBtn.click({ timeout: 2000 }); } catch (e) {} }
 
     await page.waitForFunction(() => {
       const el = document.querySelector('[data-screen="result"]');
       return el && el.classList.contains('active');
-    }, null, { timeout: 25000 }).catch(() => {});
+    }, null, { timeout: 45000 }).catch(() => {});
 
     const run = await page.evaluate(() => {
       const r = window.__game.Store.last();

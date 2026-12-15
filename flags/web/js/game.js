@@ -67,13 +67,13 @@ export const GAME = {
     C.qStart = C.qStart || g.now;
 
     const head = q.kind === 'flag'
-      ? `<div style="width:148px;height:99px;margin:0 auto 18px;border-radius:10px;overflow:hidden">${flagSVG(q.country.f)}</div>
+      ? `<div class="ov-flag">${flagSVG(q.country.f)}</div>
          <div class="ov-q">Which country?</div>`
       : `<div class="ov-q">Capital of<br>${q.country.n}?</div>`;
 
     const labels = q.options.map(o => q.kind === 'flag' ? o.n : o.cap);
     g.overlay.innerHTML =
-      `<div style="width:100%;max-width:420px">
+      `<div class="ov-wrap">
          ${head}
          <div class="ov-grid">
            ${labels.map((l, i) => `<button class="ov-opt" data-i="${i}">${l}</button>`).join('')}
@@ -90,13 +90,15 @@ export const GAME = {
         C.times.push(g.now - C.qStart);
         if (!correct) {
           C.wrong++;
+          C.streak = 0;
           b.classList.add('wrong');
           const right = q.options.findIndex(o => o.n === q.country.n);
           g.overlay.querySelector(`[data-i="${right}"]`).classList.add('right');
-          g.snd.miss(); g.buzz(25);
+          g.snd.wrong(); g.buzz(25);
         } else {
           b.classList.add('right');
-          g.snd.hit(Math.max(0, C.i - C.wrong)); g.buzz(8);
+          C.streak = (C.streak || 0) + 1;
+          g.snd.correct(C.streak); g.buzz(8);
         }
         setTimeout(() => {
           C.i++; C.locked = false; C.qStart = g.now;
@@ -111,7 +113,7 @@ export const GAME = {
     const t = (g.elapsed + C.wrong * PENALTY) / 1000;
     return [
       { v: t.toFixed(1), k: 'SECONDS' },
-      { v: String(C.wrong), k: 'WRONG' },
+      { v: C.streak > 1 ? `x${C.streak}` : String(C.wrong), k: C.streak > 1 ? 'STREAK' : 'WRONG' },
       { v: `${Math.min(C.i + 1, QUESTIONS)}/${QUESTIONS}`, k: 'QUESTION' }
     ];
   },
