@@ -293,4 +293,39 @@ export const GAME = {
       <p class="small muted" style="margin-top:12px">A keeper who favours a corner
       commits to it before you strike. The lean is visible 150 ms before the dive.</p>`;
   },
+
+  /** A keeper shifting along his line. */
+  homeArt(c, w, h, t) {
+    const gw = Math.min(w - 36, 300), gh = gw * 0.42;
+    const gx = (w - gw) / 2, gy = h - gh - 16;
+    c.fillStyle = 'rgba(255,255,255,.012)';
+    for (let i = 0; i < 6; i += 2) c.fillRect(0, h * (i / 6), w, h / 6);
+    c.strokeStyle = '#E8EAED'; c.lineWidth = 4;
+    c.strokeRect(gx, gy, gw, gh);
+    c.strokeStyle = 'rgba(232,234,237,.1)'; c.lineWidth = 1;
+    for (let i = 1; i < 11; i++) {
+      const x = gx + gw * i / 11;
+      c.beginPath(); c.moveTo(x, gy); c.lineTo(x, gy + gh); c.stroke();
+    }
+    for (let i = 1; i < 5; i++) {
+      const y = gy + gh * i / 5;
+      c.beginPath(); c.moveTo(gx, y); c.lineTo(gx + gw, y); c.stroke();
+    }
+    const lean = Math.sin(t / 1300);
+    const kx = gx + gw / 2 + lean * gw * 0.26;
+    const kh = gh * 0.62;
+    c.save();
+    c.translate(kx, gy + gh);
+    c.rotate(lean * 0.2);
+    c.fillStyle = ACC;
+    c.beginPath(); c.roundRect(-8, -kh, 16, kh, 5); c.fill();
+    c.strokeStyle = ACC; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-6, -kh * 0.72); c.lineTo(-24, -kh * 0.78 - lean * 8);
+    c.moveTo(6, -kh * 0.72);  c.lineTo(24, -kh * 0.78 + lean * 8);
+    c.stroke();
+    c.restore();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(w / 2, h - 7, 5, 0, 7); c.fill();
+  },
 };

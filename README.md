@@ -29,13 +29,13 @@ it is not finished.
 | Folder | Product | Status |
 |---|---|---|
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
-| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Standalone web build, with ad logic |
-| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Standalone web build, with ad logic |
-| [`pour/`](pour/) | **Pour** — fill to an exact volume | Standalone web build, with ad logic |
-| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Standalone web build, with ad logic |
-| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Standalone web build, with ad logic |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Standalone web build, with ad logic |
-| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Standalone web build, with ad logic |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Standalone web build, ads off |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Standalone web build, ads off |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Standalone web build, ads off |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Standalone web build, ads off |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Standalone web build, ads off |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Standalone web build, ads off |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Standalone web build, ads off |
 
 ## Starting a new product
 
@@ -47,6 +47,14 @@ Then fill `<product-slug>/README.md` before writing any code. If the README
 cannot be written convincingly — in particular the "why this product exists"
 and "growth" sections — that is a signal to reconsider the product rather than
 to start building it.
+
+## Advertising
+
+All seven ship with advertising switched off: `ADS_ENABLED` is `false` in each
+game's own `web/js/ads.js`. The placements, the per-game frequency cap, the
+rewarded flow, the consent gate and the remove-ads purchase remain written and
+are switched on by that one flag, with real unit ids in place of the test ones
+that are already there.
 
 ## Independence
 

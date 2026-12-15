@@ -153,4 +153,54 @@ export const GAME = {
     return `<div class="label">YOUR SLOWEST SIX</div>
             <div style="margin-top:12px">${rows}</div>`;
   },
+
+  /** A strip of flags scrolling past. */
+  homeArt(c, w, h, t) {
+    const fw = 72, fh = 48, gap = 14;
+    const span = fw + gap;
+    const off = (t / 26) % span;
+    const y = (h - fh) / 2;
+    for (let i = -1; i < Math.ceil(w / span) + 1; i++) {
+      const idx = (i + Math.floor(t / 26 / span)) % COUNTRIES.length;
+      const country = COUNTRIES[(idx + COUNTRIES.length) % COUNTRIES.length];
+      if (!country) continue;
+      const x = i * span - off;
+      const f = country.f;
+      c.save();
+      c.beginPath(); c.roundRect(x, y, fw, fh, 6); c.clip();
+      if (f.t === 'v' || f.t === 'h') {
+        const wts = f.w || f.c.map(() => 1);
+        const total = wts.reduce((a, b) => a + b, 0);
+        let o = 0;
+        f.c.forEach((col, k) => {
+          const size = (f.t === 'v' ? fw : fh) * wts[k] / total;
+          c.fillStyle = col;
+          if (f.t === 'v') c.fillRect(x + o, y, size + 0.5, fh);
+          else c.fillRect(x, y + o, fw, size + 0.5);
+          o += size;
+        });
+      } else if (f.t === 'circle') {
+        c.fillStyle = f.c[0]; c.fillRect(x, y, fw, fh);
+        c.fillStyle = f.c[1];
+        c.beginPath(); c.arc(x + fw / 2, y + fh / 2, fh * 0.28, 0, 7); c.fill();
+      } else if (f.t === 'cross') {
+        c.fillStyle = f.c[0]; c.fillRect(x, y, fw, fh);
+        c.fillStyle = f.c[1];
+        c.fillRect(x + fw * 0.3, y, fh * 0.22, fh);
+        c.fillRect(x, y + fh / 2 - fh * 0.11, fw, fh * 0.22);
+      } else {
+        c.fillStyle = f.c[0]; c.fillRect(x, y, fw, fh);
+        c.fillStyle = f.c[1];
+        c.fillRect(x + fw / 2 - 5, y + fh * 0.2, 10, fh * 0.6);
+        c.fillRect(x + fw * 0.26, y + fh / 2 - 5, fw * 0.48, 10);
+      }
+      c.restore();
+      c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1;
+      c.beginPath(); c.roundRect(x + 0.5, y + 0.5, fw - 1, fh - 1, 6); c.stroke();
+    }
+    const fade = c.createLinearGradient(0, 0, w, 0);
+    fade.addColorStop(0, '#0C0F18'); fade.addColorStop(0.12, 'rgba(12,15,24,0)');
+    fade.addColorStop(0.88, 'rgba(12,15,24,0)'); fade.addColorStop(1, '#0C0F18');
+    c.fillStyle = fade; c.fillRect(0, 0, w, h);
+  },
 };

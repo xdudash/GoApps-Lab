@@ -5,6 +5,11 @@
 // stands in for the creative. The Flutter port replaces _present() with
 // google_mobile_ads and nothing else in this file changes.
 //
+// AdMob is not wired yet and these builds ship without ads. The placements,
+// the cap, the reward and the consent gate stay in the code so the port is a
+// switch rather than a rewrite: flip ADS_ENABLED and supply real unit ids.
+export const ADS_ENABLED = false;
+
 // Google's official test unit ids, carried here so the port is mechanical:
 export const TEST_UNITS = {
   appId:        'ca-app-pub-3940256099942544~1458002511',
@@ -53,8 +58,12 @@ function overlay(title, body, seconds, rewardLabel) {
 export const Ads = {
   get removed() { return !!Store.purchases.removeAds; },
 
-  /** Consent is asked once, before any personalised ad can be requested. */
+  get enabled() { return ADS_ENABLED; },
+
+  /** Consent is asked once, before any personalised ad can be requested.
+   *  With no ads to serve there is nothing to consent to, so nothing is asked. */
   async ensureConsent() {
+    if (!ADS_ENABLED) return false;
     if (Store.consent !== null) return Store.consent;
     const ok = await new Promise(resolve => {
       const el = document.createElement('div');
@@ -83,7 +92,7 @@ export const Ads = {
   async maybeInterstitial({ isBest = false } = {}) {
     runsPlayed++;
     runsSinceAd++;
-    if (this.removed || runsPlayed < 3 || isBest || runsSinceAd < CAP) return false;
+    if (!ADS_ENABLED || this.removed || runsPlayed < 3 || isBest || runsSinceAd < CAP) return false;
     runsSinceAd = 0;
     await this.ensureConsent();
     await overlay('Advertisement', 'Your result is waiting behind this.', 5, null);
@@ -93,6 +102,9 @@ export const Ads = {
   /** Optional and always player-initiated. Resolves true when the reward is
    *  earned, false when the player backed out. */
   async rewarded(label) {
+    // With ads off the reward is simply granted: gating content behind an ad
+    // that cannot play would just be a dead button.
+    if (!ADS_ENABLED) return true;
     await this.ensureConsent();
     return overlay('Rewarded video', label, 5, label);
   },

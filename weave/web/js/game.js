@@ -218,4 +218,43 @@ export const GAME = {
     C.cars = C.cars.filter(o => Math.abs(o.y - C.dist) > 26);
     C.nearFlash = g.now;
   },
+
+  /** The road running underneath, with traffic coming up. */
+  homeArt(c, w, h, t) {
+    c.fillStyle = '#0A080C'; c.fillRect(0, 0, w, h);
+    const laneW = w / 5;
+    c.strokeStyle = '#231A26'; c.lineWidth = 2;
+    c.setLineDash([14, 18]);
+    for (let i = 1; i < 5; i++) {
+      c.lineDashOffset = -(t / 7) % 32;
+      const x = i * laneW;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+    }
+    c.setLineDash([]);
+    const cars = [[1, 0.2], [3, 0.62], [0, 0.95]];
+    for (const [lane, phase] of cars) {
+      const y = ((t / 9 + phase * h * 2) % (h + 70)) - 35;
+      const x = (lane + 0.5) * laneW;
+      c.fillStyle = '#3A2F3E';
+      c.beginPath(); c.roundRect(x - 15, y - 20, 30, 40, 6); c.fill();
+      c.fillStyle = 'rgba(255,60,60,.8)';
+      c.fillRect(x - 12, y + 14, 8, 3.5); c.fillRect(x + 4, y + 14, 8, 3.5);
+    }
+    const px = w / 2 + Math.sin(t / 900) * laneW * 1.3;
+    const py = h - 30;
+    const cone = c.createLinearGradient(0, py, 0, py - 110);
+    cone.addColorStop(0, 'rgba(255,77,141,.2)');
+    cone.addColorStop(1, 'rgba(255,77,141,0)');
+    c.fillStyle = cone;
+    c.beginPath();
+    c.moveTo(px - 13, py - 18); c.lineTo(px + 13, py - 18);
+    c.lineTo(px + 54, py - 110); c.lineTo(px - 54, py - 110);
+    c.closePath(); c.fill();
+    c.save(); c.shadowColor = ACC; c.shadowBlur = 14;
+    c.fillStyle = ACC;
+    c.beginPath(); c.roundRect(px - 15, py - 20, 30, 40, 6); c.fill();
+    c.restore();
+    c.fillStyle = 'rgba(0,0,0,.45)';
+    c.fillRect(px - 10, py - 10, 20, 11);
+  },
 };

@@ -59,9 +59,37 @@ function trend(cv, values, h = 112) {
 
 let g = null, raf = null, last = null, cancelCd = null, lastFrame = 0;
 
+let artRaf = null;
+/** The home screen draws a motif from the game itself, so the two screens a
+ *  player sees most do not look like another game wearing a different colour. */
+function startArt() {
+  const cv = $('homeArt');
+  if (!cv || !GAME.homeArt) return;
+  stopArt();
+  const c = cv.getContext('2d');
+  const t0 = performance.now();
+  const frame = ts => {
+    const r = cv.getBoundingClientRect();
+    if (!r.width) { artRaf = requestAnimationFrame(frame); return; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (cv.width !== Math.round(r.width * dpr)) {
+      cv.width = Math.round(r.width * dpr);
+      cv.height = Math.round(r.height * dpr);
+    }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, r.width, r.height);
+    // The first rAF timestamp can predate t0, which would make every motif
+    // run on a negative clock.
+    GAME.homeArt(c, r.width, r.height, Math.max(0, ts - t0));
+    artRaf = requestAnimationFrame(frame);
+  };
+  artRaf = requestAnimationFrame(frame);
+}
+function stopArt() { if (artRaf) cancelAnimationFrame(artRaf); artRaf = null; }
+
 function go(name) {
   qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
-  if (name === 'home') home();
+  if (name === 'home') { home(); startArt(); } else stopArt();
 }
 
 function home() {
@@ -285,6 +313,11 @@ $('removeAds').onclick = () => {
   }
 };
 if (Ads.removed) $('removeAds').textContent = 'ADS REMOVED';
+// Nothing to buy and nothing to consent to while the build ships without ads.
+if (!Ads.enabled) {
+  $('removeAds').style.display = 'none';
+  $('resetConsent').style.display = 'none';
+}
 $('resetConsent').onclick = async () => { Store.setConsent(null); await Ads.ensureConsent(); };
 $('resetData').onclick = () => {
   if (confirm('Delete every run and setting for Pour?')) { Store.reset(); go('home'); }

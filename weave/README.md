@@ -48,10 +48,12 @@ and shared with nothing.
 - **Consent:** asked once before any personalised ad request, changeable in settings.
 - **Remove ads:** a purchase flag honoured by every placement.
 
-The web build has no AdMob SDK — the placements, the cap, the reward and the
-consent gate are real and testable, and a labelled overlay stands in for the
-creative. Google's official test unit ids are carried in `ads.js` so the Flutter
-port replaces one function and nothing else.
+**Ads are off in this build.** `ADS_ENABLED` is `false` in `web/js/ads.js`, so
+no interstitial is shown, no consent is asked, the remove-ads purchase is hidden
+and rewarded content is simply granted — gating it behind an ad that cannot play
+would only be a dead button. Everything above stays in the code: turning ads on
+is flipping that flag and supplying real unit ids. Google's official test unit
+ids are already in the file so the Flutter port is mechanical.
 
 ## Monetization
 

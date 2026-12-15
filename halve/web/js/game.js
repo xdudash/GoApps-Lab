@@ -238,4 +238,64 @@ export const GAME = {
     return `<div class="label">EVERY CUT, WORST FIRST</div>
             <div style="margin-top:12px">${rows}</div>`;
   },
+
+  /** A shape being cut, over and over. */
+  homeArt(c, w, h, t) {
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.32;
+    const cycle = (t / 2600) % 1;
+    const open = cycle > 0.45 ? Math.min(1, (cycle - 0.45) / 0.3) : 0;
+    const ang = Math.PI * 0.14;
+    const nx = Math.cos(ang + Math.PI / 2), ny = Math.sin(ang + Math.PI / 2);
+
+    const poly = [];
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2;
+      poly.push({ x: Math.cos(a) * r * (0.92 + 0.1 * Math.sin(i * 2.3)),
+                  y: Math.sin(a) * r * (0.92 + 0.1 * Math.cos(i * 1.7)) });
+    }
+    const L = r * 4;
+    const path = () => {
+      c.beginPath();
+      poly.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
+      c.closePath();
+    };
+
+    [1, -1].forEach(side => {
+      c.save();
+      c.translate(cx + nx * side * open * 12, cy + ny * side * open * 12);
+
+      // the half, clipped out of the whole shape
+      c.save();
+      path();
+      c.clip();
+      c.beginPath();
+      c.moveTo(-Math.cos(ang) * L, -Math.sin(ang) * L);
+      c.lineTo(Math.cos(ang) * L, Math.sin(ang) * L);
+      c.lineTo(Math.cos(ang) * L + nx * side * L, Math.sin(ang) * L + ny * side * L);
+      c.lineTo(-Math.cos(ang) * L + nx * side * L, -Math.sin(ang) * L + ny * side * L);
+      c.closePath();
+      c.fillStyle = side > 0 ? 'rgba(255,178,62,.32)' : 'rgba(255,178,62,.13)';
+      c.fill();
+      c.restore();
+
+      // the outline, drawn from a fresh path so the clip wedge is not stroked
+      c.save();
+      path();
+      c.clip();
+      path();
+      c.strokeStyle = ACC; c.lineWidth = 4; c.stroke();
+      c.restore();
+      c.restore();
+    });
+
+    if (cycle > 0.33 && cycle < 0.5) {
+      c.strokeStyle = '#fff'; c.lineWidth = 2;
+      c.globalAlpha = 1 - Math.abs(cycle - 0.415) / 0.085;
+      c.beginPath();
+      c.moveTo(cx - Math.cos(ang) * r * 1.4, cy - Math.sin(ang) * r * 1.4);
+      c.lineTo(cx + Math.cos(ang) * r * 1.4, cy + Math.sin(ang) * r * 1.4);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+  },
 };

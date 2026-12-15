@@ -213,4 +213,30 @@ export const GAME = {
         Raw time was ${(total / 1000).toFixed(2)} s — a clean run at the same speed
         would have scored as ${(total / 1000).toFixed(2)} s effective.</p>`;
   },
+
+  /** A line being traced, with the finger running along it. */
+  homeArt(c, w, h, t) {
+    const pts = [];
+    for (let i = 0; i <= 90; i++) {
+      const x = 14 + (w - 28) * i / 90;
+      const y = h / 2 + Math.sin(i / 90 * Math.PI * 2.3) * (h * 0.26)
+                      + Math.sin(i / 90 * Math.PI * 5.1 + 1.2) * (h * 0.09);
+      pts.push({ x, y });
+    }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#3C4A78'; c.lineWidth = 20;
+    c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+    c.strokeStyle = '#171E39'; c.lineWidth = 17;
+    c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+
+    const k = (t / 3400) % 1;
+    const n = Math.max(0, Math.min(pts.length - 1, Math.floor(k * pts.length)));
+    c.save(); c.shadowColor = LIME; c.shadowBlur = 14;
+    c.strokeStyle = LIME; c.lineWidth = 13; c.globalAlpha = 0.6;
+    c.beginPath();
+    for (let i = 0; i <= n; i++) i ? c.lineTo(pts[i].x, pts[i].y) : c.moveTo(pts[i].x, pts[i].y);
+    c.stroke(); c.restore(); c.globalAlpha = 1;
+    const p = pts[Math.min(n, pts.length - 1)];
+    c.fillStyle = LIME; c.beginPath(); c.arc(p.x, p.y, 7, 0, 7); c.fill();
+  },
 };

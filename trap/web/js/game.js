@@ -223,4 +223,41 @@ export const GAME = {
         ? 'You are shooting behind the bird. Move the tap further along its path.'
         : 'You are leading the bird. Ease the tap back toward it.'}</p>`;
   },
+
+  /** A clay crossing a sunset, broken at the top of its arc. */
+  homeArt(c, w, h, t) {
+    const grd = c.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, '#140D07'); grd.addColorStop(1, '#3A2210');
+    c.fillStyle = grd; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,170,90,.22)';
+    c.beginPath(); c.arc(w * 0.74, h, 40, 0, 7); c.fill();
+
+    const cycle = (t / 2400) % 1;
+    const x = w * (0.12 + cycle * 0.72);
+    const y = h * 0.86 - Math.sin(cycle * Math.PI) * h * 0.56;
+    if (cycle < 0.62) {
+      for (let i = 5; i >= 0; i--) {
+        const k = Math.max(0, cycle - i * 0.016);
+        const tx = w * (0.12 + k * 0.72);
+        const ty = h * 0.86 - Math.sin(k * Math.PI) * h * 0.56;
+        c.globalAlpha = 0.12 * (6 - i);
+        c.fillStyle = CLAY;
+        c.beginPath(); c.ellipse(tx, ty, 7 - i * 0.6, 3 - i * 0.25, 0, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
+    } else {
+      const k = (cycle - 0.62) / 0.38;
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * Math.PI * 2;
+        c.globalAlpha = Math.max(0, 1 - k);
+        c.fillStyle = CLAY;
+        c.beginPath();
+        c.arc(x + Math.cos(a) * k * 52, y + Math.sin(a) * k * 52 + k * k * 30, 2.4, 0, 7);
+        c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = '#2A1F14';
+    c.beginPath(); c.roundRect(w * 0.1 - 16, h - 16, 32, 14, 4); c.fill();
+  },
 };

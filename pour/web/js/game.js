@@ -208,4 +208,36 @@ export const GAME = {
             <p class="small muted" style="margin-top:12px">A faster base flow needs an
             earlier release: the ${over} keeps running for up to 160 ms after you let go.</p>`;
   },
+
+  /** A glass filling and emptying. */
+  homeArt(c, w, h, t) {
+    const gw = 54, gh = h * 0.62;
+    const gx = w / 2 - gw / 2, gy = h - gh - 14;
+    const cycle = (t / 3200) % 1;
+    const fill = cycle < 0.7 ? cycle / 0.7 : 1 - (cycle - 0.7) / 0.3;
+    const lh = gh * Math.max(0, Math.min(1, fill));
+
+    if (cycle < 0.7) {
+      c.fillStyle = 'rgba(95,227,192,.85)';
+      c.beginPath();
+      c.moveTo(w / 2 - 4, gy - 44); c.lineTo(w / 2 + 4, gy - 44);
+      c.lineTo(w / 2 + 2, gy + 2); c.lineTo(w / 2 - 2, gy + 2);
+      c.closePath(); c.fill();
+    }
+    c.save();
+    c.beginPath(); c.roundRect(gx, gy, gw, gh, [5, 5, 12, 12]); c.clip();
+    c.fillStyle = 'rgba(95,227,192,.9)';
+    c.fillRect(gx, gy + gh - lh, gw, lh);
+    if (lh > 2) {
+      c.fillStyle = 'rgba(255,255,255,.4)';
+      c.beginPath();
+      c.ellipse(gx + gw / 2, gy + gh - lh + Math.sin(t / 110) * 1.8, gw / 2, 3.4, 0, 0, 7);
+      c.fill();
+    }
+    c.restore();
+    c.strokeStyle = '#274034'; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(gx, gy, gw, gh, [5, 5, 12, 12]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(gx + 8, gy + 10); c.lineTo(gx + 8, gy + gh - 18); c.stroke();
+  },
 };
