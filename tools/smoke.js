@@ -128,29 +128,40 @@ const BOTS = {
   },
   async weave(page) {
     // Weave is endless by design, so the bot drives well for a while and then
-    // stops avoiding, to end the run and exercise the result path.
-    for (let k = 0; k < 500; k++) {
-      if (k > 220) { await sleep(40); continue; }
-      const st = await page.evaluate(() => {
-        const g = window.__game.g;
-        if (!g || !g.started || g.custom.dead) return null;
-        const r = g.cv.getBoundingClientRect();
-        const lanes = [0, 1, 2, 3, 4].filter(l =>
+    // steers deliberately into the nearest car. Waiting passively for a crash
+    // made this test pass or fail at random: parked in a lane, the player can
+    // go a long time untouched, and a test that only sometimes reaches the
+    // result screen tells you nothing about the result screen.
+    const aim = (towards) => page.evaluate(to => {
+      const g = window.__game.g;
+      if (!g || !g.started || g.custom.dead) return null;
+      const r = g.cv.getBoundingClientRect();
+      const carLane = g.custom.carX * 5 - 0.5;
+      const ahead = g.custom.cars
+        .filter(c => c.y - g.custom.dist > -2)
+        .sort((a, b) => (a.y - g.custom.dist) - (b.y - g.custom.dist))[0];
+      let target;
+      if (to === 'crash') {
+        target = ahead ? ahead.lane + ahead.off : carLane;
+      } else {
+        const free = [0, 1, 2, 3, 4].filter(l =>
           !g.custom.cars.some(c => Math.abs(c.lane + c.off - l) < 0.8 &&
                                    c.y - g.custom.dist > -4 && c.y - g.custom.dist < 34));
-        const carLane = g.custom.carX * 5 - 0.5;
-        lanes.sort((a, b) => Math.abs(a - carLane) - Math.abs(b - carLane));
-        const target = lanes.length ? lanes[0] : carLane;
-        return { x: r.left + (target + 0.5) / 5 * g.w, y: r.top + g.h - 110 };
-      });
+        free.sort((a, b) => Math.abs(a - carLane) - Math.abs(b - carLane));
+        target = free.length ? free[0] : carLane;
+      }
+      return { x: r.left + (target + 0.5) / 5 * g.w, y: r.top + g.h - 110 };
+    }, towards);
+
+    for (let k = 0; k < 420; k++) {
+      const st = await aim(k > 200 ? 'crash' : 'avoid');
       if (!st) break;
       await page.mouse.move(st.x, st.y);
       await sleep(26);
     }
-    // Endless by design: wait for the crash rather than assuming it happened.
     await page.waitForFunction(
       () => !window.__game.g || window.__game.g.custom.dead || !window.__game.g.started,
-      null, { timeout: 30000 }).catch(() => {});
+      null, { timeout: 20000 }).catch(() => {});
   }
 };
 
