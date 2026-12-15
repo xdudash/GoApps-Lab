@@ -139,11 +139,32 @@ Regenerate them after any interface change — see `screenshots/README.md`.
 
 ## What is still missing before this can be submitted
 
-1. **No iOS build.** `../ios/` is empty. Flagly's shell in `../../flags/ios` is
-   the template: the same WKWebView wrapper, pointed at this game's `web/`.
-2. **No app icon.** 1024×1024, no alpha channel.
-3. **The name is unverified**, and there is no privacy-policy page yet.
-4. **Star targets are a judgement, not data.** They were set against what a
-   hand can reasonably do. The first week of real runs should re-calibrate
-   them — see `../docs/SPEC.md` §5.
-5. **Nobody outside the team has played it.** See `../../docs/process.md`.
+1. **The name is unverified.** "Steadyline" has not been checked for
+   availability or trademark conflict. Check it before creating the record.
+2. **No privacy-policy page.** Apple requires a URL even when the answer to
+   every data question is "no".
+3. **Star targets are a judgement, not data.** They were set against what a
+   hand can reasonably do, and no hand has tested them. The first week of real
+   runs should re-calibrate them — see `../docs/SPEC.md` §5.
+4. **Nobody outside the team has played it**, and it has never run on a real
+   device. The whole game is one drag gesture; a trackpad proves nothing about
+   a thumb.
+
+Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
+shell, no ads, no network), and the 1024 icon is in its asset catalog — drawn
+by the game's own path generator, so the icon is a real path from the game.
+
+## Signing and identifiers
+
+- Bundle id: `com.worldwork.trace` — set in the project, must match the record.
+- Target and home-screen name: `Steadyline`.
+- Team: not set in the project. Pick the World Work account in Signing &
+  Capabilities on first build.
+- `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist`.
+
+## A note on the screenshots
+
+They were captured from the real build in a desktop browser, so the type is
+Inter; on an iPhone the same build falls back to San Francisco. Everything
+else — layout, colours, times, stars — is what the app shows, and two of the
+seven were taken mid-run with the pointer actually on the line.
