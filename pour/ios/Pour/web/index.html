@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140E2E">
+<title>Pour — Exact Measure</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================== HOME ============================== -->
+  <section class="screen" data-screen="home">
+    <div class="scroll">
+      <header class="bar">
+        <div class="brand"><span class="logo"></span>POUR</div>
+        <div class="streak" id="streak"></div>
+      </header>
+
+      <div class="hero">
+        <canvas class="hero-art" id="heroArt"></canvas>
+        <div class="hero-rank">
+          <span class="rank-pill" id="rank">SPILLER</span>
+          <div class="hero-score"><b id="best">0</b><span>best score</span></div>
+          <div class="hero-next" id="toNext"></div>
+        </div>
+      </div>
+
+      <button class="cta" id="play">
+        <span class="cta-main">PLAY</span>
+        <span class="cta-sub" id="ctaSub">Classic</span>
+      </button>
+
+      <button class="panel daily" id="daily">
+        <span class="panel-ico ico-daily"></span>
+        <span class="panel-txt"><b>Daily set</b><span id="dailyNote">Eight pours a day, the same for everyone</span></span>
+        <span class="panel-go">›</span>
+      </button>
+
+      <button class="card learn" id="starCard">
+        <div class="learn-top">
+          <div><b id="starCount">0</b><span id="starOf">of 72 stars</span></div>
+          <div class="learn-pct" id="starPct">0%</div>
+        </div>
+        <div class="learn-track"><i id="starBar"></i></div>
+        <div class="learn-note" id="starNote"></div>
+      </button>
+
+      <div class="card">
+        <div class="card-h">Last 20 runs</div>
+        <canvas id="trendHome"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== MODES ============================= -->
+  <section class="screen" data-screen="modes">
+    <div class="scroll">
+      <header class="bar"><button class="back" data-go="home">‹</button>
+        <div class="bar-title">Choose a mode</div><span></span></header>
+      <div id="modeCards"></div>
+      <p class="hint-line">Every mode keeps its own best score. The stream keeps
+        running after you let go — releasing on the number is always too late.</p>
+    </div>
+  </section>
+
+  <!-- ============================== RUN =============================== -->
+  <section class="screen plain" data-screen="run">
+    <div class="hud">
+      <div class="hud-cell"><div class="hud-v" id="hA"></div><div class="hud-k" id="kA"></div></div>
+      <div class="hud-cell c"><div class="hud-v" id="hB"></div><div class="hud-k" id="kB"></div></div>
+      <div class="hud-cell r"><div class="hud-v accent" id="hC"></div><div class="hud-k" id="kC"></div></div>
+    </div>
+    <div class="prog"><i id="prog"></i></div>
+    <div class="stage">
+      <canvas id="cv"></canvas>
+      <div class="ov" id="ov"></div>
+      <div class="cd" id="cd" hidden><span id="cdNum">3</span></div>
+    </div>
+    <div class="foot">
+      <div class="foot-hint" id="hint"></div>
+      <button class="pill" id="quit">QUIT</button>
+    </div>
+  </section>
+
+  <!-- ============================= RESULT ============================= -->
+  <section class="screen" data-screen="result">
+    <div class="scroll center">
+      <div class="res-kicker" id="resTitle"></div>
+      <div id="resStars"></div>
+      <div class="res-score" id="resScore">0</div>
+      <div class="res-badge" id="resBadge"></div>
+      <div class="res-metric" id="resMetric"></div>
+      <div id="resTargets"></div>
+      <div class="bars" id="bars"></div>
+      <div id="newMissions"></div>
+      <button class="ghost wide" id="rewardBtn">See the flow behind every pour</button>
+      <div class="card"><div class="card-h">Last 20 runs</div><canvas id="trend"></canvas></div>
+      <div class="two">
+        <button class="cta small" id="again"><span class="cta-main">AGAIN</span></button>
+        <button class="ghost" id="share">SHARE</button>
+      </div>
+      <button class="ghost wide" data-go="home">HOME</button>
+    </div>
+  </section>
+
+  <!-- ============================= COURSES ============================ -->
+  <section class="screen" data-screen="challenges">
+    <div class="scroll">
+      <header class="bar"><span></span><div class="bar-title">Challenges</div>
+        <div class="stars-mini" id="starsMini"></div></header>
+      <div id="challengeList"></div>
+      <p class="hint-line">Every challenge is the same glass, the same target and
+        the same flow for every player. Three stars means a pour almost nobody
+        lands first time.</p>
+    </div>
+  </section>
+
+  <!-- ============================= RECORDS =========================== -->
+  <section class="screen" data-screen="records">
+    <div class="scroll">
+      <header class="bar"><span></span><div class="bar-title">Records</div><span></span></header>
+      <div class="card" id="recTop"></div>
+      <div class="card" id="recModes"></div>
+      <div class="card" id="recChallenges"></div>
+      <p class="hint-line">Records are kept on this device. A worldwide board needs a
+        server this build does not have, so nothing here is invented.</p>
+    </div>
+  </section>
+
+  <!-- ============================== MORE ============================== -->
+  <section class="screen" data-screen="more">
+    <div class="scroll">
+      <header class="bar"><span></span><div class="bar-title">More</div><span></span></header>
+
+      <div class="card" id="statTotals"></div>
+      <div class="card"><div class="card-h">Score history</div><canvas id="statTrend"></canvas></div>
+      <div class="card"><div class="card-h">Missions</div><div id="missionList"></div></div>
+
+      <label class="row-toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="row-toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <label class="row-toggle"><span>Show where the target was</span><input type="checkbox" id="setTarget" checked></label>
+      <button class="ghost wide" id="removeAds">Remove ads</button>
+      <button class="ghost wide" id="resetConsent">Ad preferences</button>
+      <button class="ghost wide danger" id="resetData">Delete all data</button>
+      <p class="hint-line">Pour — hold, release, and hope you read the stream
+        right. Everything is stored on this device. GoApps Lab.</p>
+    </div>
+  </section>
+
+  <!-- ============================== TABS ============================== -->
+  <nav class="tabs" id="tabs">
+    <button data-tab="home"><i class="t-play"></i><span>Play</span></button>
+    <button data-tab="challenges"><i class="t-course"></i><span>Glasses</span></button>
+    <button data-tab="records"><i class="t-rec"></i><span>Records</span></button>
+    <button data-tab="more"><i class="t-more"></i><span>More</span></button>
+  </nav>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

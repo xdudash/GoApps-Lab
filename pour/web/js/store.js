@@ -2,8 +2,9 @@
 const KEY = 'goapps.pour.v1';
 const BLANK = {
   version: 1, runs: [], daily: {},
-  settings: { sound: true, haptics: true },
-  missions: {},              // { missionId: { at } }
+  settings: { sound: true, haptics: true, showTarget: true },
+  missions: {},
+  challenges: {},           // { challengeId: { stars, best, runs } }              // { missionId: { at } }
   purchases: { removeAds: false },
   consent: null
 };
@@ -55,6 +56,23 @@ export const Store = {
     return true;
   },
   missionCount() { return Object.keys(state.missions).length; },
+
+  /* --------------------------------------------------------- challenges */
+  recordChallenge(id, error, stars) {
+    const c = state.challenges[id] || { stars: 0, best: Infinity, runs: 0 };
+    const prevBest = c.best, prevStars = c.stars;
+    c.runs++;
+    if (error < c.best) c.best = error;
+    if (stars > c.stars) c.stars = stars;
+    state.challenges[id] = c;
+    save();
+    return { improvedError: error < prevBest, prevBest,
+             improvedStars: stars > prevStars, prevStars };
+  },
+  starsIn(id) { return (state.challenges[id] || {}).stars || 0; },
+  bestOn(id) { const c = state.challenges[id]; return c && isFinite(c.best) ? c.best : null; },
+  totalStars() { return Object.values(state.challenges).reduce((a, c) => a + (c.stars || 0), 0); },
+  challengesDone() { return Object.values(state.challenges).filter(c => c.stars > 0).length; },
   last() { return state.runs[state.runs.length - 1] || null; },
   since(ms) { const t = Date.now() - ms; return state.runs.filter(r => r.at >= t); },
   dailyResult(key) { return state.daily[key] || null; },

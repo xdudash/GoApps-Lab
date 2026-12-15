@@ -52,17 +52,34 @@ const BOTS = {
     }
   },
   async pour(page) {
-    for (let k = 0; k < 8; k++) {
-      const target = await page.evaluate(() => {
-        const g = window.__game.g; if (!g) return null;
-        const p = g.custom.pours[g.custom.i]; return p ? p.target : null;
+    // The hold has to be worked out from the flow curve, not from the target:
+    // the rate now follows the target so that every pour takes a couple of
+    // seconds, and a fixed millisecond-per-millilitre guess overflowed the big
+    // glasses and left the run unfinished.
+    for (let k = 0; k < 24; k++) {
+      const done = await page.evaluate(() =>
+        document.querySelector('[data-screen="result"]').classList.contains('active'));
+      if (done) break;
+      const hold = await page.evaluate(() => {
+        const g = window.__game.g;
+        if (!g || !g.started || g.custom.state !== 'ready') return null;
+        const p = g.custom.pours[g.custom.pours.length - 1];
+        const rate = (f, t) => f.base * (1 - Math.exp(-t / f.tau)) *
+                     (1 + f.amp * Math.sin(2 * Math.PI * t / f.period + f.phase));
+        let v = p.start || 0, t = 0;
+        for (; t < 30000; t += 4) {
+          const n = v + rate(p.flow, t) * 4 / 1000;
+          if (n + rate(p.flow, t) * p.flow.tail / 2000 >= p.target) break;
+          v = n;
+        }
+        return t;
       });
-      if (target == null) break;
+      if (hold == null) { await sleep(250); continue; }
       await page.mouse.move(200, 500);
       await page.mouse.down();
-      await sleep(Math.max(300, target * 28 + (Math.random() - 0.5) * 300));
+      await sleep(Math.max(120, hold + (Math.random() - 0.5) * 400));
       await page.mouse.up();
-      await sleep(1300);
+      await sleep(1400);
     }
   },
   async trap(page) {

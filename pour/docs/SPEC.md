@@ -1,67 +1,86 @@
 # Pour — specification
 
 ## 1. What this is
-An estimation trainer. One interaction: hold to pour, release to stop, hit a
-target volume you cannot see marked.
+A timing game with one interaction: hold to pour, release to stop, land on the
+target volume.
 
 ## 2. Core loop
-1. A target volume is shown as a number.
-2. The player presses and holds; liquid flows into the glass.
-3. The player releases. The poured volume is measured and the error shown in
-   millilitres, signed, so over and under read differently.
-4. Eight pours per run.
+1. A target in millilitres is shown above an empty glass.
+2. The player holds anywhere. The flow starts from zero and ramps.
+3. On release the stream decays over the tail, still adding volume.
+4. The result is shown: millilitres over or under, and how many milliseconds
+   late or early the release was.
+5. After about a second the next glass arrives.
 
-## 3. The flow model
-Flow rate at time `t` since the press, in ml/s:
+## 3. Flow
 ```
-rate(t) = base * ramp(t) * surge(t)
-base    = 18 + rng() * 26                  // per pour, from the seed
-ramp(t) = 1 - exp(-t / tau),  tau = 120 + rng() * 260   // the stream opens up
-surge(t)= 1 + a * sin(2π t / p + φ)        // a = 0 .. 0.35, p = 0.6 .. 1.8 s
+rate(t) = base · (1 - e^(-t/tau)) · (1 + amp · sin(2π t / period + phase))
 ```
-Volume is the integral of `rate` over the hold, accumulated per frame with the
-frame's own `dt` — never with a fixed step, or the result drifts on a 120 Hz
-display.
+`base` follows the target — `clamp(target / 2.6, 26, 170)` ml/s with a ±15%
+spread — so a pour takes two or three seconds whether it is 40 ml or 540. A
+fixed rate made the large glasses a nine-second hold, which is a chore rather
+than a game.
 
-After release, a tail of 90–160 ms keeps dripping at a decaying rate. The tail
-is part of the skill: a player who releases exactly on target overshoots.
-It is shown honestly from the first pour — the tutorial pour states it.
+The tail after release runs 90–200 ms, decaying linearly, and adds
+`rate(release) · tail / 2000` millilitres. Releasing on the number is always
+too late, and that is the central fact of the game.
 
-Difficulty raises `a`, shortens `tau` and widens the `base` spread.
+## 4. Glasses
+A glass is `radius(y)` for y from 0 at the base to 1 at the rim. Volume is the
+solid of revolution, sliced 240 ways into a cumulative table; `levelFor(volume)`
+is a binary search in that table and `volumeAt(level)` interpolates it. Nine
+profiles: tumbler, taper, vase, flute, coupe, bulb, hourglass, carafe, shot.
 
-## 4. Scoring
+This is what stops the game being a stopwatch: in a cone the level races at the
+bottom and crawls at the top, so the player has to read the shape too.
+
+## 5. The ideal release
+`idealRelease` steps the same curve the game pours at 4 ms resolution and
+returns the first moment where `poured + tail` reaches the target. The game
+reports the difference from the player's actual release. It is the game's own
+arithmetic, not an approximation of it.
+
+## 6. Scoring
+Per-mode curves over the metric — mean error in millilitres for Classic, Blind
+and Top Up, pours cleared for Survival and Time Attack.
+
+**Challenges are scored against their own thresholds**, because 40 ml into a
+shot glass and 540 into a carafe are not the same task.
+
 ```
-error_i    = |poured_i - target_i|                      // ml
-meanError  = mean(error_i)
-score      = clamp(1000 * (1 - meanError / 24), 0, 1000)
+three = challenge.star ml      (3.0 on First Glass, 6.5 on Last Call)
+two   = three × 2.6
+one   = three × 6
 ```
-A mean error of 24 ml or worse scores zero. Accuracy for the display is
-`1 - meanError / target_mean`.
 
-## 5. Daily challenge
-`seed = YYYYMMDD`: the same eight targets and the same eight flow curves for
-everyone, one attempt.
+## 7. Progression
+- 24 challenges, four chapters, 72 stars. Chapters open at 6, 16 and 30.
+- Survival starts with 14 ml allowed and tightens by 1 ml a pour, floor 2 ml.
+- In the endless modes the glass pool widens with the pour index, and the flow
+  gets harder: a shorter ramp, a bigger surge, a longer tail.
 
-## 6. Screens
-Home · Run (glass, target, poured-so-far hidden) · Result (eight errors, mean)
-· Stats · Settings
+## 8. Daily set
+`seed = YYYYMMDD`, eight pours, one attempt, the same eight for everyone.
 
-## 7. Monetization
-Rewarded: flow-curve replay of a missed pour. Interstitial: one per four runs.
-Pro: history, free-pour practice.
+## 9. Screens
+Home · Modes · Run · Result · Glasses · Records · More
 
-## 8. Analytics
-`run_start {seed}`, `pour {target, poured, error, holdMs}`,
-`run_complete {meanError}`, `pb_achieved`, `daily_complete`
+## 10. Advertising
+Rewarded: the flow curve behind every pour. Interstitial: one per four runs,
+never after a personal best. Off in this build.
 
-## 9. Technical notes
-- The liquid surface is a single quadratic curve with a meniscus, not a particle
-  system; the stream is a tapering path whose width follows `rate(t)`.
-- Audio carries most of the feel: filtered noise through a bandpass whose centre
-  frequency rises as the glass fills. This is the same technique the studio's
-  earlier liquid work used and it is the reason the pour reads as real.
-- The poured amount is never displayed during the pour. Showing it turns the
-  product into a reaction test and deletes the skill.
+## 11. Analytics
+`run_start {mode, challenge}`, `pour {target, glass, error, offBy, base}`,
+`run_complete {metric, mean, best}`, `challenge_star {challenge, stars}`,
+`pb_achieved`, `daily_complete`
 
-## 10. Out of scope for v1
-Multiple vessels, cocktails, pouring physics with tilt.
+## 12. Technical notes
+- The target line is drawn only after the pour. Drawing it during would turn a
+  timing game into a tracing game.
+- Overflow past 108% of capacity ends the pour on its own: the question has
+  already been answered.
+- The liquid is clipped to the glass path, so the surface narrows correctly in
+  a cone without any extra maths.
+
+## 13. Out of scope for v1
+Named drinks, recipes with several ingredients, tilting the phone, multiplayer.
