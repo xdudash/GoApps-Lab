@@ -1,7 +1,9 @@
 /* Flags — Speed Quiz. GoApps Lab. */
 :root {
-  --bg:#0C0F18; --surf:#161B2A; --surf2:#20273C; --line:#2C3550;
-  --accent:#6C8CFF; --muted:#868FAA; --bad:#FF5C7A;
+  /* Brighter and higher contrast: this is read by children as well as adults,
+     and a muted grey on near-black is the first thing that fails for them. */
+  --bg:#101A36; --surf:#1C2B56; --surf2:#2A3C70; --line:#3D539A;
+  --accent:#4FD1FF; --muted:#A8BCE4; --bad:#FF6B81; --good:#5BE87A;
   --r:16px;
   --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;
 }
@@ -200,3 +202,39 @@ input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--
 .grid-row b{font-weight:700;font-size:12px}
 .grid-row span{text-align:center;color:var(--muted)}
 .grid-row span.has{color:#fff;font-weight:700}
+
+/* ---- bigger, brighter, friendlier ---- */
+.ov-q{font-size:29px;line-height:1.2;margin-bottom:20px}
+.ov-opt{padding:21px;font-size:18px;border-width:2px;border-radius:20px}
+.ov-opt.right{border-color:var(--good);background:rgba(91,232,122,.18);color:var(--good)}
+.ov-opt.wrong{border-color:var(--bad);background:rgba(255,107,129,.18);color:var(--bad)}
+.ov-flag{width:174px;height:116px;border-radius:14px;margin-bottom:22px}
+.ov-note{font-size:13px;letter-spacing:1px}
+.hud-v{font-size:30px}
+.hud-k{font-size:10.5px;color:var(--muted)}
+.btn{font-size:15px;padding:20px}
+.btn.primary{box-shadow:0 10px 26px rgba(79,209,255,.22)}
+.chip{font-size:13.5px;padding:12px 20px;border-width:2px}
+.title{font-size:16px;letter-spacing:2.6px}
+.hero .num{font-size:70px}
+.small{font-size:13px}
+.atlas-n{font-size:15.5px}
+.atlas-c{font-size:12.5px}
+.atlas-flag{width:56px;height:38px}
+
+/* the correct answer, shown big after a mistake — this is the teaching moment */
+.reveal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;background:rgba(16,26,54,.94);z-index:4;padding:24px;
+  animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.reveal .rv-tag{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--bad)}
+.reveal .rv-flag{width:196px;height:131px;border-radius:16px;overflow:hidden;
+  box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.reveal .rv-name{font-size:30px;font-weight:800;text-align:center;line-height:1.2}
+.reveal .rv-sub{font-size:15px;color:var(--muted);text-align:center}
+.reveal .rv-chip{display:inline-block;padding:7px 16px;border-radius:999px;
+  font-size:12px;font-weight:800;letter-spacing:1px}
+
+/* region colour dots */
+.rdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;
+  vertical-align:middle}

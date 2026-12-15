@@ -113,12 +113,17 @@ const BOTS = {
     }
   },
   async flags(page) {
-    for (let k = 0; k < 20; k++) {
+    // Each wrong answer costs an extra iteration to dismiss the reveal.
+    for (let k = 0; k < 70; k++) {
+      // A wrong answer shows the correct one; a tap dismisses it, as a player
+      // in a hurry would.
+      const rev = await page.$('.reveal');
+      if (rev) { try { await rev.click({ timeout: 800 }); } catch (e) {} await sleep(120); continue; }
       const opt = await page.$$('[data-i]');
       if (!opt.length) break;
       try { await opt[Math.floor(Math.random() * opt.length)].click({ timeout: 1200 }); }
       catch (e) { break; }
-      await sleep(520);
+      await sleep(300);
     }
   },
   async weave(page) {

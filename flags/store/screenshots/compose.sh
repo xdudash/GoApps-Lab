@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")"
 
 W=1320; H=2868
-BG1="#0C0F18"; BG2="#1B2238"; ACC="#6C8CFF"; MUT="#868FAA"
+BG1="#101A36"; BG2="#24376B"; ACC="#4FD1FF"; MUT="#A8BCE4"
 FONT_B="/usr/share/fonts/opentype/inter/Inter-Bold.otf"
 FONT_S="/usr/share/fonts/opentype/inter/Inter-Medium.otf"
 [ -f "$FONT_B" ] || FONT_B="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

@@ -1,7 +1,7 @@
 // Flags — app shell: screens, run loop, scoring, result, advertising hooks.
 // This file belongs to Flags; nothing here is shared with another game.
 import { GAME } from './game.js';
-import { COUNTRIES, REGIONS, flagSVG } from './data.js';
+import { COUNTRIES, REGIONS, REGION_COLOUR, EASY_COUNTRIES, flagSVG } from './data.js';
 import { Store } from './store.js';
 import { Ads } from './ads.js';
 import { mulberry32, dailySeed } from './rng.js';
@@ -23,6 +23,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let activeMode = (GAME.modes && GAME.modes[0] && GAME.modes[0].id) || 'main';
 let activeRegion = localStorage.getItem('goapps.flags.region') || 'All';
+let easyLevel = localStorage.getItem('goapps.flags.easy') === '1';
 const modeDef = id => (GAME.modes || []).find(m => m.id === id) || null;
 
 function score(metric, accuracy, modeId) {
@@ -126,6 +127,32 @@ function renderModes() {
       try { localStorage.setItem('goapps.flags.region', activeRegion); } catch (e) {}
       home();
     });
+    rhost.querySelectorAll('[data-region]').forEach(b => {
+      const col = REGION_COLOUR[b.dataset.region];
+      if (col && b.classList.contains('on')) {
+        b.style.borderColor = col; b.style.color = col;
+        b.style.background = col + '1F';
+      }
+    });
+  }
+
+  // Easy is the whole point of the level row: a first run you can finish.
+  const lhost = $('levelChips');
+  if (lhost) {
+    const levels = [
+      ['easy', 'Easy', `${EASY_COUNTRIES.length} well-known countries`],
+      ['all', 'Everything', `all ${COUNTRIES.length} countries`]
+    ];
+    lhost.innerHTML = levels.map(([id, label]) =>
+      `<button class="chip${(id === 'easy') === easyLevel ? ' on' : ''}" data-level="${id}">${label}</button>`
+    ).join('');
+    lhost.querySelectorAll('[data-level]').forEach(b => b.onclick = () => {
+      easyLevel = b.dataset.level === 'easy';
+      try { localStorage.setItem('goapps.flags.easy', easyLevel ? '1' : '0'); } catch (e) {}
+      home();
+    });
+    const lv = levels.find(([id]) => (id === 'easy') === easyLevel);
+    $('modeNote').textContent = `${md ? md.tagline : ''}  ·  ${lv[2]}`;
   }
 }
 
@@ -199,6 +226,7 @@ async function start(daily) {
   g = {
     cv, c: cv.getContext('2d'), w: 0, h: 0, dpr: 1,
     rng: mulberry32(seed), seed, daily, mode: activeMode, region: activeRegion,
+    easy: easyLevel,
     t0: 0, now: 0, elapsed: 0, started: false, continued: 0,
     custom: {}, pointer: { x: -999, y: -999, down: false },
     overlay: $('ov'), snd: Snd, fx: createFx(),
@@ -407,7 +435,7 @@ function atlas() {
       <span class="atlas-flag">${flag}</span>
       <span class="atlas-meta">
         <span class="atlas-n">${c.n}</span>
-        <span class="atlas-c">${c.cap} · ${c.r} · ${stat}</span>
+        <span class="atlas-c"><i class="rdot" style="background:${REGION_COLOUR[c.r]}"></i>${c.cap} · ${c.r} · ${stat}</span>
       </span>
       <span class="atlas-dot${cls}"></span>
     </div>`;

@@ -1,7 +1,8 @@
 // Flags — twenty questions, one clock. A wrong answer costs five seconds
 // rather than ending the run, so knowing every flag is not the ceiling:
 // knowing them quickly is.
-import { COUNTRIES, WITH_FLAG, REGIONS, similar, sameRegion, flagSVG } from './data.js';
+import { COUNTRIES, WITH_FLAG, REGIONS, REGION_COLOUR, EASY_COUNTRIES, EASY_WITH_FLAG,
+         similar, sameRegion, flagSVG } from './data.js';
 import { Store } from './store.js';
 
 const QUESTIONS = 20;
@@ -21,16 +22,18 @@ const shuffle = (arr, rng) => {
   return arr;
 };
 
-function buildQuiz(rng, count = QUESTIONS, region = 'All', weakNames = null) {
+function buildQuiz(rng, count = QUESTIONS, region = 'All', weakNames = null, easy = false) {
   const inRegion = c => region === 'All' || c.r === region;
   const weakSet = weakNames ? new Set(weakNames) : null;
+  const base = easy ? EASY_COUNTRIES : COUNTRIES;
+  const baseFlags = easy ? EASY_WITH_FLAG : WITH_FLAG;
   // In the weak-spot drill the questions come from your own history; the
   // distractors still come from the whole pool, or the answers give themselves
   // away.
-  const flagPool = WITH_FLAG.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
-  const allPool = COUNTRIES.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
-  const distractorPool = COUNTRIES.filter(inRegion);
-  const distractorFlags = WITH_FLAG.filter(inRegion);
+  const flagPool = baseFlags.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
+  const allPool = base.filter(c => inRegion(c) && (!weakSet || weakSet.has(c.n)));
+  const distractorPool = base.filter(inRegion);
+  const distractorFlags = baseFlags.filter(inRegion);
   const quiz = [];
   const used = new Set();
   let guard = 0;
@@ -82,18 +85,18 @@ export const GAME = {
 
   modes: [
     { id: 'sprint', name: 'Sprint',
-      tagline: 'Twenty questions, one clock. A wrong answer adds five seconds.' },
+      tagline: 'Twenty questions. A wrong answer adds five seconds — it never ends your run.' },
     { id: 'survival', name: 'Survival',
-      tagline: 'Three lives, no clock, and the questions keep coming. How far can you go?',
+      tagline: 'Three lives. No clock. Keep going as long as you can.',
       curve: { floor: 4, ceil: 60 } },
     { id: 'attack', name: 'Time Attack',
-      tagline: 'Sixty seconds. Every correct answer is a point, every wrong one costs you two.',
+      tagline: 'Sixty seconds. Right answer: +1. Wrong answer: −2.',
       curve: { floor: 2, ceil: 34 } },
     { id: 'marathon', name: 'Marathon',
-      tagline: 'Every country in the selected region, no clock. Finish the world.',
+      tagline: 'Every country in the region, one by one. No clock.',
       curve: { floor: 0.3, ceil: 1 } },
     { id: 'weak', name: 'Weak Spots',
-      tagline: 'Built from the countries you get wrong and the ones you have not met yet.',
+      tagline: 'The countries you keep getting wrong, and the ones you have never seen.',
       curve: { floor: 150000, ceil: 38000 } }
   ],
 
@@ -148,13 +151,14 @@ export const GAME = {
       ? Store.weakest(COUNTRIES.filter(c => g.custom.region === 'All' || c.r === g.custom.region)
                                .map(c => c.n), 60)
       : null;
-    const regionCount = COUNTRIES.filter(
+    const regionCount = (g.easy ? EASY_COUNTRIES : COUNTRIES).filter(
       c => g.custom.region === 'All' || c.r === g.custom.region).length;
     const count = g.custom.survival ? 200
                 : g.custom.attack ? 120
                 : g.custom.marathon ? regionCount
                 : QUESTIONS;
-    g.custom.quiz = buildQuiz(g.rng, count, g.custom.region, weak);
+    g.custom.easy = !!g.easy;
+    g.custom.quiz = buildQuiz(g.rng, count, g.custom.region, weak, g.custom.easy);
     g.custom.total = g.custom.quiz.length;
     g.custom.log = [];
     g.custom.i = 0;
@@ -174,10 +178,10 @@ export const GAME = {
 
     const head = q.kind === 'flag'
       ? `<div class="ov-flag">${flagSVG(q.country.f)}</div>
-         <div class="ov-q">Which country?</div>`
+         <div class="ov-q">Whose flag is this?</div>`
       : q.kind === 'capital'
-        ? `<div class="ov-q">Capital of<br>${q.country.n}?</div>`
-        : `<div class="ov-q">${q.country.cap}<br>is the capital of?</div>`;
+        ? `<div class="ov-q">What is the capital<br>of ${q.country.n}?</div>`
+        : `<div class="ov-q">${q.country.cap}<br>is the capital of which country?</div>`;
 
     const labels = q.options.map(o => q.kind === 'capital' ? o.cap : o.n);
     g.overlay.innerHTML =
@@ -212,6 +216,7 @@ export const GAME = {
           const right = q.options.findIndex(o => o.n === q.country.n);
           g.overlay.querySelector(`[data-i="${right}"]`).classList.add('right');
           g.snd.wrong(); g.buzz(25);
+          this._reveal(g, q);
         } else {
           b.classList.add('right');
           C.streak = (C.streak || 0) + 1;
@@ -220,11 +225,18 @@ export const GAME = {
           if (C.attack) C.points++;
           g.snd.correct(C.streak); g.buzz(8);
         }
-        setTimeout(() => {
+        // The reveal holds long enough to read, but a tap skips it: an adult
+        // who already knows the answer should not be made to wait.
+        const advance = () => {
+          if (C.advanced) return;
+          C.advanced = true;
+          clearTimeout(C.pending);
           C.i++; C.locked = false; C.qStart = g.now;
-          const over = GAME._over(g);
-          if (over) g.finish(); else this._render(g);
-        }, correct ? 120 : 420);
+          if (GAME._over(g)) g.finish(); else this._render(g);
+        };
+        C.advanced = false;
+        C.advance = advance;
+        C.pending = setTimeout(advance, correct ? 140 : 1800);
       };
     });
   },
@@ -237,6 +249,24 @@ export const GAME = {
     if (C.attack) return g.elapsed >= 60000;
     if (C.marathon) return false;                 // ends when the region is done
     return C.i >= QUESTIONS;
+  },
+
+  /** A wrong answer is the only moment the player is actually paying attention,
+   *  so this is where the right answer gets the whole screen: flag, country,
+   *  capital and region, in large type. */
+  _reveal(g, q) {
+    const colour = REGION_COLOUR[q.country.r] || REGION_COLOUR.All;
+    const el = document.createElement('div');
+    el.className = 'reveal';
+    el.innerHTML = `
+      <div class="rv-tag">THE ANSWER IS</div>
+      ${q.country.f ? `<div class="rv-flag">${flagSVG(q.country.f)}</div>` : ''}
+      <div class="rv-name">${q.country.n}</div>
+      <div class="rv-sub">Capital: ${q.country.cap}</div>
+      <div class="rv-chip" style="background:${colour};color:#0C1428">${q.country.r}</div>`;
+    el.onclick = () => { el.remove(); if (g.custom.advance) g.custom.advance(); };
+    g.overlay.appendChild(el);
+    setTimeout(() => el.remove(), 1750);
   },
 
   hud(g) {
@@ -412,8 +442,8 @@ export const GAME = {
       c.beginPath(); c.roundRect(x + 0.5, y + 0.5, fw - 1, fh - 1, 6); c.stroke();
     }
     const fade = c.createLinearGradient(0, 0, w, 0);
-    fade.addColorStop(0, '#0C0F18'); fade.addColorStop(0.12, 'rgba(12,15,24,0)');
-    fade.addColorStop(0.88, 'rgba(12,15,24,0)'); fade.addColorStop(1, '#0C0F18');
+    fade.addColorStop(0, '#101A36'); fade.addColorStop(0.12, 'rgba(16,26,54,0)');
+    fade.addColorStop(0.88, 'rgba(16,26,54,0)'); fade.addColorStop(1, '#101A36');
     c.fillStyle = fade; c.fillRect(0, 0, w, h);
   },
 };

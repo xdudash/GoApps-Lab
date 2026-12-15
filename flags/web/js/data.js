@@ -217,6 +217,38 @@ export const COUNTRIES = [
 
 export const REGIONS = ['Europe', 'Africa', 'Asia', 'Americas', 'Oceania'];
 
+/** A colour per region, used everywhere the region appears. Colour is the
+ *  fastest way to teach a grouping to someone who cannot read fast yet. */
+export const REGION_COLOUR = {
+  All:      '#6C8CFF',
+  Europe:   '#4AA3FF',
+  Africa:   '#FF9F2E',
+  Asia:     '#FF5E7A',
+  Americas: '#37D67A',
+  Oceania:  '#B46CFF'
+};
+
+/** Countries a child is likely to have met already: the Easy level is built
+ *  from these, so a first run is a run you can actually finish. */
+const WELL_KNOWN = new Set([
+  'France','Italy','Ireland','Belgium','Netherlands','Russia','Germany','Austria',
+  'Hungary','Poland','Ukraine','Sweden','Norway','Denmark','Finland','Iceland',
+  'Switzerland','Greece','Czechia','Portugal','Spain','United Kingdom','Romania',
+  'Bulgaria','Croatia','Serbia','Turkey','Monaco','Luxembourg',
+  'Egypt','South Africa','Nigeria','Kenya','Morocco','Ethiopia','Ghana','Algeria',
+  'Tunisia','Tanzania','Senegal','Mali',
+  'China','Japan','India','Pakistan','Indonesia','Thailand','Vietnam','Philippines',
+  'Malaysia','Singapore','South Korea','North Korea','Saudi Arabia','Israel','Iran',
+  'Iraq','United Arab Emirates','Kazakhstan','Mongolia','Nepal','Bangladesh','Qatar',
+  'United States','Canada','Mexico','Brazil','Argentina','Chile','Peru','Colombia',
+  'Venezuela','Cuba','Jamaica','Bolivia','Ecuador','Uruguay','Panama','Costa Rica',
+  'Australia','New Zealand','Fiji'
+]);
+
+export const isEasy = c => WELL_KNOWN.has(c.n);
+export const EASY_COUNTRIES = COUNTRIES.filter(isEasy);
+export const EASY_WITH_FLAG = EASY_COUNTRIES.filter(c => c.f);
+
 /** Countries that can be asked as a flag question. */
 export const WITH_FLAG = COUNTRIES.filter(c => c.f);
 

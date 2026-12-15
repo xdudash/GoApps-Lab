@@ -69,6 +69,24 @@ nothing in it is invented: there are no synthetic rivals and no fake rankings.
 description, privacy answers, review notes — and six captioned screenshots at
 both required sizes, generated from the real build rather than mocked up.
 
+## Made to be readable by a child
+
+- A **bright, high-contrast palette**. Muted grey on near-black is the first
+  thing that fails for a young reader, so it is gone.
+- **A colour per region** — Europe blue, Africa orange, Asia red, the Americas
+  green, Oceania purple — used on the region chips, in the atlas and on the
+  answer card. Colour teaches a grouping faster than a word does.
+- **Large type and large targets**: the question, the four answers and the flag
+  are all sized to be read and hit by small hands.
+- **An Easy level** built from 82 widely known countries, so a first run is one
+  you can actually finish. The other level is all 188.
+- **Short, plain sentences.** "Whose flag is this?", "What is the capital of…",
+  "Right answer: +1. Wrong answer: −2."
+- **The answer is taught, not just marked.** A wrong answer fills the screen
+  with the correct country: its flag, its name, its capital and its region, in
+  large type. It holds long enough to read and a tap skips it, so an adult who
+  already knew is never made to wait.
+
 ## Atlas and learning
 
 The app does not only test — it teaches.
@@ -92,6 +110,7 @@ repeats what you already know wastes the session.
 | Mode | What changes |
 |---|---|
 | **Sprint** | Twenty questions against one clock. |
+| **Easy / Everything** | A level, not a mode: 82 well-known countries, or all 188. |
 | **Time Attack** | Sixty seconds. A correct answer is a point, a wrong one costs two. |
 | **Survival** | Three lives, no clock, questions without end. |
 | **Marathon** | Every country in the selected region, start to finish. |
