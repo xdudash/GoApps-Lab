@@ -86,6 +86,12 @@ export const GAME = {
     { id: 'survival', name: 'Survival',
       tagline: 'Three lives, no clock, and the questions keep coming. How far can you go?',
       curve: { floor: 4, ceil: 60 } },
+    { id: 'attack', name: 'Time Attack',
+      tagline: 'Sixty seconds. Every correct answer is a point, every wrong one costs you two.',
+      curve: { floor: 2, ceil: 34 } },
+    { id: 'marathon', name: 'Marathon',
+      tagline: 'Every country in the selected region, no clock. Finish the world.',
+      curve: { floor: 0.3, ceil: 1 } },
     { id: 'weak', name: 'Weak Spots',
       tagline: 'Built from the countries you get wrong and the ones you have not met yet.',
       curve: { floor: 150000, ceil: 38000 } }
@@ -107,6 +113,10 @@ export const GAME = {
         localStorage.setItem('goapps.flags.regions', JSON.stringify(seen));
         return REGIONS.every(r => seen.includes(r));
       } },
+    { id: 'flags-attack', text: 'Score 20 points in Time Attack',
+      test: (run, g) => g.mode === 'attack' && g.custom.points >= 20 },
+    { id: 'flags-marathon', text: 'Finish a Marathon of any region above 80%',
+      test: (run, g) => g.mode === 'marathon' && run.metric >= 0.8 },
     { id: 'flags-learn50', text: 'Learn 50 countries (three correct in a row each)',
       test: () => Store.learnedCount() >= 50 },
     { id: 'flags-capitals', text: 'Answer 25 capital questions correctly',
@@ -128,14 +138,24 @@ export const GAME = {
 
   init(g) {
     g.custom.survival = g.mode === 'survival';
+    g.custom.attack = g.mode === 'attack';
+    g.custom.marathon = g.mode === 'marathon';
     g.custom.lives = 3;
+    g.custom.points = 0;
     g.custom.bestStreak = 0;
     g.custom.region = g.region || 'All';
     const weak = g.mode === 'weak'
       ? Store.weakest(COUNTRIES.filter(c => g.custom.region === 'All' || c.r === g.custom.region)
                                .map(c => c.n), 60)
       : null;
-    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS, g.custom.region, weak);
+    const regionCount = COUNTRIES.filter(
+      c => g.custom.region === 'All' || c.r === g.custom.region).length;
+    const count = g.custom.survival ? 200
+                : g.custom.attack ? 120
+                : g.custom.marathon ? regionCount
+                : QUESTIONS;
+    g.custom.quiz = buildQuiz(g.rng, count, g.custom.region, weak);
+    g.custom.total = g.custom.quiz.length;
     g.custom.log = [];
     g.custom.i = 0;
     g.custom.wrong = 0;
@@ -187,6 +207,7 @@ export const GAME = {
           C.wrong++;
           C.streak = 0;
           if (C.survival) C.lives--;
+          if (C.attack) C.points = Math.max(0, C.points - 2);
           b.classList.add('wrong');
           const right = q.options.findIndex(o => o.n === q.country.n);
           g.overlay.querySelector(`[data-i="${right}"]`).classList.add('right');
@@ -195,19 +216,45 @@ export const GAME = {
           b.classList.add('right');
           C.streak = (C.streak || 0) + 1;
           C.bestStreak = Math.max(C.bestStreak || 0, C.streak);
+          C.correct = (C.correct || 0) + 1;
+          if (C.attack) C.points++;
           g.snd.correct(C.streak); g.buzz(8);
         }
         setTimeout(() => {
           C.i++; C.locked = false; C.qStart = g.now;
-          const over = C.survival ? (C.lives <= 0 || C.i >= C.quiz.length) : C.i >= QUESTIONS;
+          const over = GAME._over(g);
           if (over) g.finish(); else this._render(g);
         }, correct ? 120 : 420);
       };
     });
   },
 
+  /** One place that decides when a run is over, whatever the mode. */
+  _over(g) {
+    const C = g.custom;
+    if (C.i >= C.quiz.length) return true;
+    if (C.survival) return C.lives <= 0;
+    if (C.attack) return g.elapsed >= 60000;
+    if (C.marathon) return false;                 // ends when the region is done
+    return C.i >= QUESTIONS;
+  },
+
   hud(g) {
     const C = g.custom;
+    if (C.attack) {
+      return [
+        { v: Math.max(0, Math.ceil((60000 - g.elapsed) / 1000)).toString(), k: 'SECONDS LEFT' },
+        { v: C.streak > 1 ? `x${C.streak}` : '—', k: 'STREAK' },
+        { v: String(C.points), k: 'POINTS' }
+      ];
+    }
+    if (C.marathon) {
+      return [
+        { v: `${C.i}/${C.total}`, k: 'COUNTRY' },
+        { v: C.streak > 1 ? `x${C.streak}` : '—', k: 'STREAK' },
+        { v: `${Math.round((C.correct || 0) / Math.max(1, C.i) * 100)}%`, k: 'CORRECT' }
+      ];
+    }
     if (C.survival) {
       return [
         { v: String(C.i), k: 'ANSWERED' },
@@ -224,19 +271,24 @@ export const GAME = {
   },
   progress(g) {
     const C = g.custom;
+    if (C.attack) return Math.min(1, g.elapsed / 60000);
+    if (C.marathon) return C.i / Math.max(1, C.total);
     return C.survival ? Math.min(1, C.i / 40) : C.i / QUESTIONS;
   },
-  done(g) {
-    const C = g.custom;
-    return C.survival ? (C.lives <= 0 || C.i >= C.quiz.length) : C.i >= QUESTIONS;
-  },
+  done(g) { return GAME._over(g); },
   metric(g) {
     const C = g.custom;
     if (C.survival) return C.i;                 // answers given before the lives ran out
+    if (C.attack) return C.points;
+    if (C.marathon) return (C.correct || 0) / Math.max(1, C.total);
     return g.elapsed + C.wrong * PENALTY;
   },
   metricLabel(g) {
     const C = g.custom;
+    if (C.attack) return `${C.points} points · ${C.correct || 0} correct in 60 s`;
+    if (C.marathon) {
+      return `${C.correct || 0} of ${C.total} · ${Math.round((C.correct || 0) / Math.max(1, C.total) * 100)}%`;
+    }
     if (C.survival) return `${C.i} answered · best streak ${C.bestStreak}`;
     return `${((g.elapsed + C.wrong * PENALTY) / 1000).toFixed(1)} s · ${C.wrong} wrong`;
   },
@@ -245,6 +297,24 @@ export const GAME = {
     const sorted = [...C.times].sort((a, b) => a - b);
     const med = sorted.length ? sorted[sorted.length >> 1] : 0;
     const slowest = Math.max(...C.times, 0);
+    if (C.attack) {
+      return [
+        { name: 'Points', value: String(C.points), frac: Math.min(1, C.points / 34) },
+        { name: 'Correct', value: String(C.correct || 0), frac: Math.min(1, (C.correct || 0) / 40) },
+        { name: 'Best streak', value: String(C.bestStreak), frac: Math.min(1, C.bestStreak / 25) },
+        { name: 'Median answer', value: `${(med / 1000).toFixed(2)} s`,
+          frac: Math.max(0, Math.min(1, (6000 - med) / 5000)) }
+      ];
+    }
+    if (C.marathon) {
+      return [
+        { name: 'Correct', value: `${C.correct || 0}/${C.total}`,
+          frac: (C.correct || 0) / Math.max(1, C.total) },
+        { name: 'Best streak', value: String(C.bestStreak), frac: Math.min(1, C.bestStreak / 40) },
+        { name: 'Time taken', value: `${Math.round(g.elapsed / 60000)} min`,
+          frac: Math.max(0, 1 - g.elapsed / 1800000) }
+      ];
+    }
     if (C.survival) {
       return [
         { name: 'Answered', value: String(C.i), frac: Math.min(1, C.i / 60) },

@@ -181,3 +181,22 @@ input[type=checkbox]:checked::after{transform:translateX(18px);background:var(--
 .atlas-dot.seen{background:#6a6f85}
 .atlas-dot.learned{background:var(--accent)}
 .atlas-empty{padding:28px 0;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* ---- records ---- */
+.rec{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.rec:last-child{border-bottom:0}
+.rec .pos{width:24px;flex:none;font-size:13px;font-weight:800;color:var(--muted);
+  text-align:right;font-variant-numeric:tabular-nums}
+.rec .pos.top{color:var(--accent)}
+.rec .who{flex:1;min-width:0}
+.rec .who b{display:block;font-size:14px;font-weight:700}
+.rec .who span{font-size:11.5px;color:var(--muted)}
+.rec .sc{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.grid-head{display:grid;grid-template-columns:1.3fr repeat(5,1fr);gap:4px;
+  font-size:10px;font-weight:700;letter-spacing:.6px;color:var(--muted);padding:8px 0}
+.grid-row{display:grid;grid-template-columns:1.3fr repeat(5,1fr);gap:4px;
+  padding:9px 0;border-top:1px solid var(--line);font-size:12.5px;
+  font-variant-numeric:tabular-nums}
+.grid-row b{font-weight:700;font-size:12px}
+.grid-row span{text-align:center;color:var(--muted)}
+.grid-row span.has{color:#fff;font-weight:700}

@@ -34,7 +34,7 @@ it is not finished.
 | [`pour/`](pour/) | **Pour** — fill to an exact volume | Two modes, missions, statistics |
 | [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Two modes, missions, statistics |
 | [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Two modes, missions, statistics |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | 188 countries, regions, review |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | 5 modes, atlas, records, store assets |
 | [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Two modes, missions, statistics |
 
 ## Starting a new product

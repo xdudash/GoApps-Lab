@@ -55,6 +55,20 @@ The same twenty questions for everyone each day, one attempt, result card
 showing the total time and the three slowest answers. Comparing times is
 meaningful in a way comparing scores out of twenty is not.
 
+## Records
+
+A **records** screen keeps your ten best runs with mode, region and date, plus a
+grid of your best in every mode across every region — thirty cells to fill in.
+
+Records are local. A worldwide board needs a server this build does not have, so
+nothing in it is invented: there are no synthetic rivals and no fake rankings.
+
+## Store assets
+
+[`store/`](store/) holds the App Store listing — name, subtitle, keywords,
+description, privacy answers, review notes — and six captioned screenshots at
+both required sizes, generated from the real build rather than mocked up.
+
 ## Atlas and learning
 
 The app does not only test — it teaches.
@@ -78,7 +92,9 @@ repeats what you already know wastes the session.
 | Mode | What changes |
 |---|---|
 | **Sprint** | Twenty questions against one clock. |
+| **Time Attack** | Sixty seconds. A correct answer is a point, a wrong one costs two. |
 | **Survival** | Three lives, no clock, questions without end. |
+| **Marathon** | Every country in the selected region, start to finish. |
 | **Weak Spots** | Built from the countries you get wrong and the ones you have not met. |
 
 Each mode keeps its own personal best and its own scoring curve, so a score in

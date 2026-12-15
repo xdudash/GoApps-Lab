@@ -98,6 +98,7 @@ function go(name) {
   if (name === 'home') { home(); startArt(); } else stopArt();
   if (name === 'stats') stats();
   if (name === 'atlas') atlas();
+  if (name === 'records') records();
 }
 
 function renderModes() {
@@ -343,6 +344,38 @@ function result() {
   rb.textContent = 'Review your slowest answers';
 }
 
+function records() {
+  const modes = GAME.modes || [];
+  const regions = ['All', ...REGIONS];
+  const runs = [...Store.runs].sort((a, b) => b.score - a.score).slice(0, 10);
+
+  $('recTop').innerHTML = '<div class="label" style="margin-bottom:4px">YOUR TEN BEST RUNS</div>' +
+    (runs.length ? runs.map((r, i) => {
+      const md = modes.find(m => m.id === (r.mode || modes[0].id));
+      const d = new Date(r.at);
+      return `<div class="rec">
+        <span class="pos${i < 3 ? ' top' : ''}">${i + 1}</span>
+        <span class="who"><b>${md ? md.name : 'Sprint'}${r.daily ? ' · daily' : ''}</b>
+          <span>${r.region || 'All'} · ${d.toLocaleDateString()}</span></span>
+        <span class="sc">${r.score}</span>
+      </div>`;
+    }).join('') : '<p class="small muted" style="margin-top:8px">No runs yet.</p>');
+
+  // best per mode and region: the grid is the thing worth filling in
+  let grid = '<div class="label" style="margin-bottom:2px">BEST BY MODE AND REGION</div>' +
+    '<div class="grid-head"><span style="text-align:left">MODE</span>' +
+    regions.map(r => `<span>${r === 'All' ? 'ALL' : r.slice(0, 3).toUpperCase()}</span>`).join('') +
+    '</div>';
+  for (const m of modes) {
+    grid += `<div class="grid-row"><b>${m.name}</b>` +
+      regions.map(r => {
+        const v = Store.bestIn(m.id, r);
+        return `<span class="${v ? 'has' : ''}">${v || '·'}</span>`;
+      }).join('') + '</div>';
+  }
+  $('recGrid').innerHTML = grid;
+}
+
 let atlasRegion = 'All';
 let atlasQuery = '';
 
@@ -419,6 +452,7 @@ qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 $('settingsBtn').onclick = () => go('settings');
 if ($('statsBtn')) $('statsBtn').onclick = () => go('stats');
 if ($('atlasBtn')) $('atlasBtn').onclick = () => go('atlas');
+if ($('recordsBtn')) $('recordsBtn').onclick = () => go('records');
 if ($('atlasSearch')) $('atlasSearch').oninput = e => { atlasQuery = e.target.value; atlas(); };
 if ($('resetData2')) $('resetData2').onclick = () => {
   if (confirm('Delete every run, mission and setting?')) { Store.reset(); go('home'); }
