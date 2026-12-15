@@ -194,8 +194,31 @@ Those two cover every current iPhone requirement; Apple scales the rest.
 
 ## What is still missing before this can be submitted
 
-1. **No iOS build exists.** `flags/ios/` is empty — there is no Xcode project,
-   no bundle id and no app record.
-2. **The name is unverified.** Check availability before creating the record.
-3. **No app icon.** 1024×1024 with no alpha channel, plus the full icon set.
-4. **Nobody outside the team has played it.** See `../../docs/process.md`.
+1. **The name is unverified.** "Flagly" has not been checked for availability
+   or trademark conflict. Check it before creating the App Store Connect
+   record, and keep the subtitle in step if the name has to change.
+2. **Nobody outside the team has played it.** See `../../docs/process.md` —
+   the feel pass is a gate, not a nicety. A handful of TestFlight testers,
+   including one child, would catch what we cannot see any more.
+3. **It has never run on a real device.** The simulator does not tell you
+   about touch size, sound through the speaker, or how the globe performs on
+   an older phone.
+
+Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
+shell around the web build, no ads, no network), and the 1024 icon is in its
+asset catalog.
+
+## Signing and identifiers
+
+- Bundle id: `com.worldwork.flagly` — set in the project, must match the record.
+- Team: not set in the project. Pick the World Work account in Signing &
+  Capabilities on first build.
+- `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist`, so the export
+  compliance question is already answered.
+
+## A note on the screenshots
+
+They were captured from the real build in a desktop browser, so the type is
+Inter; on an iPhone the same build falls back to San Francisco. Everything
+else — layout, colours, data — is what the app shows. If that bothers you,
+recapture them from the simulator once the app runs there.
