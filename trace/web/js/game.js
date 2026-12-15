@@ -51,6 +51,25 @@ function segDist(px, py, a, b) {
 
 export const GAME = {
   id: 'trace', name: 'Trace',
+
+  modes: [
+    { id: 'classic', name: 'Classic',
+      tagline: 'Follow the line to the end. Drifting costs time.' },
+    { id: 'precision', name: 'Precision',
+      tagline: 'A much narrower line and no clock. Only the drift is scored.',
+      curve: { floor: 9000, ceil: 0 } }
+  ],
+
+  missions: [
+    { id: 'trace-clean', text: 'Finish a run without leaving the line once',
+      test: (run, g) => g.custom.offTime === 0 && !g.custom.voided },
+    { id: 'trace-fast', text: 'Finish Classic under 20 seconds effective',
+      test: (run, g) => g.mode === 'classic' && !g.custom.voided && run.metric < 20000 },
+    { id: 'trace-precision', text: 'Score 600 in Precision',
+      test: (run, g) => g.mode === 'precision' && run.score >= 600 },
+    { id: 'trace-daily', text: 'Complete a daily challenge', test: run => !!run.daily }
+  ],
+
   rules: 'Drag from the ring to the end without leaving the line. Drifting costs time, it never ends the run.',
   hint: 'Stay on the line',
   metricLabelShort: 'effective time',
@@ -60,8 +79,10 @@ export const GAME = {
   init(g) {
     // Difficulty follows the player's rank: the line narrows and lengthens as
     // they get better, which is the progression the specification asks for.
-    const best = Store.best();
-    g.custom.d = Math.max(0.35, Math.min(0.95, 0.35 + best / 1000 * 0.6));
+    const best = Store.best(g.mode);
+    g.custom.d = g.mode === 'precision'
+      ? 0.95                                   // the narrowest lane, always
+      : Math.max(0.35, Math.min(0.95, 0.35 + best / 1000 * 0.6));
     g.custom.lane = 34 - 20 * g.custom.d;
     g.custom.poly = buildPath(g, g.custom.d);
     g.custom.cur = 0;
@@ -179,12 +200,17 @@ export const GAME = {
   metric(g) {
     const C = g.custom;
     if (C.voided || !C.active) return 1e9;
-    const total = g.now - C.startAt;
-    return total + C.offTime * 2 + C.drift * 0.5;
+    const penalty = C.offTime * 2 + C.drift * 0.5;
+    // Precision ignores the clock entirely: only the drift counts.
+    if (g.mode === 'precision') return penalty;
+    return (g.now - C.startAt) + penalty;
   },
   metricLabel(g) {
     const C = g.custom;
     if (C.voided) return 'Run voided — finger lifted';
+    if (g.mode === 'precision') {
+      return `${(C.offTime / 1000).toFixed(2)} s off the line`;
+    }
     return `${(this.metric(g) / 1000).toFixed(2)} s effective`;
   },
   breakdown(g) {

@@ -14,6 +14,9 @@ const SPACING = 42;                       // metres between formations
 function formation(seed, index) {
   const r = mulberry32((seed ^ (index * 2654435761)) >>> 0);
   r(); r();
+  // The first two formations are empty: a run that can end before the player
+  // has moved is not a difficulty curve, it is a coin toss.
+  if (index < 2) return { lanes: [], offset: 0, speedDelta: 0, index };
   const difficulty = Math.min(1, index * SPACING / 4200);
   const blocked = 1 + Math.floor(difficulty * 2.4 + r() * 0.6);
   const lanes = [];
@@ -26,6 +29,26 @@ function formation(seed, index) {
 
 export const GAME = {
   id: 'weave', name: 'Weave',
+
+  modes: [
+    { id: 'daily', name: 'Open Road',
+      tagline: "The traffic is the same for every player today. The ranking is who drove it better." },
+    { id: 'rush', name: 'Rush',
+      tagline: 'Starts at full speed and keeps climbing. Shorter runs, higher stakes.',
+      curve: { floor: 150, ceil: 2600 } }
+  ],
+
+  missions: [
+    { id: 'weave-1000', text: 'Drive 1000 metres in one run',
+      test: run => run.metric >= 1000 },
+    { id: 'weave-near', text: 'Collect 20 near misses in one run',
+      test: (run, g) => g.custom.near >= 20 },
+    { id: 'weave-rush', text: 'Reach 800 metres in Rush',
+      test: (run, g) => g.mode === 'rush' && run.metric >= 800 },
+    { id: 'weave-nocont', text: 'Pass 1500 metres without continuing',
+      test: (run, g) => run.metric >= 1500 && !g.continued }
+  ],
+
   rules: 'One finger. The traffic is the same for every player today — the ranking is who drove it better.',
   hint: 'Drag to steer',
   metricLabelShort: 'distance',
@@ -55,8 +78,10 @@ export const GAME = {
     while (C.acc >= STEP) {
       C.acc -= STEP;
       const h = STEP / 1000;
-      const difficulty = Math.min(1, C.dist / 4200);
-      const scroll = 7.4 + 6.2 * difficulty;
+      // Rush starts where Open Road ends up and keeps going.
+      const rush = g.mode === 'rush';
+      const difficulty = Math.min(1, (rush ? 0.55 : 0) + C.dist / (rush ? 2600 : 4200));
+      const scroll = (rush ? 9.6 : 7.4) + 6.2 * difficulty;
       C.dist += scroll * h;
       if (!C._sndAt || C.dist - C._sndAt > 6) { C._sndAt = C.dist; g.snd.setSpeed(scroll); }
 
@@ -106,8 +131,9 @@ export const GAME = {
     const laneW = g.w / LANES;
     const mPx = g.h / 46;                             // pixels per metre of road
 
-    const spd = 7.4 + 6.2 * Math.min(1, C.dist / 4200);
-    const k = (spd - 7.4) / 6.2;
+    const rush = g.mode === 'rush';
+    const spd = (rush ? 9.6 : 7.4) + 6.2 * Math.min(1, (rush ? 0.55 : 0) + C.dist / (rush ? 2600 : 4200));
+    const k = Math.min(1, (spd - 7.4) / 8);
     c.fillStyle = '#0A080C'; c.fillRect(0, 0, g.w, g.h);
 
     // road edges glow harder as the speed climbs
@@ -159,8 +185,8 @@ export const GAME = {
       const a = (1 - (g.now - C.nearFlash) / 260) * 0.18;
       const grd = c.createRadialGradient(g.w / 2, g.h * 0.7, g.h * 0.42,
                                          g.w / 2, g.h * 0.7, g.h * 0.8);
-      grd.addColorStop(0, 'rgba(216,250,58,0)');
-      grd.addColorStop(1, `rgba(216,250,58,${a.toFixed(3)})`);
+      grd.addColorStop(0, 'rgba(255,77,141,0)');
+      grd.addColorStop(1, `rgba(255,77,141,${a.toFixed(3)})`);
       c.fillStyle = grd; c.fillRect(0, 0, g.w, g.h);
     }
 
@@ -192,7 +218,7 @@ export const GAME = {
     return [
       { v: `${Math.round(C.dist)}`, k: 'METRES' },
       { v: String(C.near), k: 'NEAR MISS' },
-      { v: `${(7.4 + 6.2 * Math.min(1, C.dist / 4200)).toFixed(1)}`, k: 'SPEED' }
+      { v: `${((g.mode === 'rush' ? 9.6 : 7.4) + 6.2 * Math.min(1, (g.mode === 'rush' ? 0.55 : 0) + C.dist / (g.mode === 'rush' ? 2600 : 4200))).toFixed(1)}`, k: 'SPEED' }
     ];
   },
   progress(g) { return Math.min(1, g.custom.dist / 3800); },

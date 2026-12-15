@@ -29,13 +29,13 @@ it is not finished.
 | Folder | Product | Status |
 |---|---|---|
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
-| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Standalone web build, ads off |
-| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Standalone web build, ads off |
-| [`pour/`](pour/) | **Pour** — fill to an exact volume | Standalone web build, ads off |
-| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Standalone web build, ads off |
-| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Standalone web build, ads off |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Standalone web build, ads off |
-| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Standalone web build, ads off |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Two modes, missions, statistics |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Two modes, missions, statistics |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Two modes, missions, statistics |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Two modes, missions, statistics |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Two modes, missions, statistics |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Two modes, missions, statistics |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Two modes, missions, statistics |
 
 ## Starting a new product
 
@@ -47,6 +47,14 @@ Then fill `<product-slug>/README.md` before writing any code. If the README
 cannot be written convincingly — in particular the "why this product exists"
 and "growth" sections — that is a signal to reconsider the product rather than
 to start building it.
+
+## What each game contains
+
+Every game ships with two modes that each keep their own best and their own
+scoring curve, four missions written against that game's own numbers, a daily
+challenge seeded identically for every player, a statistics screen with score
+history and a run-by-run result breakdown — and its own sound design, impact
+feedback and animated home motif.
 
 ## Advertising
 

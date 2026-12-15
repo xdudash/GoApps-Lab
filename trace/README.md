@@ -31,6 +31,27 @@ One path per day, identical for everyone, one attempt, result card showing the
 effective time and the cleanest stretch. A fixed path is directly comparable
 between players, which is what makes the shared result worth posting.
 
+## Modes
+
+| Mode | What changes |
+|---|---|
+| **Classic** | Follow the line; drifting costs time. |
+| **Precision** | The narrowest lane and no clock — only drift is scored. |
+
+Each mode keeps its own personal best and its own scoring curve, so a score in
+one is never compared against the other.
+
+## Missions
+
+Four missions, written against this game's own numbers rather than a generic
+"play ten times". They are checked when a run is scored, completed once, and
+listed on the statistics screen.
+
+## Statistics
+
+Score history across runs, best per mode, time played, day streak, dailies
+completed and mission progress.
+
 ## Advertising
 
 This game owns its advertising logic — `web/js/ads.js`, written for this game

@@ -28,6 +28,27 @@ comparing, and it is cheap to build because it is geometry rather than physics.
 Ten shapes a day, the same ten for everyone, one attempt. The result card is a
 row of ten error percentages — compact, comparable, and meaningless to fake.
 
+## Modes
+
+| Mode | What changes |
+|---|---|
+| **Open** | The shape stays on screen. Ten cuts. |
+| **Blind** | The shape shows for a moment, then hides. Cut from memory. |
+
+Each mode keeps its own personal best and its own scoring curve, so a score in
+one is never compared against the other.
+
+## Missions
+
+Four missions, written against this game's own numbers rather than a generic
+"play ten times". They are checked when a run is scored, completed once, and
+listed on the statistics screen.
+
+## Statistics
+
+Score history across runs, best per mode, time played, day streak, dailies
+completed and mission progress.
+
 ## Advertising
 
 This game owns its advertising logic — `web/js/ads.js`, written for this game

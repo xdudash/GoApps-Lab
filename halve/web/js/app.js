@@ -20,8 +20,12 @@ const rankOf = v => RANKS.reduce((a, r) => v >= r[1] ? r : a, RANKS[0]);
 const nextOf = v => RANKS.find(r => r[1] > v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function score(metric, accuracy) {
-  const c = GAME.curve;
+let activeMode = (GAME.modes && GAME.modes[0] && GAME.modes[0].id) || 'main';
+const modeDef = id => (GAME.modes || []).find(m => m.id === id) || null;
+
+function score(metric, accuracy, modeId) {
+  const md = modeDef(modeId);
+  const c = (md && md.curve) || GAME.curve;
   if (!isFinite(metric)) return 0;
   let s = clamp(Math.round(1000 * (metric - c.floor) / (c.ceil - c.floor)), 0, 1000);
   if (GAME.useAccuracy && accuracy != null) s = Math.round(s * (0.55 + 0.45 * clamp(accuracy, 0, 1)));
@@ -57,7 +61,7 @@ function trend(cv, values, h = 112) {
   c.beginPath(); c.arc(X(values.length - 1), Y(values[values.length - 1]), 4, 0, 7); c.fill();
 }
 
-let g = null, raf = null, last = null, cancelCd = null, lastFrame = 0;
+let g = null, raf = null, last = null, cancelCd = null, lastFrame = 0, lastEarned = [];
 
 let artRaf = null;
 /** The home screen draws a motif from the game itself, so the two screens a
@@ -90,10 +94,26 @@ function stopArt() { if (artRaf) cancelAnimationFrame(artRaf); artRaf = null; }
 function go(name) {
   qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
   if (name === 'home') { home(); startArt(); } else stopArt();
+  if (name === 'stats') stats();
+}
+
+function renderModes() {
+  const host = $('modeChips');
+  if (!host || !GAME.modes || GAME.modes.length < 2) { if (host) host.style.display = 'none'; return; }
+  host.innerHTML = GAME.modes.map(m =>
+    `<button class="chip${m.id === activeMode ? ' on' : ''}" data-mode="${m.id}">${m.name}</button>`
+  ).join('');
+  host.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    activeMode = b.dataset.mode;
+    home();
+  });
+  const md = modeDef(activeMode);
+  $('modeNote').textContent = md ? md.tagline : '';
 }
 
 function home() {
-  const best = Store.best();
+  renderModes();
+  const best = Store.best(activeMode);
   $('best').textContent = best;
   const r = rankOf(best), n = nextOf(best);
   $('rank').textContent = r[0];
@@ -104,7 +124,7 @@ function home() {
   const l = Store.last();
   $('lastScore').textContent = l ? l.score : '—';
   $('weekRuns').textContent = Store.since(7 * 864e5).length;
-  trend($('trendHome'), Store.runs.slice(-20).map(x => x.score));
+  trend($('trendHome'), Store.runsIn(activeMode).slice(-20).map(x => x.score));
   const d = dailySeed(), done = Store.dailyResult(d.key);
   $('daily').disabled = !!done;
   $('daily').textContent = done ? `DAILY DONE · ${done.score}` : 'DAILY CHALLENGE';
@@ -147,7 +167,7 @@ async function start(daily) {
 
   g = {
     cv, c: cv.getContext('2d'), w: 0, h: 0, dpr: 1,
-    rng: mulberry32(seed), seed, daily,
+    rng: mulberry32(seed), seed, daily, mode: activeMode,
     t0: 0, now: 0, elapsed: 0, started: false, continued: 0,
     custom: {}, pointer: { x: -999, y: -999, down: false },
     overlay: $('ov'), snd: Snd, fx: createFx(),
@@ -236,10 +256,22 @@ async function end() {
   stop();
   const metric = GAME.metric ? GAME.metric(g) : 0;
   const accuracy = GAME.accuracy ? GAME.accuracy(g) : null;
-  const prevBest = Store.best();
-  const s = score(metric, accuracy);
+  const prevBest = Store.best(g.mode);
+  const s = score(metric, accuracy, g.mode);
   const run = Store.addRun({ score: s, metric, accuracy, ms: Math.round(g.elapsed),
-                            seed: g.seed, daily: !!g.daily, continued: g.continued });
+                            seed: g.seed, daily: !!g.daily, continued: g.continued,
+                            mode: g.mode });
+
+  // Missions are checked once the run is scored, so a mission can read both the
+  // finished run and the state the game left behind.
+  const earned = [];
+  for (const m of GAME.missions || []) {
+    if (Store.missionDone(m.id)) continue;
+    let ok = false;
+    try { ok = m.test(run, g); } catch (e) { ok = false; }
+    if (ok && Store.completeMission(m.id)) earned.push(m);
+  }
+  lastEarned = earned;
   if (g.daily) Store.setDaily(dailySeed().key, s);
   last = { run, prevBest, isBest: s > prevBest, g };
   Snd.finish(last.isBest);
@@ -251,7 +283,9 @@ async function end() {
 
 function result() {
   const { run, prevBest, isBest, g: rg } = last;
-  $('resTitle').textContent = run.daily ? 'DAILY CHALLENGE' : 'HALVE';
+  const md = modeDef(run.mode);
+  $('resTitle').textContent = run.daily ? 'DAILY CHALLENGE'
+                            : (md ? md.name.toUpperCase() : 'HALVE');
   $('resScore').textContent = run.score;
   $('resBadge').textContent = isBest && prevBest ? `NEW BEST  +${run.score - prevBest}`
                             : isBest ? 'FIRST RUN' : `BEST ${prevBest}`;
@@ -265,12 +299,45 @@ function result() {
   requestAnimationFrame(() => qsa('.bar-fill').forEach(el => {
     el.style.width = clamp(+el.dataset.f, 0, 1) * 100 + '%';
   }));
-  trend($('trend'), Store.runs.slice(-20).map(x => x.score), 120);
+  trend($('trend'), Store.runsIn(run.mode).slice(-20).map(x => x.score), 120);
+
+  const nm = $('newMissions');
+  if (nm) {
+    nm.innerHTML = lastEarned.map(m =>
+      `<div class="new-mission">MISSION COMPLETE · ${m.text}</div>`).join('');
+  }
 
   const rb = $('rewardBtn');
   rb.style.display = GAME.rewardDetail && !GAME.canContinue ? '' : 'none';
   rb.disabled = false;
   rb.textContent = 'Reveal the perfect line';
+}
+
+function stats() {
+  const all = Store.runs;
+  trend($('statTrend'), all.slice(-30).map(r => r.score), 130);
+
+  const modes = GAME.modes || [{ id: 'main', name: 'HALVE' }];
+  $('statBests').innerHTML = '<div class="label" style="margin-bottom:4px">BEST BY MODE</div>' +
+    modes.map(m => `<div class="stat-row"><span>${m.name}</span>
+      <span>${Store.best(m.id) || '—'}</span></div>`).join('');
+
+  const ms = all.reduce((a, r) => a + (r.ms || 0), 0);
+  const totals = [
+    ['Runs', all.length],
+    ['Time played', ms > 3600000 ? `${(ms / 3600000).toFixed(1)} h` : `${Math.round(ms / 60000)} min`],
+    ['Day streak', Store.streak()],
+    ['Dailies done', Store.dailyCount()],
+    ['Missions', `${Store.missionCount()}/${(GAME.missions || []).length}`]
+  ];
+  $('statTotals').innerHTML = '<div class="label" style="margin-bottom:4px">ALL TIME</div>' +
+    totals.map(([k, v]) => `<div class="stat-row"><span>${k}</span><span>${v}</span></div>`).join('');
+
+  $('missionList').innerHTML = (GAME.missions || []).map(m => {
+    const done = Store.missionDone(m.id);
+    return `<div class="mission${done ? ' done' : ''}"><span class="tick"></span>
+            <span class="txt">${m.text}</span></div>`;
+  }).join('') || '<p class="small muted">No missions in this build.</p>';
 }
 
 /* ------------------------------------------------------------------ bind */
@@ -280,6 +347,10 @@ $('again').onclick = () => start(false);
 $('quit').onclick = () => { if (cancelCd) cancelCd(); stop(); go('home'); };
 qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 $('settingsBtn').onclick = () => go('settings');
+if ($('statsBtn')) $('statsBtn').onclick = () => go('stats');
+if ($('resetData2')) $('resetData2').onclick = () => {
+  if (confirm('Delete every run, mission and setting?')) { Store.reset(); go('home'); }
+};
 
 $('rewardBtn').onclick = async () => {
   const btn = $('rewardBtn');

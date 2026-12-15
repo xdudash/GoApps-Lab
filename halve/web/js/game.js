@@ -70,6 +70,26 @@ function cutError(shape, p, dir) {
 
 export const GAME = {
   id: 'halve', name: 'Halve',
+
+  modes: [
+    { id: 'open', name: 'Open',
+      tagline: 'The shape stays on screen. Ten cuts, judged to a hundredth of a percent.' },
+    { id: 'blind', name: 'Blind',
+      tagline: 'The shape shows for a moment, then hides. Cut it from memory.',
+      curve: { floor: 0.2, ceil: 0 } }
+  ],
+
+  missions: [
+    { id: 'halve-perfect', text: 'Land a cut under 0.5%',
+      test: (run, g) => Math.min(...g.custom.errors) < 0.005 },
+    { id: 'halve-mean', text: 'Finish Open with a mean error under 3%',
+      test: (run, g) => g.mode === 'open' && run.metric < 0.03 },
+    { id: 'halve-five', text: 'Get five cuts under 2% in one run',
+      test: (run, g) => g.custom.errors.filter(e => e < 0.02).length >= 5 },
+    { id: 'halve-blind', text: 'Finish Blind with a mean error under 8%',
+      test: (run, g) => g.mode === 'blind' && run.metric < 0.08 }
+  ],
+
   rules: 'One straight swipe should split the shape into two equal halves. Ten shapes, no retries.',
   hint: 'One swipe per shape',
   metricLabelShort: 'mean error',
@@ -83,6 +103,8 @@ export const GAME = {
     g.custom.shapes = Array.from({ length: SHAPES }, (_, i) => makeShape(g.rng, i));
     g.custom.drag = null;
     g.custom.flash = 0;
+    g.custom.blind = g.mode === 'blind';
+    g.custom.shownAt = g.now;
   },
 
   down(g, p) {
@@ -126,7 +148,7 @@ export const GAME = {
     g.fx.float(mid.x, mid.y - 26, `${(err * 100).toFixed(2)}%`, good ? ACC : '#fff');
     if (err > 0.06) g.fx.shake(7, 220);
     setTimeout(() => {
-      C.i++; C.drag = null; C.locked = false;
+      C.i++; C.drag = null; C.locked = false; C.shownAt = g.now;
     }, 850);
   },
 
@@ -151,6 +173,8 @@ export const GAME = {
       c.closePath();
     }
     const flashing = C.flash && g.now - C.flash < 850;
+    // Blind: the shape is visible for 900 ms, then only its ghost remains.
+    const hidden = C.blind && !flashing && (g.now - C.shownAt) > 900;
     c.save();
     c.clip('evenodd');
     if (flashing && C.cut) {
@@ -170,11 +194,15 @@ export const GAME = {
         c.fillStyle = fill; c.fill();
       });
     } else {
-      c.fillStyle = 'rgba(255,178,62,.16)';
+      c.fillStyle = hidden ? 'rgba(255,178,62,.03)' : 'rgba(255,178,62,.16)';
       c.fillRect(0, 0, g.w, g.h);
     }
     c.restore();
-    c.strokeStyle = ACC; c.lineWidth = 2.4; c.stroke();
+    c.strokeStyle = hidden ? 'rgba(255,178,62,.12)' : ACC;
+    c.lineWidth = hidden ? 1.2 : 2.4;
+    if (hidden) c.setLineDash([5, 7]);
+    c.stroke();
+    c.setLineDash([]);
 
     if (C.drag) {
       const { a, b } = C.drag;
@@ -199,8 +227,8 @@ export const GAME = {
       c.font = '800 34px Inter, sans-serif'; c.textAlign = 'center';
       c.fillText(`${(C.lastErr * 100).toFixed(2)}%`, g.w / 2, S.cy + S.r + 54);
     } else if (!C.drag) {
-      c.fillStyle = '#8A8F98'; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center';
-      c.fillText('Swipe to cut', g.w / 2, S.cy + S.r + 50);
+      c.fillStyle = '#968DA0'; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center';
+      c.fillText(hidden ? 'Cut it from memory' : 'Swipe to cut', g.w / 2, S.cy + S.r + 50);
     }
   },
 

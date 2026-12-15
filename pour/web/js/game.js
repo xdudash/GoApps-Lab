@@ -24,6 +24,26 @@ const rateAt = (p, t) =>
 
 export const GAME = {
   id: 'pour', name: 'Pour',
+
+  modes: [
+    { id: 'classic', name: 'Classic',
+      tagline: 'Fill to the amount asked for. The flow is never the same twice.' },
+    { id: 'blind', name: 'Blind',
+      tagline: 'The glass is covered. Only the stream and the sound tell you how full it is.',
+      curve: { floor: 34, ceil: 0 } }
+  ],
+
+  missions: [
+    { id: 'pour-exact', text: 'Land a pour within 1 ml of the target',
+      test: (run, g) => Math.min(...g.custom.errors) < 1 },
+    { id: 'pour-steady', text: 'Finish Classic with a mean error under 8 ml',
+      test: (run, g) => g.mode === 'classic' && run.metric < 8 },
+    { id: 'pour-blind', text: 'Finish Blind with a mean error under 18 ml',
+      test: (run, g) => g.mode === 'blind' && run.metric < 18 },
+    { id: 'pour-four', text: 'Get four pours within 5 ml in one run',
+      test: (run, g) => g.custom.errors.filter(e => e < 5).length >= 4 }
+  ],
+
   rules: 'Fill to exactly the amount asked for. The glass has no markings and the flow is never the same twice.',
   hint: 'Hold to pour, release to stop',
   metricLabelShort: 'mean error',
@@ -115,13 +135,16 @@ export const GAME = {
 
     // liquid
     const lh = gh * fill;
+    const blind = g.mode === 'blind' && C.state !== 'shown';
     c.save();
     c.beginPath();
     c.roundRect(gx, gy, gw, gh, [10, 10, 22, 22]);
     c.clip();
-    c.fillStyle = 'rgba(216,250,58,.9)';
-    c.fillRect(gx, gy + gh - lh, gw, lh);
-    if (lh > 2) {
+    if (!blind) {
+      c.fillStyle = 'rgba(95,227,192,.9)';
+      c.fillRect(gx, gy + gh - lh, gw, lh);
+    }
+    if (lh > 2 && !blind) {
       // A surface that settles rather than snapping to its new level.
       const wob = (C.state === 'pouring' ? Math.sin(g.now / 90) * 2.2 : 0);
       c.fillStyle = 'rgba(255,255,255,.4)';
@@ -143,6 +166,15 @@ export const GAME = {
     c.beginPath();
     c.moveTo(gx + 12, gy + 16); c.lineTo(gx + 12, gy + gh - 28);
     c.stroke();
+
+    if (blind) {
+      // A cover over the glass: the stream and the sound are all you get.
+      c.fillStyle = '#0F1C17';
+      c.beginPath(); c.roundRect(gx - 5, gy + 10, gw + 10, gh - 2, 12); c.fill();
+      c.strokeStyle = '#274034'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#5a7a6f'; c.font = '700 11px Inter, sans-serif'; c.textAlign = 'center';
+      c.fillText('COVERED', gx + gw / 2, gy + gh / 2);
+    }
 
     if (C.state === 'pouring' || C.state === 'tail') {
       const t = C.state === 'pouring' ? g.now - C.holdStart : 1e9;

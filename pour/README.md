@@ -32,6 +32,27 @@ having in the queue as a two-day proof of the daily-challenge loop.
 The same eight targets and the same eight flow curves for everyone each day.
 Result card: average error in millilitres, and the closest single pour.
 
+## Modes
+
+| Mode | What changes |
+|---|---|
+| **Classic** | Fill to the amount asked for. |
+| **Blind** | The glass is covered; only the stream and the sound remain. |
+
+Each mode keeps its own personal best and its own scoring curve, so a score in
+one is never compared against the other.
+
+## Missions
+
+Four missions, written against this game's own numbers rather than a generic
+"play ten times". They are checked when a run is scored, completed once, and
+listed on the statistics screen.
+
+## Statistics
+
+Score history across runs, best per mode, time played, day streak, dailies
+completed and mission progress.
+
 ## Advertising
 
 This game owns its advertising logic — `web/js/ads.js`, written for this game

@@ -8,7 +8,9 @@ const fs = require('fs'); const path = require('path');
 const BASE = process.env.BASE || 'http://127.0.0.1:8788/';
 const OUT = path.join(__dirname, 'shots');
 const ALL = ['trace', 'halve', 'pour', 'trap', 'spot', 'flags', 'weave'];
-const wanted = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const MODE = process.argv.includes('--mode2') ? 1 : 0;
+const wanted = args.length ? args : ALL;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -64,10 +66,12 @@ const BOTS = {
     }
   },
   async trap(page) {
-    for (let k = 0; k < 25; k++) {
+    for (let k = 0; k < 30; k++) {
+      // Singles needs the bird called; Rapid launches on its own.
       const btn = await page.$('#callBtn');
-      if (!btn) break;
-      try { await btn.click({ timeout: 1500 }); } catch (e) { /* hidden between birds */ }
+      if (btn) {
+        try { await btn.click({ timeout: 1500 }); } catch (e) { /* hidden between birds */ }
+      }
       await sleep(500 + Math.random() * 500);
       const aim = await page.evaluate(() => {
         const g = window.__game.g; if (!g || !g.custom.clay) return null;
@@ -76,7 +80,10 @@ const BOTS = {
       });
       if (aim) { await page.mouse.move(aim.x, aim.y); await page.mouse.down(); await page.mouse.up(); }
       await sleep(900);
-      const done = await page.evaluate(() => !window.__game.g || window.__game.g.custom.i >= 25);
+      const done = await page.evaluate(() => {
+        const g = window.__game.g;
+        return !g || !g.started || g.custom.i >= g.custom.total;
+      });
       if (done) break;
     }
   },
@@ -158,6 +165,11 @@ const BOTS = {
 
     await page.goto(`${BASE}${game}/web/`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => !!window.__game, null, { timeout: 10000 });
+    // Each game now has two modes; MODE picks which one this pass plays.
+    if (MODE > 0) {
+      const chips = await page.$$('[data-mode]');
+      if (chips[MODE]) await chips[MODE].click();
+    }
     await page.click('#play');
     // First run shows the onboarding card; dismiss it the way a player would.
     const got = await page.waitForSelector('.ad-layer button', { timeout: 3000 }).catch(() => null);
@@ -186,7 +198,7 @@ const BOTS = {
     });
     await page.screenshot({ path: path.join(OUT, game + '-result.png') });
     results.push({ game, run, errors });
-    console.log(`${game.padEnd(7)} ${run ? `score ${String(run.score).padStart(4)}  metric ${run.metric}` : 'NO RUN RECORDED'}` +
+    console.log(`${(game + (MODE ? ':b' : ':a')).padEnd(10)} ${run ? `score ${String(run.score).padStart(4)}  metric ${run.metric}` : 'NO RUN RECORDED'}` +
                 (errors.length ? `  ERRORS: ${errors.slice(0, 2).join(' | ')}` : ''));
     await ctx.close();
   }

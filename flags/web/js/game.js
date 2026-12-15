@@ -6,11 +6,13 @@ import { COUNTRIES, similar, flagSVG } from './data.js';
 const QUESTIONS = 20;
 const PENALTY = 5000;
 
-function buildQuiz(rng) {
-  const pool = [...COUNTRIES];
+function buildQuiz(rng, count = QUESTIONS) {
+  let pool = [...COUNTRIES];
   const quiz = [];
   const used = new Set();
-  while (quiz.length < QUESTIONS && pool.length) {
+  while (quiz.length < count) {
+    // Survival runs longer than the country list, so the pool refills.
+    if (!pool.length) { pool = [...COUNTRIES]; used.clear(); }
     const idx = Math.floor(rng() * pool.length);
     const country = pool.splice(idx, 1)[0];
     if (used.has(country.n)) continue;
@@ -41,6 +43,26 @@ function buildQuiz(rng) {
 
 export const GAME = {
   id: 'flags', name: 'Flags',
+
+  modes: [
+    { id: 'sprint', name: 'Sprint',
+      tagline: 'Twenty questions, one clock. A wrong answer adds five seconds.' },
+    { id: 'survival', name: 'Survival',
+      tagline: 'Three lives, no clock, and the questions keep coming. How far can you go?',
+      curve: { floor: 4, ceil: 60 } }
+  ],
+
+  missions: [
+    { id: 'flags-fast', text: 'Finish Sprint in under 60 seconds',
+      test: (run, g) => g.mode === 'sprint' && run.metric < 60000 },
+    { id: 'flags-perfect', text: 'Answer all twenty correctly in Sprint',
+      test: (run, g) => g.mode === 'sprint' && g.custom.wrong === 0 },
+    { id: 'flags-30', text: 'Reach 30 answers in Survival',
+      test: (run, g) => g.mode === 'survival' && g.custom.i >= 30 },
+    { id: 'flags-streak', text: 'Build a streak of 15 correct answers',
+      test: (run, g) => (g.custom.bestStreak || 0) >= 15 }
+  ],
+
   rules: 'Twenty questions, one clock. A wrong answer adds five seconds — it does not stop the run.',
   hint: 'Answer as fast as you can',
   metricLabelShort: 'total time',
@@ -50,7 +72,10 @@ export const GAME = {
   countdown: true,
 
   init(g) {
-    g.custom.quiz = buildQuiz(g.rng);
+    g.custom.survival = g.mode === 'survival';
+    g.custom.lives = 3;
+    g.custom.bestStreak = 0;
+    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS);
     g.custom.i = 0;
     g.custom.wrong = 0;
     g.custom.times = [];
@@ -78,7 +103,9 @@ export const GAME = {
          <div class="ov-grid">
            ${labels.map((l, i) => `<button class="ov-opt" data-i="${i}">${l}</button>`).join('')}
          </div>
-         <div class="ov-note" style="margin-top:12px">${C.i + 1} of ${QUESTIONS}</div>
+         <div class="ov-note" style="margin-top:12px">${C.survival
+             ? `${'&#9679;'.repeat(Math.max(0, C.lives))}&nbsp; ${C.i} answered`
+             : `${C.i + 1} of ${QUESTIONS}`}</div>
        </div>`;
 
     g.overlay.querySelectorAll('[data-i]').forEach(b => {
@@ -91,6 +118,7 @@ export const GAME = {
         if (!correct) {
           C.wrong++;
           C.streak = 0;
+          if (C.survival) C.lives--;
           b.classList.add('wrong');
           const right = q.options.findIndex(o => o.n === q.country.n);
           g.overlay.querySelector(`[data-i="${right}"]`).classList.add('right');
@@ -98,11 +126,13 @@ export const GAME = {
         } else {
           b.classList.add('right');
           C.streak = (C.streak || 0) + 1;
+          C.bestStreak = Math.max(C.bestStreak || 0, C.streak);
           g.snd.correct(C.streak); g.buzz(8);
         }
         setTimeout(() => {
           C.i++; C.locked = false; C.qStart = g.now;
-          if (C.i >= QUESTIONS) g.finish(); else this._render(g);
+          const over = C.survival ? (C.lives <= 0 || C.i >= C.quiz.length) : C.i >= QUESTIONS;
+          if (over) g.finish(); else this._render(g);
         }, correct ? 120 : 420);
       };
     });
@@ -110,6 +140,13 @@ export const GAME = {
 
   hud(g) {
     const C = g.custom;
+    if (C.survival) {
+      return [
+        { v: String(C.i), k: 'ANSWERED' },
+        { v: C.streak > 1 ? `x${C.streak}` : '—', k: 'STREAK' },
+        { v: '&#9679;'.repeat(Math.max(0, C.lives)) || '—', k: 'LIVES' }
+      ];
+    }
     const t = (g.elapsed + C.wrong * PENALTY) / 1000;
     return [
       { v: t.toFixed(1), k: 'SECONDS' },
@@ -117,11 +154,22 @@ export const GAME = {
       { v: `${Math.min(C.i + 1, QUESTIONS)}/${QUESTIONS}`, k: 'QUESTION' }
     ];
   },
-  progress(g) { return g.custom.i / QUESTIONS; },
-  done(g) { return g.custom.i >= QUESTIONS; },
-  metric(g) { return g.elapsed + g.custom.wrong * PENALTY; },
+  progress(g) {
+    const C = g.custom;
+    return C.survival ? Math.min(1, C.i / 40) : C.i / QUESTIONS;
+  },
+  done(g) {
+    const C = g.custom;
+    return C.survival ? (C.lives <= 0 || C.i >= C.quiz.length) : C.i >= QUESTIONS;
+  },
+  metric(g) {
+    const C = g.custom;
+    if (C.survival) return C.i;                 // answers given before the lives ran out
+    return g.elapsed + C.wrong * PENALTY;
+  },
   metricLabel(g) {
     const C = g.custom;
+    if (C.survival) return `${C.i} answered · best streak ${C.bestStreak}`;
     return `${((g.elapsed + C.wrong * PENALTY) / 1000).toFixed(1)} s · ${C.wrong} wrong`;
   },
   breakdown(g) {
@@ -129,6 +177,14 @@ export const GAME = {
     const sorted = [...C.times].sort((a, b) => a - b);
     const med = sorted.length ? sorted[sorted.length >> 1] : 0;
     const slowest = Math.max(...C.times, 0);
+    if (C.survival) {
+      return [
+        { name: 'Answered', value: String(C.i), frac: Math.min(1, C.i / 60) },
+        { name: 'Best streak', value: String(C.bestStreak), frac: Math.min(1, C.bestStreak / 25) },
+        { name: 'Median answer', value: `${(med / 1000).toFixed(2)} s`,
+          frac: Math.max(0, Math.min(1, (6000 - med) / 5000)) }
+      ];
+    }
     return [
       { name: 'Raw time', value: `${(g.elapsed / 1000).toFixed(1)} s`,
         frac: Math.max(0, Math.min(1, (120000 - g.elapsed) / 90000)) },

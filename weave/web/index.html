@@ -23,6 +23,8 @@
         <div class="rank" id="rank">BRONZE</div>
         <div class="small muted" id="toNext" style="margin-top:10px"></div>
       </div>
+      <div class="chips" id="modeChips"></div>
+      <div class="mode-note" id="modeNote"></div>
       <button class="btn primary" id="play">PLAY</button>
       <button class="btn ghost" id="daily">DAILY CHALLENGE</button>
       <div class="card">
@@ -36,6 +38,7 @@
           <div class="small muted">runs</div></div>
       </div>
       <p class="small muted">One finger. The traffic is the same for every player today — the ranking is who drove it better.</p>
+      <button class="btn ghost" id="statsBtn">STATISTICS</button>
       <button class="btn ghost" id="settingsBtn">SETTINGS</button>
     </div>
   </section>
@@ -67,12 +70,27 @@
       <div class="small muted" id="resMetric" style="margin-top:10px"></div>
       <div style="text-align:left;margin-top:26px" id="bars"></div>
       <button class="btn ghost" id="rewardBtn">Continue this run</button>
+      <div id="newMissions"></div>
       <div class="card"><div class="label">LAST 20 RUNS</div><canvas id="trend"></canvas></div>
       <div class="row">
         <button class="btn primary" id="again">RETRY</button>
         <button class="btn ghost" id="share">SHARE</button>
       </div>
       <button class="btn ghost" data-go="home">HOME</button>
+    </div>
+  </section>
+
+
+  <section class="screen" data-screen="stats">
+    <div class="scroll">
+      <div class="label" style="margin:14px 0 10px">STATISTICS</div>
+      <div class="card"><div class="label">SCORE HISTORY</div><canvas id="statTrend"></canvas></div>
+      <div class="card" id="statBests"></div>
+      <div class="card" id="statTotals"></div>
+      <div class="card"><div class="label" style="margin-bottom:6px">MISSIONS</div>
+        <div id="missionList"></div></div>
+      <button class="btn ghost" id="resetData2">DELETE ALL DATA</button>
+      <button class="btn ghost" data-go="home">BACK</button>
     </div>
   </section>
 

@@ -9,6 +9,25 @@ const MAX_FLIGHT = 2200;
 
 export const GAME = {
   id: 'trap', name: 'Trap',
+
+  modes: [
+    { id: 'singles', name: 'Singles',
+      tagline: 'Call each bird. Two shells a bird, 25 birds a round.' },
+    { id: 'rapid', name: 'Rapid',
+      tagline: 'No calling and one shell a bird. They keep coming, 20 of them.',
+      curve: { floor: 2, ceil: 20 } }
+  ],
+
+  missions: [
+    { id: 'trap-15', text: 'Break 15 birds in a round', test: (run, g) => g.custom.broken >= 15 },
+    { id: 'trap-first', text: 'Break 10 birds with the first barrel',
+      test: (run, g) => g.custom.firstBarrel >= 10 },
+    { id: 'trap-quick', text: 'Break a bird in under 600 ms',
+      test: (run, g) => g.custom.breakTimes.some(t => t < 600) },
+    { id: 'trap-rapid', text: 'Break 12 in Rapid',
+      test: (run, g) => g.mode === 'rapid' && g.custom.broken >= 12 }
+  ],
+
   rules: 'Call the clay, then lead it. Two shells per bird, 25 birds a round.',
   hint: 'Shoot ahead of the clay',
   metricLabelShort: 'broken',
@@ -17,6 +36,9 @@ export const GAME = {
   countdown: false,
 
   init(g) {
+    g.custom.rapid = g.mode === 'rapid';
+    g.custom.total = g.custom.rapid ? 20 : CLAYS;
+    g.custom.shells = g.custom.rapid ? 1 : 2;
     g.custom.i = 0;
     g.custom.broken = 0;
     g.custom.firstBarrel = 0;
@@ -27,6 +49,13 @@ export const GAME = {
     g.custom.pending = 0;
     g.custom.shotFx = [];
     g.custom.state = 'ready';
+    if (g.custom.rapid) {
+      // No calling: the next bird launches on its own.
+      g.custom.state = 'waiting';
+      g.custom.pending = g.now + 900;
+      g.overlay.innerHTML = '';
+      return;
+    }
     g.overlay.innerHTML = '<button class="ov-btn" id="callBtn">CALL</button>';
     g.overlay.querySelector('#callBtn').onclick = () => {
       if (g.custom.state !== 'ready') return;
@@ -39,7 +68,7 @@ export const GAME = {
 
   down(g, p) {
     const C = g.custom;
-    if (C.state !== 'flight' || C.shots >= 2 || !C.clay) return;
+    if (C.state !== 'flight' || C.shots >= C.shells || !C.clay) return;
     C.shots++;
     const clay = C.clay;
     const ft = g.now - clay.born;
@@ -70,7 +99,7 @@ export const GAME = {
       g.buzz(12);
     } else {
       g.fx.spray(p.x, p.y, clay.vx, clay.vy, 5, '#5A4635');
-      if (C.shots >= 2) { C.state = 'losing'; }
+      if (C.shots >= C.shells) { C.state = 'losing'; }
     }
   },
 
@@ -80,7 +109,7 @@ export const GAME = {
       const station = C.i % 5;
       const spread = (station - 2) / 2 * 0.30;
       const ang = -Math.PI / 2 + spread + (g.rng() - 0.5) * 0.34;
-      const speed = (0.86 + g.rng() * 0.26) * g.w / 1000;
+      const speed = (C.rapid ? 1.04 : 0.86 + g.rng() * 0.26) * g.w / 1000;
       C.clay = {
         x: g.w / 2, y: g.h - 26, r: 11,
         vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -101,9 +130,14 @@ export const GAME = {
     }
     if (C.state === 'between' && g.now >= C.nextAt) {
       C.i++;
-      C.state = 'ready';
-      const b = g.overlay.querySelector('#callBtn');
-      if (b && C.i < CLAYS) b.style.visibility = 'visible';
+      if (C.rapid) {
+        C.state = 'waiting';
+        C.pending = g.now + 420;
+      } else {
+        C.state = 'ready';
+        const b = g.overlay.querySelector('#callBtn');
+        if (b && C.i < C.total) b.style.visibility = 'visible';
+      }
     }
     C.shotFx = C.shotFx.filter(f => g.now - f.t < 420);
   },
@@ -171,7 +205,7 @@ export const GAME = {
     c.fillStyle = '#8A8F98'; c.font = '700 11px Inter, sans-serif'; c.textAlign = 'center';
     c.fillText(`STATION ${C.i % 5 + 1}`, g.w / 2, 24);
     if (C.state === 'flight' || C.state === 'losing') {
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < C.shells; i++) {
         const spent = i < C.shots;
         c.fillStyle = spent ? '#45351F' : ACC;
         c.beginPath(); c.roundRect(14 + i * 13, 16, 8, 16, 3); c.fill();
@@ -182,22 +216,25 @@ export const GAME = {
   hud(g) {
     const C = g.custom;
     return [
-      { v: `${Math.min(C.i + 1, CLAYS)}/${CLAYS}`, k: 'BIRD' },
+      { v: `${Math.min(C.i + 1, C.total)}/${C.total}`, k: 'BIRD' },
       { v: String(C.firstBarrel), k: 'FIRST BARREL' },
       { v: String(C.broken), k: 'BROKEN' }
     ];
   },
-  progress(g) { return g.custom.i / CLAYS; },
-  done(g) { return g.custom.i >= CLAYS; },
-  metric(g) { return g.custom.broken + g.custom.firstBarrel * 0.2; },
-  metricLabel(g) { return `${g.custom.broken} of ${CLAYS} broken`; },
+  progress(g) { return g.custom.i / g.custom.total; },
+  done(g) { return g.custom.i >= g.custom.total; },
+  metric(g) {
+    return g.custom.rapid ? g.custom.broken
+                          : g.custom.broken + g.custom.firstBarrel * 0.2;
+  },
+  metricLabel(g) { return `${g.custom.broken} of ${g.custom.total} broken`; },
   breakdown(g) {
     const C = g.custom;
     const bt = C.breakTimes.length ? mean(C.breakTimes) : 0;
     const le = C.leadErrors.length ? mean(C.leadErrors) : 0;
     return [
-      { name: 'Broken', value: `${C.broken}/${CLAYS}`, frac: C.broken / CLAYS },
-      { name: 'First barrel', value: `${C.firstBarrel}/${CLAYS}`, frac: C.firstBarrel / CLAYS },
+      { name: 'Broken', value: `${C.broken}/${C.total}`, frac: C.broken / C.total },
+      { name: 'First barrel', value: `${C.firstBarrel}/${C.total}`, frac: C.firstBarrel / C.total },
       { name: 'Mean break time', value: bt ? `${Math.round(bt)} ms` : '—',
         frac: bt ? Math.max(0, 1 - bt / MAX_FLIGHT) : 0 },
       { name: 'Lead bias', value: `${le > 0 ? 'ahead' : 'behind'} ${Math.abs(le).toFixed(0)} px`,

@@ -25,6 +25,26 @@ const pick = (o, rng) => rng() < o.bias ? o.favourite : Math.floor(rng() * 3);
 
 export const GAME = {
   id: 'spot', name: 'Spot',
+
+  modes: [
+    { id: 'duel', name: 'Duel',
+      tagline: 'Five penalties, then five in goal. Most goals and saves wins.' },
+    { id: 'shootout', name: 'Shootout',
+      tagline: 'Sudden death. One shot, one save, round after round until you slip.',
+      curve: { floor: 0, ceil: 12 } }
+  ],
+
+  missions: [
+    { id: 'spot-4', text: 'Score four of five penalties in a Duel',
+      test: (run, g) => g.mode === 'duel' && g.custom.goals >= 4 },
+    { id: 'spot-save3', text: 'Save three of five in a Duel',
+      test: (run, g) => g.mode === 'duel' && g.custom.saves >= 3 },
+    { id: 'spot-perfect', text: 'Finish a Duel with nine or more of ten',
+      test: (run, g) => g.mode === 'duel' && (g.custom.goals + g.custom.saves) >= 9 },
+    { id: 'spot-round5', text: 'Survive five rounds of a Shootout',
+      test: (run, g) => g.mode === 'shootout' && g.custom.round >= 5 }
+  ],
+
   rules: 'Five penalties, then five in goal. Watch the keeper lean — and hide your own.',
   hint: 'Drag from the ball to shoot',
   metricLabelShort: 'goals + saves',
@@ -33,8 +53,10 @@ export const GAME = {
   countdown: false,
 
   init(g) {
+    g.custom.shootout = g.mode === 'shootout';
     g.custom.phase = 'shoot';
     g.custom.round = 0;
+    g.custom.out = false;
     g.custom.goals = 0;
     g.custom.saves = 0;
     g.custom.log = [];
@@ -51,7 +73,9 @@ export const GAME = {
   _setup(g) {
     const C = g.custom;
     // The last advance runs before done() is polled; there is no round to set up.
-    if (C.phase === 'keep' && C.round >= ROUNDS) { C.locked = true; return; }
+    if (C.out) { C.locked = true; return; }
+    if (!C.shootout && C.phase === 'keep' && C.round >= ROUNDS) { C.locked = true; return; }
+    if (C.shootout && C.round >= C.keepers.length) { C.locked = true; return; }
     C.drag = null; C.ball = null; C.result = null; C.committed = null;
     C.leanAt = 0; C.locked = false;
     if (C.phase === 'shoot') {
@@ -103,6 +127,7 @@ export const GAME = {
     const saved = onTarget && this._resolve(zone, C.keeperZone, power, nx, ny);
     const scored = onTarget && !saved;
     if (scored) C.goals++;
+    C.lastOk = scored;
     C.result = !onTarget ? 'OFF TARGET' : (saved ? 'SAVED' : 'GOAL');
     C.log.push({ phase: 'shoot', ok: scored });
     C.ball = { x: a.x, y: a.y, tx, ty, t: g.now, flight: 620 - 240 * power };
@@ -130,6 +155,19 @@ export const GAME = {
 
   _advance(g) {
     const C = g.custom;
+    if (C.shootout) {
+      // Shoot, then keep, then the round is over. A miss either way ends it.
+      if (C.phase === 'shoot') {
+        if (!C.lastOk) { C.out = true; this._setup(g); return; }
+        C.phase = 'keep';
+      } else {
+        if (!C.lastOk) { C.out = true; this._setup(g); return; }
+        C.phase = 'shoot';
+        C.round++;
+      }
+      this._setup(g);
+      return;
+    }
     C.round++;
     if (C.phase === 'shoot' && C.round >= ROUNDS) { C.phase = 'keep'; C.round = 0; }
     this._setup(g);
@@ -141,6 +179,7 @@ export const GAME = {
     if (g.now >= C.strikeAt) {
       const saved = C.dive != null && this._resolve(C.shotZone, C.dive, C.shotPower, 0.5, C.shotHeight);
       if (saved) C.saves++;
+      C.lastOk = saved;
       C.result = saved ? 'SAVED' : 'GOAL';
       C.log.push({ phase: 'keep', ok: saved });
       const G = this._goal(g);
@@ -258,6 +297,13 @@ export const GAME = {
 
   hud(g) {
     const C = g.custom;
+    if (C.shootout) {
+      return [
+        { v: `${C.round + 1}`, k: 'ROUND' },
+        { v: C.phase === 'shoot' ? 'SHOOTING' : 'KEEPING', k: 'PHASE' },
+        { v: `${C.goals}+${C.saves}`, k: 'GOALS+SAVES' }
+      ];
+    }
     return [
       { v: `${Math.min(C.round + 1, ROUNDS)}/${ROUNDS}`, k: C.phase === 'shoot' ? 'PENALTY' : 'SAVE' },
       { v: C.phase === 'shoot' ? 'SHOOTING' : 'KEEPING', k: 'PHASE' },
@@ -266,13 +312,32 @@ export const GAME = {
   },
   progress(g) {
     const C = g.custom;
+    if (C.shootout) return Math.min(1, C.round / 12);
     return (C.phase === 'shoot' ? C.round : ROUNDS + C.round) / (ROUNDS * 2);
   },
-  done(g) { return g.custom.phase === 'keep' && g.custom.round >= ROUNDS; },
-  metric(g) { return g.custom.goals + g.custom.saves; },
-  metricLabel(g) { return `${g.custom.goals} scored · ${g.custom.saves} saved`; },
+  done(g) {
+    const C = g.custom;
+    if (C.shootout) return !!C.out;
+    return C.phase === 'keep' && C.round >= ROUNDS;
+  },
+  metric(g) {
+    const C = g.custom;
+    return C.shootout ? C.round : C.goals + C.saves;
+  },
+  metricLabel(g) {
+    const C = g.custom;
+    if (C.shootout) return `${C.round} round${C.round === 1 ? '' : 's'} survived`;
+    return `${C.goals} scored · ${C.saves} saved`;
+  },
   breakdown(g) {
     const C = g.custom;
+    if (C.shootout) {
+      return [
+        { name: 'Rounds survived', value: String(C.round), frac: Math.min(1, C.round / 12) },
+        { name: 'Scored', value: String(C.goals), frac: Math.min(1, C.goals / 12) },
+        { name: 'Saved', value: String(C.saves), frac: Math.min(1, C.saves / 12) }
+      ];
+    }
     return [
       { name: 'Conversion', value: `${C.goals}/${ROUNDS}`, frac: C.goals / ROUNDS },
       { name: 'Save rate', value: `${C.saves}/${ROUNDS}`, frac: C.saves / ROUNDS },

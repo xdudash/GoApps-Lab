@@ -32,6 +32,27 @@ same people, a different component of the same skill.
 The same 25 launches for everyone each day, one round. Result card: the score
 out of 25 drawn as the sport's own scorecard grid.
 
+## Modes
+
+| Mode | What changes |
+|---|---|
+| **Singles** | Call each bird, two shells, 25 birds. |
+| **Rapid** | No calling, one shell, 20 birds that keep coming. |
+
+Each mode keeps its own personal best and its own scoring curve, so a score in
+one is never compared against the other.
+
+## Missions
+
+Four missions, written against this game's own numbers rather than a generic
+"play ten times". They are checked when a run is scored, completed once, and
+listed on the statistics screen.
+
+## Statistics
+
+Score history across runs, best per mode, time played, day streak, dailies
+completed and mission progress.
+
 ## Advertising
 
 This game owns its advertising logic — `web/js/ads.js`, written for this game
