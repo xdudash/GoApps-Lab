@@ -169,11 +169,21 @@ export const GAME = {
 
     if (blind) {
       // A cover over the glass: the stream and the sound are all you get.
-      c.fillStyle = '#0F1C17';
-      c.beginPath(); c.roundRect(gx - 5, gy + 10, gw + 10, gh - 2, 12); c.fill();
+      c.fillStyle = '#0D1A15';
+      c.beginPath(); c.roundRect(gx - 6, gy + 8, gw + 12, gh - 4, 14); c.fill();
       c.strokeStyle = '#274034'; c.lineWidth = 2; c.stroke();
-      c.fillStyle = '#5a7a6f'; c.font = '700 11px Inter, sans-serif'; c.textAlign = 'center';
-      c.fillText('COVERED', gx + gw / 2, gy + gh / 2);
+
+      // a band of slats, so the cover reads as a lid rather than a hole
+      c.strokeStyle = 'rgba(95,227,192,.09)'; c.lineWidth = 1;
+      for (let y = gy + 26; y < gy + gh - 16; y += 14) {
+        c.beginPath(); c.moveTo(gx + 2, y); c.lineTo(gx + gw - 2, y); c.stroke();
+      }
+      c.fillStyle = '#4A6B60';
+      c.font = '800 10px Inter, sans-serif';
+      c.textAlign = 'center';
+      c.letterSpacing = '2px';
+      c.fillText('COVERED', gx + gw / 2, gy + gh / 2 + 3);
+      c.letterSpacing = '0px';
     }
 
     if (C.state === 'pouring' || C.state === 'tail') {
