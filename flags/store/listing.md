@@ -51,9 +51,9 @@ flag,flags,capital,capitals,country,countries,geography,quiz,atlas,world,trivia,
 Learn the flags and capitals of all 188 countries — and find out which ones you
 only think you know.
 
-Flagly asks three kinds of question and mixes them through every run: which
-country owns this flag, what is the capital of this country, and which country
-has this capital. The wrong answers are never random. A flag question offers the
+Flagly asks four kinds of question and mixes them through every run: which
+country owns this flag, what is the capital of this country, which country is
+pinned on the globe, and which country has this capital. The wrong answers are never random. A flag question offers the
 flags that actually look alike; a capital question offers neighbours from the
 same region. Guessing by elimination does not work here, which is the whole
 point.
@@ -67,6 +67,11 @@ FIVE MODES
 • Marathon — every country in a region, start to finish.
 • Weak Spots — a run built from your own history: the countries you get wrong
   and the ones you have never met.
+
+A GLOBE YOU CAN READ
+A hand-drawn globe spins round to show you where a country actually is. It is
+there in the questions, on the answer card after a mistake, and on every
+country's page — so a flag, a name and a place on Earth are learned together.
 
 AN ATLAS, NOT JUST A QUIZ
 All 188 countries with flag, capital and region, searchable by either name.
@@ -171,7 +176,7 @@ atlas and statistics are reachable from the home screen.
 
 ## Screenshots
 
-See [`screenshots/`](screenshots/). Six captioned screenshots, generated from the
+See [`screenshots/`](screenshots/). Seven captioned screenshots, generated from the
 real build rather than mocked up.
 
 | File | Shows |
@@ -182,6 +187,7 @@ real build rather than mocked up.
 | `6.9-4` | The post-run review |
 | `6.9-5` | Records by mode and region |
 | `6.9-6` | Statistics and missions |
+| `6.9-7` | A globe question |
 
 Sizes: `6.9-*.png` at 1320×2868 (iPhone 6.9"), `6.5-*.png` at 1242×2688.
 Those two cover every current iPhone requirement; Apple scales the rest.

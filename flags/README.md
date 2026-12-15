@@ -26,8 +26,8 @@ Twenty questions, four options each, one after another with no pause between
 them. The clock runs continuously. A wrong answer adds five seconds — it does
 not stop the run. The result is a single time.
 
-Three question types, rotating through the run: **flag to country**, **country
-to capital**, and **capital to country**. Distractors are always close — the
+Four question types, rotating through the run: **flag to country**, **country to
+capital**, **place on the globe**, and **capital to country**. Distractors are always close — the
 nearest lookalike flag, or a neighbour from the same region — because a quiz
 whose wrong answers are random is answerable by exclusion.
 
@@ -68,6 +68,23 @@ nothing in it is invented: there are no synthetic rivals and no fake rankings.
 [`store/`](store/) holds the App Store listing — name, subtitle, keywords,
 description, privacy answers, review notes — and six captioned screenshots at
 both required sizes, generated from the real build rather than mocked up.
+
+## The globe
+
+A cartoon globe, drawn in code: coarse continent outlines in latitude and
+longitude, an orthographic projection, a graticule, a lit sphere and a pin.
+No map tiles, no image assets, nothing to license, and it stays sharp at any
+size.
+
+Every country carries its coordinates, which gives the app a fourth question
+type — **"Which country is here?"** — where the globe spins round to the pin and
+you answer from position alone. The globe also appears on the answer card after
+a mistake and on a country's page in the atlas, so a name, a flag and a place on
+Earth are learned together rather than separately.
+
+The outlines are deliberately simplified. This is a picture that answers
+*roughly where in the world is this*, not a map: at 200 px a simplified shape
+reads better than a faithful coastline.
 
 ## Made to be readable by a child
 

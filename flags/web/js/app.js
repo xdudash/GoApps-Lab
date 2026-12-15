@@ -2,6 +2,8 @@
 // This file belongs to Flags; nothing here is shared with another game.
 import { GAME } from './game.js';
 import { COUNTRIES, REGIONS, REGION_COLOUR, EASY_COUNTRIES, flagSVG } from './data.js';
+import { mountGlobe } from './globe.js';
+import { GLOBE_PALETTE } from './game.js';
 import { Store } from './store.js';
 import { Ads } from './ads.js';
 import { mulberry32, dailySeed } from './rng.js';
@@ -426,12 +428,12 @@ function atlas() {
   $('atlasCount').textContent = `${list.length} ${list.length === 1 ? 'country' : 'countries'}` +
     (atlasRegion === 'All' ? '' : ` in ${atlasRegion}`);
 
-  $('atlasList').innerHTML = list.length ? list.map(c => {
+  $('atlasList').innerHTML = list.length ? list.map((c, idx) => {
     const p = Store.progressFor(c.n);
     const cls = !p ? '' : (p.streak >= 3 ? ' learned' : ' seen');
     const flag = c.f ? flagSVG(c.f) : '<span>NO FLAG</span>';
     const stat = p ? `${p.ok}/${p.seen} correct` : 'not met yet';
-    return `<div class="atlas-row">
+    return `<div class="atlas-row" data-country="${c.n.replace(/"/g, '&quot;')}">
       <span class="atlas-flag">${flag}</span>
       <span class="atlas-meta">
         <span class="atlas-n">${c.n}</span>
@@ -440,6 +442,39 @@ function atlas() {
       <span class="atlas-dot${cls}"></span>
     </div>`;
   }).join('') : '<div class="atlas-empty">Nothing matches that.</div>';
+
+  $('atlasList').querySelectorAll('[data-country]').forEach(row => {
+    row.onclick = () => showCountry(row.dataset.country);
+  });
+}
+
+/** A country card: the flag, where it is, and what you know about it. */
+function showCountry(name) {
+  const c = COUNTRIES.find(x => x.n === name);
+  if (!c) return;
+  const p = Store.progressFor(c.n);
+  const colour = REGION_COLOUR[c.r] || REGION_COLOUR.All;
+  const el = document.createElement('div');
+  el.className = 'detail';
+  el.innerHTML = `
+    <div class="box">
+      ${c.f ? `<div class="d-flag">${flagSVG(c.f)}</div>` : ''}
+      <div class="d-globe" id="dGlobe"></div>
+      <div class="d-name">${c.n}</div>
+      <div class="d-row">Capital: <b>${c.cap}</b></div>
+      <div class="d-row">${c.ll[0].toFixed(0)}° ${c.ll[0] >= 0 ? 'N' : 'S'},
+        ${Math.abs(c.ll[1]).toFixed(0)}° ${c.ll[1] >= 0 ? 'E' : 'W'}</div>
+      <div class="d-row">${p ? `You answered ${p.ok} of ${p.seen} right${p.streak >= 3 ? ' · learned' : ''}`
+                             : 'You have not met this country yet'}</div>
+      <div class="d-chip" style="background:${colour};color:#0C1428">${c.r}</div>
+      <button class="btn ghost d-close">CLOSE</button>
+    </div>`;
+  document.body.appendChild(el);
+  const stop = mountGlobe(el.querySelector('#dGlobe'),
+                          { pin: c.ll, spin: false, palette: GLOBE_PALETTE });
+  const close = () => { stop(); el.remove(); };
+  el.querySelector('.d-close').onclick = close;
+  el.onclick = e => { if (e.target === el) close(); };
 }
 
 function stats() {

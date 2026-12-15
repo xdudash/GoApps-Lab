@@ -103,6 +103,23 @@ const SEED = {
   await page.waitForTimeout(400);
   await shot('2-question');
 
+  // walk on to a globe question for its own screenshot
+  for (let i = 0; i < 8; i++) {
+    const kind = await page.evaluate(() => {
+      const g = window.__game.g;
+      return g.custom.quiz[g.custom.i] ? g.custom.quiz[g.custom.i].kind : null;
+    });
+    if (kind === 'where') break;
+    await page.evaluate(() => {
+      const g = window.__game.g, q = g.custom.quiz[g.custom.i];
+      const i = q.options.findIndex(o => o.n === q.country.n);
+      document.querySelector(`[data-i="${i}"]`).click();
+    });
+    await page.waitForTimeout(420);
+  }
+  await page.waitForTimeout(2400);
+  await shot('7-globe');
+
   // finish the run for the review
   for (let i = 0; i < 24; i++) {
     const opts = await page.$$('[data-i]');

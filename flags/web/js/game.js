@@ -4,6 +4,7 @@
 import { COUNTRIES, WITH_FLAG, REGIONS, REGION_COLOUR, EASY_COUNTRIES, EASY_WITH_FLAG,
          similar, sameRegion, flagSVG } from './data.js';
 import { Store } from './store.js';
+import { mountGlobe } from './globe.js';
 
 const QUESTIONS = 20;
 const PENALTY = 5000;
@@ -11,8 +12,15 @@ const PENALTY = 5000;
 export const QUESTION_TYPES = [
   { id: 'flag',     label: 'Flag to country' },
   { id: 'capital',  label: 'Country to capital' },
+  { id: 'where',    label: 'Place on the globe' },
   { id: 'country',  label: 'Capital to country' }
 ];
+
+/** The palette the globe is drawn in, kept beside the rest of the game's look. */
+export const GLOBE_PALETTE = {
+  ocean: '#2A6BD4', oceanDeep: '#143A80',
+  land: '#5BE87A', landEdge: '#2FA863', pin: '#FFD64F'
+};
 
 const shuffle = (arr, rng) => {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -41,7 +49,7 @@ function buildQuiz(rng, count = QUESTIONS, region = 'All', weakNames = null, eas
   while (quiz.length < count && guard++ < count * 40) {
     // Rotate the three question types; fall back when a region has too few
     // flags to keep asking flag questions.
-    let kind = QUESTION_TYPES[quiz.length % 3].id;
+    let kind = QUESTION_TYPES[quiz.length % QUESTION_TYPES.length].id;
     const pool = kind === 'flag' ? flagPool : allPool;
     if (!pool.length) break;
     if (kind === 'flag' && flagPool.length < 4) kind = 'capital';
@@ -176,7 +184,12 @@ export const GAME = {
     if (!q) { g.overlay.innerHTML = ''; return; }
     C.qStart = C.qStart || g.now;
 
-    const head = q.kind === 'flag'
+    if (C.globeStop) { C.globeStop(); C.globeStop = null; }
+
+    const head = q.kind === 'where'
+      ? `<div class="q-globe" id="qGlobe"></div>
+         <div class="ov-q">Which country is here?</div>`
+      : q.kind === 'flag'
       ? `<div class="ov-flag">${flagSVG(q.country.f)}</div>
          <div class="ov-q">Whose flag is this?</div>`
       : q.kind === 'capital'
@@ -194,6 +207,11 @@ export const GAME = {
              ? `${'&#9679;'.repeat(Math.max(0, C.lives))}&nbsp; ${C.i} answered`
              : `${C.i + 1} of ${QUESTIONS}`}</div>
        </div>`;
+
+    if (q.kind === 'where') {
+      const host = g.overlay.querySelector('#qGlobe');
+      if (host) C.globeStop = mountGlobe(host, { pin: q.country.ll, palette: GLOBE_PALETTE });
+    }
 
     g.overlay.querySelectorAll('[data-i]').forEach(b => {
       b.onclick = ev => {
@@ -244,6 +262,7 @@ export const GAME = {
   /** One place that decides when a run is over, whatever the mode. */
   _over(g) {
     const C = g.custom;
+    if (C.i >= C.quiz.length && C.globeStop) { C.globeStop(); C.globeStop = null; }
     if (C.i >= C.quiz.length) return true;
     if (C.survival) return C.lives <= 0;
     if (C.attack) return g.elapsed >= 60000;
@@ -260,13 +279,20 @@ export const GAME = {
     el.className = 'reveal';
     el.innerHTML = `
       <div class="rv-tag">THE ANSWER IS</div>
-      ${q.country.f ? `<div class="rv-flag">${flagSVG(q.country.f)}</div>` : ''}
+      <div class="rv-pair">
+        ${q.country.f ? `<div class="rv-flag">${flagSVG(q.country.f)}</div>` : ''}
+        <div class="rv-globe" id="rvGlobe"></div>
+      </div>
       <div class="rv-name">${q.country.n}</div>
       <div class="rv-sub">Capital: ${q.country.cap}</div>
       <div class="rv-chip" style="background:${colour};color:#0C1428">${q.country.r}</div>`;
-    el.onclick = () => { el.remove(); if (g.custom.advance) g.custom.advance(); };
     g.overlay.appendChild(el);
-    setTimeout(() => el.remove(), 1750);
+    const host = el.querySelector('#rvGlobe');
+    const stop = host ? mountGlobe(host, { pin: q.country.ll, spin: false, palette: GLOBE_PALETTE })
+                      : null;
+    const close = () => { if (stop) stop(); el.remove(); };
+    el.onclick = () => { close(); if (g.custom.advance) g.custom.advance(); };
+    setTimeout(close, 1900);
   },
 
   hud(g) {

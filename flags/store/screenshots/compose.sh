@@ -39,9 +39,10 @@ shot raw-3-atlas.png     "A searchable atlas"           "Look a country up, not 
 shot raw-4-review.png    "See what you missed"          "Every question, wrong ones first"      6.9-4.png
 shot raw-5-records.png   "Beat your own records"        "Five modes across six regions"        6.9-5.png
 shot raw-6-stats.png     "Watch yourself improve"       "Progress kept for every country"      6.9-6.png
+shot raw-7-globe.png     "Find it on the globe"         "Where in the world is this country?"  6.9-7.png
 
 echo "6.5 inch (1242x2688):"
-for i in 1 2 3 4 5 6; do
+for i in 1 2 3 4 5 6 7; do
   convert 6.9-$i.png -resize 1242x2688! 6.5-$i.png
   echo "  6.5-$i.png"
 done
