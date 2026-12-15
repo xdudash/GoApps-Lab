@@ -7,14 +7,35 @@ whether you can.
 **Working title:** Flags (App Store availability not verified)
 **Bundle id (proposed):** `com.goappslab.flags`
 
+## Content
+
+**188 countries**, each with its capital and its region. Capital questions cover
+all of them; **66 of them also carry a drawable flag spec** and can be asked as
+flag questions.
+
+Flags are drawn from shape specs rather than image files — bands, crosses,
+saltires, hoist triangles, discs, stars, crescents and diagonal bands — so there
+are no image assets, nothing to license and nothing that blurs on a large
+screen. A flag carrying a coat of arms or fine detail is deliberately left
+without a spec: drawing one badly would teach the wrong flag, which is worse
+than not asking.
+
 ## What the player does
 
 Twenty questions, four options each, one after another with no pause between
 them. The clock runs continuously. A wrong answer adds five seconds — it does
 not stop the run. The result is a single time.
 
-Three question types: flag to country, country to capital, and outline to
-country.
+Three question types, rotating through the run: **flag to country**, **country
+to capital**, and **capital to country**. Distractors are always close — the
+nearest lookalike flag, or a neighbour from the same region — because a quiz
+whose wrong answers are random is answerable by exclusion.
+
+A **region filter** on the home screen drills Europe, Africa, Asia, the Americas
+or Oceania on their own, and each region keeps its own personal best.
+
+After a run, a **review** lists every question with the right answer, wrong ones
+first, alongside accuracy per region.
 
 ## Why this product exists
 

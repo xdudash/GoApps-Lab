@@ -1,48 +1,76 @@
 // Flags — twenty questions, one clock. A wrong answer costs five seconds
 // rather than ending the run, so knowing every flag is not the ceiling:
 // knowing them quickly is.
-import { COUNTRIES, similar, flagSVG } from './data.js';
+import { COUNTRIES, WITH_FLAG, REGIONS, similar, sameRegion, flagSVG } from './data.js';
 
 const QUESTIONS = 20;
 const PENALTY = 5000;
 
-function buildQuiz(rng, count = QUESTIONS) {
-  let pool = [...COUNTRIES];
+export const QUESTION_TYPES = [
+  { id: 'flag',     label: 'Flag to country' },
+  { id: 'capital',  label: 'Country to capital' },
+  { id: 'country',  label: 'Capital to country' }
+];
+
+const shuffle = (arr, rng) => {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+function buildQuiz(rng, count = QUESTIONS, region = 'All') {
+  const inRegion = c => region === 'All' || c.r === region;
+  const flagPool = WITH_FLAG.filter(inRegion);
+  const allPool = COUNTRIES.filter(inRegion);
   const quiz = [];
   const used = new Set();
-  while (quiz.length < count) {
-    // Survival runs longer than the country list, so the pool refills.
-    if (!pool.length) { pool = [...COUNTRIES]; used.clear(); }
-    const idx = Math.floor(rng() * pool.length);
-    const country = pool.splice(idx, 1)[0];
-    if (used.has(country.n)) continue;
-    used.add(country.n);
+  let guard = 0;
 
-    const kind = quiz.length % 3 === 2 ? 'capital' : 'flag';
-    const near = similar(country, COUNTRIES);
+  while (quiz.length < count && guard++ < count * 40) {
+    // Rotate the three question types; fall back when a region has too few
+    // flags to keep asking flag questions.
+    let kind = QUESTION_TYPES[quiz.length % 3].id;
+    const pool = kind === 'flag' ? flagPool : allPool;
+    if (!pool.length) break;
+    if (kind === 'flag' && flagPool.length < 4) kind = 'capital';
+
+    const source = kind === 'flag' ? flagPool : allPool;
+    const country = source[Math.floor(rng() * source.length)];
+    const key = kind + ':' + country.n;
+    if (used.has(key)) continue;
+    if (used.size >= source.length * 2) used.clear();
+    used.add(key);
+
+    const near = kind === 'flag' ? similar(country, flagPool) : sameRegion(country, allPool);
     const distractors = [];
-    if (kind === 'flag') {
-      distractors.push(near[0]);                                   // looks alike
-      distractors.push(near[1 + Math.floor(rng() * 3)]);           // also close
-    } else {
-      distractors.push(near[Math.floor(rng() * 4)]);
+    const push = c => {
+      if (c && c.n !== country.n && !distractors.some(d => d.n === c.n)) distractors.push(c);
+    };
+    // Keep every distractor close: the nearest lookalike, then two from the
+    // next few. A random distractor makes the question answerable by exclusion.
+    push(near[0]);
+    push(near[1 + Math.floor(rng() * 2)]);
+    push(near[3 + Math.floor(rng() * 4)]);
+    let tries = 0;
+    while (distractors.length < 3 && tries++ < 60) {
+      push(allPool[Math.floor(rng() * allPool.length)]);
     }
-    while (distractors.length < 3) {
-      const c = COUNTRIES[Math.floor(rng() * COUNTRIES.length)];
-      if (c.n !== country.n && !distractors.some(d => d && d.n === c.n)) distractors.push(c);
-    }
-    const options = [country, ...distractors.slice(0, 3)];
-    for (let i = options.length - 1; i > 0; i--) {              // seeded shuffle
-      const j = Math.floor(rng() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
-    }
-    quiz.push({ kind, country, options });
+    if (distractors.length < 3) continue;
+
+    quiz.push({
+      kind, country,
+      options: shuffle([country, ...distractors.slice(0, 3)], rng)
+    });
   }
   return quiz;
 }
 
 export const GAME = {
   id: 'flags', name: 'Flags',
+
+  regions: ['All', ...REGIONS],
 
   modes: [
     { id: 'sprint', name: 'Sprint',
@@ -60,7 +88,21 @@ export const GAME = {
     { id: 'flags-30', text: 'Reach 30 answers in Survival',
       test: (run, g) => g.mode === 'survival' && g.custom.i >= 30 },
     { id: 'flags-streak', text: 'Build a streak of 15 correct answers',
-      test: (run, g) => (g.custom.bestStreak || 0) >= 15 }
+      test: (run, g) => (g.custom.bestStreak || 0) >= 15 },
+    { id: 'flags-region', text: 'Finish a run in every region',
+      test: (run, g) => {
+        const seen = JSON.parse(localStorage.getItem('goapps.flags.regions') || '[]');
+        if (!seen.includes(g.custom.region)) seen.push(g.custom.region);
+        localStorage.setItem('goapps.flags.regions', JSON.stringify(seen));
+        return REGIONS.every(r => seen.includes(r));
+      } },
+    { id: 'flags-capitals', text: 'Answer 25 capital questions correctly',
+      test: (run, g) => {
+        const n = +(localStorage.getItem('goapps.flags.caps') || 0) +
+          g.custom.log.filter(r => r.correct && r.kind !== 'flag').length;
+        localStorage.setItem('goapps.flags.caps', String(n));
+        return n >= 25;
+      } }
   ],
 
   rules: 'Twenty questions, one clock. A wrong answer adds five seconds — it does not stop the run.',
@@ -75,7 +117,9 @@ export const GAME = {
     g.custom.survival = g.mode === 'survival';
     g.custom.lives = 3;
     g.custom.bestStreak = 0;
-    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS);
+    g.custom.region = g.region || 'All';
+    g.custom.quiz = buildQuiz(g.rng, g.custom.survival ? 200 : QUESTIONS, g.custom.region);
+    g.custom.log = [];
     g.custom.i = 0;
     g.custom.wrong = 0;
     g.custom.times = [];
@@ -94,9 +138,11 @@ export const GAME = {
     const head = q.kind === 'flag'
       ? `<div class="ov-flag">${flagSVG(q.country.f)}</div>
          <div class="ov-q">Which country?</div>`
-      : `<div class="ov-q">Capital of<br>${q.country.n}?</div>`;
+      : q.kind === 'capital'
+        ? `<div class="ov-q">Capital of<br>${q.country.n}?</div>`
+        : `<div class="ov-q">${q.country.cap}<br>is the capital of?</div>`;
 
-    const labels = q.options.map(o => q.kind === 'flag' ? o.n : o.cap);
+    const labels = q.options.map(o => q.kind === 'capital' ? o.cap : o.n);
     g.overlay.innerHTML =
       `<div class="ov-wrap">
          ${head}
@@ -115,6 +161,10 @@ export const GAME = {
         const correct = q.options[i].n === q.country.n;
         C.locked = true;
         C.times.push(g.now - C.qStart);
+        C.log.push({
+          kind: q.kind, country: q.country, correct,
+          chosen: q.options[i], ms: Math.round(g.now - C.qStart)
+        });
         if (!correct) {
           C.wrong++;
           C.streak = 0;
@@ -197,17 +247,36 @@ export const GAME = {
     ];
   },
 
-  /** Rewarded: the questions that actually cost you the clock. */
+  /** Every question of the run, wrong ones first: the part that teaches. */
   rewardDetail(g) {
     const C = g.custom;
-    const rows = C.times.map((t, i) => ({ t, q: C.quiz[i] }))
-      .filter(r => r.q)
-      .sort((a, b) => b.t - a.t)
-      .slice(0, 6)
-      .map(r => `<div class="bar-t"><span>${r.q.country.n}${r.q.kind === 'capital' ? ' · capital' : ''}</span>
-                 <span>${(r.t / 1000).toFixed(2)} s</span></div>`).join('');
-    return `<div class="label">YOUR SLOWEST SIX</div>
-            <div style="margin-top:12px">${rows}</div>`;
+    const rows = [...C.log]
+      .sort((a, b) => (a.correct === b.correct) ? b.ms - a.ms : (a.correct ? 1 : -1))
+      .map(r => {
+        const asked = r.kind === 'flag' ? 'Flag'
+                    : r.kind === 'capital' ? `Capital of ${r.country.n}`
+                    : `${r.country.cap} is the capital of`;
+        const answer = r.kind === 'capital' ? r.country.cap : r.country.n;
+        const mark = r.correct ? '' : ' style="color:var(--bad)"';
+        const yours = r.correct ? ''
+          : ` <span style="color:var(--muted)">· you said ${
+              r.kind === 'capital' ? r.chosen.cap : r.chosen.n}</span>`;
+        return `<div class="bar-t"${mark}><span style="flex:1;text-align:left">${asked} → <b>${answer}</b>${yours}</span>
+                <span>${(r.ms / 1000).toFixed(1)} s</span></div>`;
+      }).join('');
+    const byRegion = {};
+    for (const r of C.log) {
+      const k = r.country.r;
+      byRegion[k] = byRegion[k] || { n: 0, ok: 0 };
+      byRegion[k].n++; if (r.correct) byRegion[k].ok++;
+    }
+    const regions = Object.entries(byRegion)
+      .map(([k, v]) => `<div class="bar-t"><span>${k}</span>
+                        <span>${v.ok}/${v.n}</span></div>`).join('');
+    return `<div class="label">BY REGION</div>
+            <div style="margin:10px 0 18px">${regions}</div>
+            <div class="label">EVERY QUESTION, WRONG ONES FIRST</div>
+            <div style="margin-top:10px">${rows}</div>`;
   },
 
   /** A strip of flags scrolling past. */
@@ -217,8 +286,8 @@ export const GAME = {
     const off = (t / 26) % span;
     const y = (h - fh) / 2;
     for (let i = -1; i < Math.ceil(w / span) + 1; i++) {
-      const idx = (i + Math.floor(t / 26 / span)) % COUNTRIES.length;
-      const country = COUNTRIES[(idx + COUNTRIES.length) % COUNTRIES.length];
+      const idx = (i + Math.floor(t / 26 / span)) % WITH_FLAG.length;
+      const country = WITH_FLAG[(idx + WITH_FLAG.length) % WITH_FLAG.length];
       if (!country) continue;
       const x = i * span - off;
       const f = country.f;

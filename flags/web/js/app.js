@@ -21,6 +21,7 @@ const nextOf = v => RANKS.find(r => r[1] > v);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let activeMode = (GAME.modes && GAME.modes[0] && GAME.modes[0].id) || 'main';
+let activeRegion = localStorage.getItem('goapps.flags.region') || 'All';
 const modeDef = id => (GAME.modes || []).find(m => m.id === id) || null;
 
 function score(metric, accuracy, modeId) {
@@ -109,11 +110,25 @@ function renderModes() {
   });
   const md = modeDef(activeMode);
   $('modeNote').textContent = md ? md.tagline : '';
+
+  // A region drill is the difference between a quiz you beat once and one you
+  // come back to: Europe is a different game from Africa.
+  const rhost = $('regionChips');
+  if (rhost && GAME.regions) {
+    rhost.innerHTML = GAME.regions.map(r =>
+      `<button class="chip${r === activeRegion ? ' on' : ''}" data-region="${r}">${r}</button>`
+    ).join('');
+    rhost.querySelectorAll('[data-region]').forEach(b => b.onclick = () => {
+      activeRegion = b.dataset.region;
+      try { localStorage.setItem('goapps.flags.region', activeRegion); } catch (e) {}
+      home();
+    });
+  }
 }
 
 function home() {
   renderModes();
-  const best = Store.best(activeMode);
+  const best = Store.bestIn(activeMode, activeRegion);
   $('best').textContent = best;
   const r = rankOf(best), n = nextOf(best);
   $('rank').textContent = r[0];
@@ -124,7 +139,10 @@ function home() {
   const l = Store.last();
   $('lastScore').textContent = l ? l.score : '—';
   $('weekRuns').textContent = Store.since(7 * 864e5).length;
-  trend($('trendHome'), Store.runsIn(activeMode).slice(-20).map(x => x.score));
+  trend($('trendHome'),
+        Store.runs.filter(r => (r.mode || activeMode) === activeMode &&
+                               (r.region || 'All') === activeRegion)
+                  .slice(-20).map(x => x.score));
   const d = dailySeed(), done = Store.dailyResult(d.key);
   $('daily').disabled = !!done;
   $('daily').textContent = done ? `DAILY DONE · ${done.score}` : 'DAILY CHALLENGE';
@@ -167,7 +185,7 @@ async function start(daily) {
 
   g = {
     cv, c: cv.getContext('2d'), w: 0, h: 0, dpr: 1,
-    rng: mulberry32(seed), seed, daily, mode: activeMode,
+    rng: mulberry32(seed), seed, daily, mode: activeMode, region: activeRegion,
     t0: 0, now: 0, elapsed: 0, started: false, continued: 0,
     custom: {}, pointer: { x: -999, y: -999, down: false },
     overlay: $('ov'), snd: Snd, fx: createFx(),
@@ -260,7 +278,7 @@ async function end() {
   const s = score(metric, accuracy, g.mode);
   const run = Store.addRun({ score: s, metric, accuracy, ms: Math.round(g.elapsed),
                             seed: g.seed, daily: !!g.daily, continued: g.continued,
-                            mode: g.mode });
+                            mode: g.mode, region: g.region });
 
   // Missions are checked once the run is scored, so a mission can read both the
   // finished run and the state the game left behind.

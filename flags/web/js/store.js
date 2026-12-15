@@ -47,6 +47,12 @@ export const Store = {
       (a, r) => (!mode || (r.mode || mode) === mode) ? Math.max(a, r.score) : a, 0);
   },
   runsIn(mode) { return state.runs.filter(r => !mode || (r.mode || mode) === mode); },
+  /** A Europe-only best is not comparable with a whole-world best. */
+  bestIn(mode, region) {
+    return state.runs.reduce((a, r) =>
+      ((r.mode || mode) === mode && (r.region || 'All') === region)
+        ? Math.max(a, r.score) : a, 0);
+  },
   missionDone(id) { return !!state.missions[id]; },
   completeMission(id) {
     if (state.missions[id]) return false;
