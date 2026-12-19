@@ -4,49 +4,57 @@
 Forecourt: Car Dealer
 
 ## Subtitle
-Buy low. Tell the truth. Sell high.
+The advert is not the car. Read the paperwork.
 
 ## Promotional text
-The advert said it had been looked after. The register says otherwise.
+The clock says 47,400. The records say 64,500. It is fifty pounds to find out.
 
 ## Description
 
 You have a yard, twenty-four thousand pounds, and nothing to sell.
 
-Everything in the used-car trade is the gap between what the trade pays and
-what the public pays. Forecourt is about keeping that gap once you have found
-it — and about how many ways there are to lose it between buying a car and
-selling it.
+Every used car comes with a wallet of paper, and the paper is the game. A
+service book with dated stamps and the garages that put them there. A test
+record with the advisories the tester actually wrote. A list of the people who
+owned it before you. An advert says "full service history"; the stamps say
+whether that is true.
 
-**Buying is a chain, not a button**
-- CarBay carries the whole card: generation, engine, fuel, power, mileage,
-  condition, and the equipment actually fitted from a catalogue of thirty-seven
-- Spend two hours working out what it is worth. The answer is a band, and it is
-  as wide as your Market Sense
-- Fifty pounds runs the register and tells you what the seller did not
-- Haggle on a keypad. Sellers have names, reasons and a floor, and a chancer
-  will let you walk
-- Six ways to get it home, from a train ticket and a long drive to a freight
+**Read it before you pay for it**
+- Dated service stamps, named garages, and the work they did
+- Test records with passes, failures and advisories — and an advisory is a
+  tester telling you what will be wrong with it next year
+- Previous keepers, with names, towns and the years they had it
+- A gap in the book is worth more than anything in the description
+
+**One car in sixteen has had the clock wound back**
+- It looks like a bargain. The price matches the mileage on the dial
+- The tell is what the seller did *not* photograph: "has not shown the most
+  recent two tests"
+- Fifty pounds at the register pulls every test on file, and the mileage on each
+- Buy one blind and you have paid retail for a car worth a third less. Sell one
+  without saying so and they will want all of it back
+
+**Buyers argue about the car, not the price**
+- "How do I know it has not been round a tree?" — show them the register check,
+  if you ran one
+- "A hundred and fifteen thousand is a lot of miles" — point at the stamps, if
+  there are any
+- "It is a bit tired, if I am honest" — you should have cleaned it
+- Every answer is checked against the car. Claiming something you cannot show
+  costs more than saying nothing
+
+**And there is a business behind it**
+- Six ways to get a car home, from a train ticket and a long drive to a freight
   forwarder. The cheap ones cost you the day
-
-**Then look at it properly**
-- A six-point handover is the first real look anyone has had at it
-- Put it right at trade prices, or say what is wrong with it on the advert
-- Telling them costs you less than being caught. A buyer who finds it themselves
-  knocks you down further — and may be back in a month wanting their money
-
-**And run the place**
-- Sixteen skills, four categories, twenty levels each — bought with money, and
-  every level moves a number you can watch move
-- Skills open the game up: staff, the ProShop, your own ramp, customer finance,
-  retrofitting, property
-- Set your own hours. A long day brings more people through the gate and leaves
+- Sixteen skills, twenty levels each, bought with money, every one moving a
+  number you can watch
+- Set your own hours: a long day brings more people through the gate and leaves
   a worse version of you to meet them
-- Five pitches to grow into, five kinds of staff, part-exchange, finance,
-  property with a yield, monthly contracts and twenty-four things to go after
+- Five pitches, five staff, part-exchange, finance, property, and a car that
+  costs you money for every day it stands there
 
-No energy timers. No waiting for a crate to open. The clock is the only
-currency, and it runs in hours.
+No energy timers. No crates. The clock runs in hours, and it is the only
+currency that matters.
 
 ## Keywords
 car dealer,dealership,tycoon,business sim,used cars,trade,idle,management,auction,garage,flip,haggle
@@ -61,8 +69,10 @@ sell cars game" are smaller and much better matched.
 **What the first three screenshots must carry**, because most people never
 scroll past them:
 1. CarBay — proof there is real stock with real specifications
-2. The keypad — proof there is a negotiation, not a Buy button
-3. The six delivery options — proof there is a decision nobody else is making
+2. The paperwork — a service book and a test record with real advisories, which
+   nothing else in the category has
+3. A wound-back clock caught for fifty pounds — the single most distinctive
+   thing in the game, and the one a screenshot can show in one glance
 
 **The subtitle does the positioning.** "Tell the truth" is the odd word in a
 tycoon listing, and it is the one that earns a tap: it promises a game where
@@ -70,8 +80,13 @@ honesty is a strategy with numbers behind it, which is exactly what the balance
 harness says it is.
 
 **What to avoid claiming.** No "realistic economy" — every tycoon game says it.
-Say the specific thing instead: a register check costs fifty pounds, there are
-thirty-seven items of equipment, a trip to the far city costs a day and a half.
+Say the specific thing instead: a register check costs fifty pounds, one car in
+sixteen has been clocked, an advisory from 2021 tells you what the inspection
+will find, a trip to the far city costs a day and a half.
+
+**The thing to lead with in any ad copy** is the clocking, because it is a
+complete story in one sentence and nobody else in the category is telling it:
+*the clock said 47,400 and the records said 64,500.*
 
 ## Age rating
 4+ · no gambling mechanics, no loot boxes, no in-game currency purchase

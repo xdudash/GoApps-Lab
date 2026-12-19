@@ -214,9 +214,18 @@ export function summarise(h, car) {
   return bits.join(' \u00b7 ');
 }
 
-/** What the records say the car had done, against what the clock says. */
+/**
+ * What the records say the car had done, against what the clock says.
+ *
+ * Records can only ever *disprove* a mileage, never confirm one: a car showing
+ * 55,000 whose newest record is a 500-mile first service has nothing against
+ * it and nothing for it either, and saying "the clock agrees" there would be
+ * telling the player something the paperwork does not know.
+ */
 export function mileageCheck(h, car) {
-  if (!h.lastRecorded) return { ok: true, note: 'Nothing on record to compare it with.' };
+  if (!h.lastRecorded) {
+    return { ok: true, weak: true, note: 'There is nothing on record to compare the clock with.' };
+  }
   if (car.miles + 500 < h.lastRecorded) {
     return {
       ok: false, clocked: true,
@@ -225,7 +234,16 @@ export function mileageCheck(h, car) {
           + `${h.lastRecorded.toLocaleString()}. It has been wound back.`
     };
   }
-  return { ok: true, note: `The records run to ${h.lastRecorded.toLocaleString()} and the clock agrees.` };
+  // a record close behind the clock is worth something; one far behind is not
+  const covers = h.lastRecorded / Math.max(1, car.miles);
+  if (covers < 0.55) {
+    return { ok: true, weak: true,
+      note: `The newest record has it at ${h.lastRecorded.toLocaleString()}, a long way behind `
+          + `the clock. Nothing contradicts the mileage, but nothing supports it either.` };
+  }
+  return { ok: true,
+    note: `The records run to ${h.lastRecorded.toLocaleString()}, just behind the clock. `
+        + `The mileage stands up.` };
 }
 
 export const CLOCKED_PENALTY = 0.62;

@@ -1534,13 +1534,17 @@ function mileageCard(h, car, known) {
         The register has every test, including the ones not shown here.</p>
     </div>`;
   }
-  return `<div class="card" style="${m.ok ? '' : 'background:var(--bad-soft);border-color:transparent'}">
-    <div class="card-h"${m.ok ? '' : ' style="color:var(--bad)"'}>Mileage</div>
+  const tone = !m.ok ? 'bad' : m.weak ? 'warn' : 'good';
+  return `<div class="card" style="${tone === 'bad' ? 'background:var(--bad-soft);border-color:transparent'
+      : tone === 'warn' ? 'background:var(--warn-soft);border-color:transparent' : ''}">
+    <div class="card-h"${tone === 'bad' ? ' style="color:var(--bad)"'
+      : tone === 'warn' ? ' style="color:var(--warn)"' : ''}>Mileage</div>
     <div class="kv"><span>On the clock</span><b>${car.miles.toLocaleString()} mi</b></div>
     <div class="kv"><span>Highest on record</span><b>${
       h.lastRecorded ? h.lastRecorded.toLocaleString() + ' mi' : '—'}</b></div>
-    <p style="margin:10px 0 0;font-size:13px;line-height:1.5;font-weight:${m.ok ? '400' : '700'};color:${
-      m.ok ? 'var(--muted)' : 'var(--bad)'}">${esc(m.note)}</p>
+    <p style="margin:10px 0 0;font-size:13px;line-height:1.5;font-weight:${
+      tone === 'good' ? '400' : '700'};color:${
+      tone === 'bad' ? 'var(--bad)' : tone === 'warn' ? 'var(--warn)' : 'var(--muted)'}">${esc(m.note)}</p>
   </div>`;
 }
 

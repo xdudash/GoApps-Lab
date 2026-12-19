@@ -59,7 +59,40 @@ await page.click('[data-site="carbay"]');
 await page.waitForTimeout(500);
 await shot('1-carbay');
 
-/* ------------------------------------------- 2. the advert, in full */
+/* --------------------------- 2. a wound-back clock, caught for fifty pounds */
+const clocked = await page.evaluate(() => {
+  const { G, S, view, go } = window.__game;
+  G.cash = 200000;
+  for (let i = 0; i < 500; i++) {
+    S.refreshCarBay(G, 14);
+    const l = G.carbay.find(x => x.car.clocked && x.car.year < 2020);
+    if (l) { view.listingId = l.id; view.talk = []; go(null, 'listing'); return true; }
+    G.carbay = [];
+  }
+  return false;
+});
+if (clocked) {
+  await page.evaluate(() => {
+    const c = [...document.querySelectorAll('#listingBody .card')]
+      .find(x => x.textContent.toLowerCase().includes('paperwork'));
+    if (c) c.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(350);
+  await shot('2-paperwork');
+  await page.click('#doCheck').catch(() => {});
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    const c = [...document.querySelectorAll('#listingBody .card')]
+      .find(x => x.textContent.includes('Mileage'));
+    if (c) c.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(350);
+  await shot('3-clocked');
+  await page.click('#lBack').catch(() => {});
+  await page.waitForTimeout(300);
+}
+
+/* ------------------------------------------- 4. the advert, in full */
 const picked = await page.evaluate(() => {
   const { G } = window.__game;
   // something mid-priced with plenty of equipment, which is what the card is for
@@ -74,14 +107,14 @@ await page.click('#doResearch');
 await page.waitForTimeout(400);
 await page.click('#doCheck').catch(() => {});
 await page.waitForTimeout(400);
-await shot('2-listing');
+await shot('4-listing');
 
 /* ------------------------------------------------------ 3. the haggle */
 await page.click('#doHaggle');
 await page.waitForTimeout(400);
 await page.locator('[data-q]').nth(1).click();       // 85% of the asking price
 await page.waitForTimeout(250);
-await shot('3-haggle');
+await shot('5-haggle');
 await page.click('#padSay');
 await page.waitForTimeout(500);
 
@@ -110,7 +143,7 @@ const agreed = await page.evaluate(() => {
 if (agreed) {
   await page.click('#doPickup');
   await page.waitForTimeout(450);
-  await shot('4-pickup');
+  await shot('6-pickup');
   await page.locator('[data-pick]:not([disabled])').first().click();
   await page.waitForTimeout(600);
 }
@@ -126,7 +159,7 @@ const arriving = await page.$('[data-arrive]');
 if (arriving) {
   await arriving.click();
   await page.waitForTimeout(600);
-  await shot('5-handover');
+  await shot('7-handover');
   await page.click('#arrAccept');
   await page.waitForTimeout(700);
 }
@@ -160,17 +193,23 @@ await page.locator('[data-car]').first().click();
 await page.waitForTimeout(500);
 await page.click('[data-ct="service"]');
 await page.waitForTimeout(450);
-await shot('6-service');
+await shot('8-service');
 
-/* ------------------------------------------------------ 7. the equipment */
+/* ------------------------------------------------ 9. what came with the car */
 await page.click('[data-ct="info"]');
 await page.waitForTimeout(450);
-await shot('7-equipment');
+await page.evaluate(() => {
+  const c = [...document.querySelectorAll('#carBody .card')]
+    .find(x => x.textContent.includes('Service book') || x.textContent.includes('Test history'));
+  if (c) c.scrollIntoView({ block: 'start' });
+});
+await page.waitForTimeout(350);
+await shot('9-documents');
 
 /* ----------------------------------------------------- 8. pricing it up */
 await page.click('[data-ct="sale"]');
 await page.waitForTimeout(450);
-await shot('8-pricing');
+await shot('10-pricing');
 await page.click('#doList');
 await page.waitForTimeout(500);
 
@@ -189,7 +228,16 @@ if (rang) {
   await tab('phone');
   await page.locator('[data-lead]').first().click();
   await page.waitForTimeout(600);
-  await shot('9-deal');
+  await shot('11-deal');
+  // A price slider is a slider. A buyer asking how you know it has not been
+  // round a tree is the game, so that is the shot worth having.
+  if (!(await page.locator('[data-answer]').count())) {
+    for (let i = 0; i < 4; i++) {
+      await page.click('#dealSay').catch(() => {});
+      await page.waitForTimeout(420);
+      if (await page.locator('[data-answer]').count()) { await shot('11-deal'); break; }
+    }
+  }
 }
 
 /* -------------------------------------------- 10. skills, and the shelf */
@@ -201,7 +249,7 @@ await page.evaluate(() => {
   S.checkBadges(G);
 });
 await tab('skills');
-await shot('10-skills');
+await shot('12-skills');
 
 await tab('profile');
 await page.evaluate(() => {
@@ -211,7 +259,7 @@ await page.evaluate(() => {
   if (shelf) shelf.scrollIntoView({ block: 'start' });
 });
 await page.waitForTimeout(450);
-await shot('11-badges');
+await shot('13-badges');
 
 console.log(problems.length ? 'page errors: ' + problems.slice(0, 3).join(' | ') : 'no page errors');
 await browser.close();
