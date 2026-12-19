@@ -1,137 +1,128 @@
-# Forecourt — status report
+# Forecourt — where it stands
 
-Date: 19 December 2026 · Repo: `xdudash/GoApps-Lab`
+A used-car dealership for iOS, built web-first. You buy cars from people who
+know what they have, get them home, put them right or say what is wrong with
+them, and sell them to people who do not want to pay what you want.
 
 ## What it is
 
-A used-car dealership simulator for iPhone and iPad, built against a reference
-on the App Store that lists forty countries and fifteen cities each and models
-almost none of it. Forecourt models one pitch and one trade properly.
+Eight tabs, on a clock that runs in hours.
 
-App Store name: **Forecourt: Car Dealer**. Bundle id `com.worldwork.forecourt`.
+| Tab | What is in it |
+|---|---|
+| **Phone** | Enquiries, as conversations with the people who rang |
+| **Vehicles** | Stock, cars on the way, and a car's own Service / Price & Sale / Info |
+| **Business** | The books, the pitch you rent, property |
+| **HR** | Five kinds of staff, behind Business Management 3 |
+| **Skills** | Sixteen skills, four categories, twenty levels each |
+| **Browser** | CarBay, DealerConnect, ProShop, Online Banking, LandLot, TradeWeek |
+| **Shop** | Kit you buy once and own, behind Logistics 4 |
+| **Profile** | How you are holding up, working hours, the month's contracts, the shelf |
 
-## Where it stands
+## The loop
 
-| Piece | State |
-| --- | --- |
-| Economy (`web/js/`) | Finished: valuation, faults, market, auctions, buyers, comebacks, finance. |
-| Content | 12 invented marques, 38 models, 8 segments, 22 faults, 8 buyer types, 12 news events, 5 pitches. |
-| Interface | Nine screens, all playable, no console errors across a 25-day automated run. |
-| Art | Every car drawn by code — 8 silhouettes, real paint colours, dents, rust, mismatched panels. No images ship. |
-| Sound | Synthesised: bid blips, the gavel, notes counted, shutters. |
-| Balance | `tools/balance.mjs`, four strategies, run after every change to the economy. |
-| Save | Local, resumes mid-career. |
-| Ads | None. There is no advertising code in this game at all. |
-| iOS app (`ios/`) | Xcode project — a WKWebView shell, never compiled. |
-| App icon | 1024×1024, no alpha — drawn by the game's own car code. |
-| Store listing | Name, subtitle, keywords, description, privacy answers, review notes — limits checked. |
-| Screenshots | 7 captions, 6.9" and 6.5", captured from a real fifteen-day career. |
+Buying is a chain, not a button:
 
-## The design argument
+1. **Find it** on CarBay. The card carries generation, engine, fuel, power,
+   condition, mileage, colour, and the equipment actually fitted — from a
+   catalogue of thirty-seven, weighted by the car's year, trim and price, so a
+   2003 poverty-spec hatch carries eight things and a loaded 2021 carries
+   twenty-nine.
+2. **Work out what it is worth** — two hours at the desk. The answer is a band,
+   and Market Sense is what narrows it from ±35% to ±6%.
+3. **Check the register** — fifty pounds, and it tells you what the seller did
+   not. Seventeen cars in a hundred have something on them.
+4. **Haggle** on a keypad. Sellers have a name, a type and a floor; a chancer
+   holds out and someone who needs the money this week does not.
+5. **Get it home.** Six ways, costed per kilometre: drive it back yourself,
+   send a driver, your own trailer, your own transporter, hire one, or a
+   forwarder. Three of them need kit or staff you do not have yet. If you go
+   yourself, nobody is on the pitch while you are out.
+6. **Take delivery.** The handover checklist is the first proper look anyone
+   has had at it, and what turns up is not always what the advert said.
 
-The reference sells breadth: stocks, property, a petrol station, forty
-countries, an advent calendar. Underneath it is a shop with a Buy button and a
-Sell button. Forecourt makes three bets instead:
+Then you prepare it, price it, and wait for the phone.
 
-1. **Imperfect information is the game.** Every car has faults; most are
-   invisible; an inspection costs £95 and finds about four fifths of them.
-   Every auction is a bet on what you cannot see.
-2. **Time costs money.** Rent, wages, adverts and floorplan interest are
-   charged daily, so stock that will not move bleeds you.
-3. **Honesty is an economic decision.** Declaring a fault costs 60% of what it
-   knocks off; hiding it costs nothing until the car comes back. The harness
-   runs a control strategy identical to the best one except that it never
-   declares: it earns a third as much and goes bust nine times in thirty.
+## Time, and what it costs you
 
-## What is actually blocking submission
+Everything is in hours. Researching a price costs two. A round trip to Vossen
+costs a day and a half. The paperwork on a handover costs two more.
 
-1. **It has never been compiled.** The Xcode project was written by hand.
-2. **Nobody outside the team has played it.** The gate for this game is day
-   three, not the first ten seconds.
-3. The name is unverified and there is no privacy-policy page.
+Your working day is yours to set. A long one brings more people through the
+gate, builds stress and drains energy — and a worn-out dealer values cars
+worse and takes less for them. Footfall is deliberately *not* affected: people
+walk onto a forecourt because it is open, not because of the mood of whoever
+is standing there. The cost of a long day falls on judgement, which is where
+the player can see it.
 
-## Decisions worth remembering
+## Skills
 
-- **Invented marques, deliberately.** A made-up badge can be given a character
-  — reliable but dull, fast and fragile, cheap to buy and ruinous to fix — and
-  the player learns it by losing money. A real badge brings opinions the game
-  did not teach.
-- **Three separate lists per car:** what is wrong with it, what the dealer
-  knows, and what buyers have been told. Conflating the last two removes the
-  only interesting decision in the game.
-- **The valuation is explainable in one line per term**, and the car page shows
-  every term. A tycoon game that pulls prices out of a hat cannot be played
-  well, only played for a while.
-- **Estimates are noisy on purpose.** A perfect valuation turns every auction
-  into arithmetic; the appraiser's job is to narrow the band, not remove it.
-- **Cars are drawn, not photographed.** It is the single biggest visual
-  difference from everything else in the category, it costs nothing to ship,
-  and it means a rusty car looks rusty.
+Sixteen skills across Purchasing, Selling, Service and Business. Twenty levels
+each — three hundred and twenty in all — bought with money, not points. Every
+level moves a number the player can read before and after. Some open a part of
+the game that was shut:
 
-## Bugs worth not repeating
-
-- The first fault generator gave a mean of 5.15 faults per car, with some at
-  twelve — it treated a target *count* as a per-fault probability. Found by
-  printing the distribution over 2,000 cars, not by looking at one.
-- The first balance pass had hiding faults *beating* honesty, because declaring
-  cost nearly as much as the fault itself while hiding only risked a refund.
-  Fixed by pricing disclosure at 60% of the hit and raising both the comeback
-  odds and what reputation does to the enquiry rate.
-- The enquiry rate was so low that an early career made one sale a fortnight.
-  The number came from a plausible-looking formula nobody had played.
-
-## How to ship it
-
-```
-cd forecourt/ios && ./sync-web.sh && open Forecourt.xcodeproj
-```
-
-Set the team, run on a device, play three days, then Archive → Distribute.
-
-## If it comes back to development
-
-1. Part-exchange: a buyer who wants to leave their own car against yours is the
-   obvious next decision, and the valuation code already supports it.
-2. Finance: selling on monthly payments changes who can afford what, and is how
-   the trade really makes its money.
-3. A second site that runs itself badly without a manager.
-4. Localisation — but the writing is the product here, so not by machine.
+| Gate | Needs |
+|---|---|
+| Taking photographs | Photography 1 |
+| The ProShop | Logistics 4 |
+| Customer finance | Finance 4 |
+| Your own ramp | Workshop 5 |
+| Hiring staff | Business Management 3 |
+| Express test slots | Inspections 9 |
+| Retrofitting equipment | Workshop 11 |
+| Mortgages | Property 8 |
 
 ## Where the balance stands
 
-180 days, 30 runs each, four strategies played by machine. `quiet` is the
-control: it plays exactly like `sensible` but never declares a fault.
+150 days, 25 runs per strategy, played by machine through the same code the
+screen runs. `quiet` is the control: identical to `sensible` in every line but
+whether it declares a fault.
 
-| strategy | median worth | worst | sold | comebacks | busted | level | badges |
-|---|---|---|---|---|---|---|---|
-| **sensible** — straight, uses finance and takes part-exchanges at 0.90 | **£150,351** | £23,497 | 94 | 3 | 1/30 | 8 | 17 |
-| sharp — straight but mean, allows 0.78 | £70,328 | £31,960 | 30 | 7 | 0/30 | 5 | 10 |
-| careless — overpays, allows 1.14 | £60,504 | £9,438 | 24 | 6 | 5/30 | 4 | 8 |
-| quiet — hides every fault, no finance, no part-exchange | £21,777 | −£6,361 | 46 | 12 | 14/30 | 5 | 9 |
+| strategy | median worth | worst | sold | comebacks | busted |
+|---|---|---|---|---|---|
+| **sensible** — straight, prepares stock, uses finance and part-exchange | **£25,401** | £8,331 | 73 | 22 | 0/25 |
+| sharp — buys well, prices high, spends nothing | £26,382 | £8,757 | 24 | 8 | 0/25 |
+| careless — overpays, never looks first | £18,030 | £8,779 | 106 | 57 | 0/25 |
+| quiet — the same as sensible, but tells them nothing | £13,629 | −£10,433 | 65 | 311 | 1/25 |
+| grinder — sensible, but open 06:00 to 23:00 | £11,604 | −£649 | 90 | 29 | 0/25 |
 
-Being straight is not a tax: it wins by more than twice the next best, and it is
-also the safest. Hiding faults busts one run in two.
+Being straight is worth **1.86×** hiding faults, and it carries none of the
+downside: the honest run never went below £8,331, the quiet one went to
+−£10,433 and went bust. Two playstyles sit at the top — turn stock quickly, or
+buy well and hold out — which is the intent. Overpaying and burning out both
+lose.
 
-## What is in it
+## Three bugs the harness found that nobody would have seen
 
-Nine modules, no runtime code shared with any other game in this repo, and no
-image assets — every car on screen is drawn by `art.js` from its segment,
-colour and condition.
+**Every repair lost money.** A slipping clutch restored £626 of value and cost
+£1,420 to put right. The workshop, the bays, the mechanic and the whole
+Workshop skill were therefore decoration, and the winning move was to sell
+everything broken. The cause was that repair prices were retail quotes, and a
+dealer pays trade. Work is now priced at trade and returns about £1.30 on the
+pound — worth doing, not free money.
 
-- An auction with live rivals, reserves and a buyer's fee
-- Private sellers who come down slowly
-- A workshop with bays, real bills and real days
-- Twenty-two faults across three lists: what is true, what you know, what you told them
-- Eight buyer types who haggle, spot things, walk, and come back
-- Part-exchange and 48-month finance
-- Four skills, five tiers each, every tier moving a number
-- Twenty-four achievements that pay
-- Five districts, staff, a floorplan, and a market that moves by month
+**Valeting did nothing.** It changed the picture and no number at all.
 
-## Shipping
+**Stress was counted three times**, including against footfall, so a
+seventeen-hour day produced exactly as many enquiries as a ten-hour one and the
+working-hours setting had nothing to decide.
+
+## What ships
 
 - `web/` — the game, as ES modules
-- `build/index.html` — the same game as one 173 KB file, which is what gets
-  published; nothing can fail to load because there is nothing else to load
+- `build/index.html` — the same game as one file, which is what is published;
+  nothing can fail to load because there is nothing else to load
 - `ios/` — an Xcode shell serving the build over a custom URL scheme
-- `store/` — listing, ASO and seven screenshots in two iPhone sizes
+- `store/` — the listing, the ASO, and ten screenshots in two iPhone sizes,
+  every one of them taken by a bot that actually played the game
+- `tools/balance.mjs` — the harness above
+- `tools/bundle.mjs` — the single-file build. It derives its namespaces from
+  each module's exports rather than a hand-kept list, and refuses to build when
+  two modules declare the same top-level name.
+
+## Still to do
+
+- The App Store build itself needs a Mac: this repo cannot compile or submit.
+- DealerConnect (wholesale) and marketing campaigns are gated but not built.
+- No AdMob yet, by decision.

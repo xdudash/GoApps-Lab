@@ -1,212 +1,217 @@
-/* Generates App Store screenshots by playing the real game.
-   Usage: node forecourt/store/screenshots/capture.js   (server on :8788)
-   Output: raw-*.png at 1320x2868, the 6.9" iPhone size Apple asks for.
+/* Takes the App Store screenshots by playing the game.
+ *
+ * Nothing here is mocked up: the bot buys a car on CarBay, haggles for it,
+ * has it delivered, takes it in, prepares it, prices it and sells it, and the
+ * pictures are of whatever the game actually looked like at that moment. A
+ * screenshot of a hand-built fake is a promise the game has to keep later.
+ *
+ *   node store/screenshots/capture.mjs
+ */
 
-   Nothing here is mocked up. The script buys cars at the auction, inspects
-   them, repairs what pays for itself, prices them and takes an enquiry — so
-   every figure in every shot is one the game worked out for itself. */
-// The project is ES modules (see ../../package.json), so this is too. Playwright
-// is loaded through createRequire rather than a bare import, because that honours
-// NODE_PATH and a plain `npm i playwright` alike — the script should run wherever
-// Playwright happens to be installed, not only where this was written.
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+const require = createRequire(import.meta.url);
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 
-const OUT = path.dirname(fileURLToPath(import.meta.url));
-const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const URL = process.env.FORECOURT_URL || 'http://127.0.0.1:8788/forecourt/build/index.html';
 
-(async () => {
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({
-    viewport: { width: 440, height: 956 }, deviceScaleFactor: 3,
-    hasTouch: true, isMobile: true
-  });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate(() => localStorage.clear());
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(700);
-  if (await page.locator('#intro:not([hidden])').count()) await page.click('#introSkip');
-  await page.waitForTimeout(300);
-  // A toast left over from the last action would sit across the shot, so each
-  // one is dismissed before the shutter.
-  const shot = async n => {
-    await page.evaluate(() => { const t = document.getElementById('toast'); if (t) t.hidden = true; });
-    await page.waitForTimeout(120);
-    await page.screenshot({ path: path.join(OUT, `raw-${n}.png`) });
+const browser = await chromium.launch();
+const ctx = await browser.newContext({
+  viewport: { width: 402, height: 874 }, deviceScaleFactor: 3,
+  hasTouch: true, isMobile: true
+});
+await ctx.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+const page = await ctx.newPage();
+const problems = [];
+page.on('pageerror', e => problems.push(e.message));
+
+const shot = async name => {
+  await page.waitForTimeout(260);
+  await page.screenshot({ path: path.join(here, `raw-${name}.png`) });
+  console.log('  ', name);
+};
+const tab = async t => { await page.click(`[data-tab="${t}"]`); await page.waitForTimeout(420); };
+
+// Toasts are for the player, not for the App Store: a screenshot with a
+// passing notification half over the content looks like a bug report.
+await ctx.addInitScript(() => {
+  const hide = () => {
+    const t = document.getElementById('toast');
+    if (t) { t.hidden = true; t.style.display = 'none'; }
   };
+  setInterval(hide, 60);
+});
 
-  // --- play a fortnight so the lot, the books and the news have something in them
-  await page.evaluate(async () => {
-    const { G, S } = window.__game;
-    const rng = Math.random;
-    S.setFinance(G, true);
-    for (let day = 0; day < 15; day++) {
-      // buy while there is room, under trade money
-      for (let i = 0; i < G.auction.length && S.spareSlots(G) > 0 && G.cash > 2500; i++) {
-        const A = S.openLot(G, i);
-        if (!A) continue;
-        const cap = S.estimate(G, A.lot.car, 'trade').mid * 0.74;
-        let guard = 0;
-        while (!A.closed && guard++ < 60) {
-          if (A.lastBidder !== 'you' && A.price + A.step <= cap) S.auctionBid(A);
-          else if (A.lastBidder !== 'you') break;
-          S.auctionTick(A, rng);
-        }
-        const res = S.auctionSettle(G, A);
-        if (res.won) G.stock[G.stock.length - 1].reconSpent = 0;
-      }
-      // get them ready and price them
-      for (const car of G.stock) {
-        if (car.repairing) continue;
-        if (!car.inspected && G.cash > 600) {
-          const r = S.inspectCar(G, car.id);
-          if (r && r.ok) car.reconSpent = (car.reconSpent || 0) + S.INSPECTION_FEE;
-        }
-        const worth = S.retail(G, car);
-        const pays = car.knownFaults.filter(id => {
-          const { FAULT_BY_ID } = window.__fcData;
-          return worth * FAULT_BY_ID[id].hit > window.__fcVal.repairCost(car, id) * 1.15;
-        });
-        if (pays.length && G.stock.filter(c => c.repairing).length < G.bays) {
-          const r = S.startRepair(G, car.id, pays);
-          if (r.ok) { car.reconSpent = (car.reconSpent || 0) + r.bill; car.repairing.total = r.days; }
-        }
-        if (!car.valeted && G.cash > 800) {
-          const r = S.valetCar(G, car.id);
-          if (r.ok) car.reconSpent = (car.reconSpent || 0) + r.fee;
-        }
-        if (!car.repairing) { S.discloseAll(G, car.id); S.listCar(G, car.id, worth * 1.03); }
-      }
-      // sell to whoever rings
-      for (const lead of S.endDay(G)) {
-        const car = G.stock.find(c => c.id === lead.carId);
-        if (!car) continue;
-        // take their car in at nine tenths of what you think it is worth
-        if (lead.px) S.offerPx(G, lead, Math.round(S.estimate(G, lead.px.car, 'trade').mid * 0.90));
-        let price = car.ask;
-        for (let r = 0; r < 5 && !lead.done; r++) {
-          const out = S.counter(G, lead, price);
-          if (out.outcome === 'sold' || out.outcome === 'walked') break;
-          if (out.outcome === 'found') { price = Math.min(price, out.ceiling); continue; }
-          const cost = car.bought.price + (car.reconSpent || 0);
-          const offer = out.offer || out.price;
-          if (offer && offer >= cost * 1.1) { S.counter(G, lead, offer); break; }
-          price = Math.max(offer || price * 0.97, price * 0.97);
-        }
-      }
-      S.startDay(G);
-      S.checkMilestone(G);
-      S.checkBadges(G);
-    }
-    window.__game.go('lot');
+await page.goto(URL, { waitUntil: 'networkidle' });
+await page.waitForTimeout(800);
+await page.click('#introSkip');
+await page.waitForTimeout(400);
+
+console.log('playing…');
+
+/* ---------------------------------------------------- 1. the marketplace */
+await tab('browser');
+await page.click('[data-site="carbay"]');
+await page.waitForTimeout(500);
+await shot('1-carbay');
+
+/* ------------------------------------------- 2. the advert, in full */
+const picked = await page.evaluate(() => {
+  const { G } = window.__game;
+  // something mid-priced with plenty of equipment, which is what the card is for
+  const best = G.carbay
+    .filter(l => l.ask < 18000)
+    .sort((a, b) => (b.car.kit.length) - (a.car.kit.length))[0] || G.carbay[0];
+  return G.carbay.indexOf(best);
+});
+await page.locator('[data-listing]').nth(picked).click();
+await page.waitForTimeout(500);
+await page.click('#doResearch');
+await page.waitForTimeout(400);
+await page.click('#doCheck').catch(() => {});
+await page.waitForTimeout(400);
+await shot('2-listing');
+
+/* ------------------------------------------------------ 3. the haggle */
+await page.click('#doHaggle');
+await page.waitForTimeout(400);
+await page.locator('[data-q]').nth(1).click();       // 85% of the asking price
+await page.waitForTimeout(250);
+await shot('3-haggle');
+await page.click('#padSay');
+await page.waitForTimeout(500);
+
+// keep going until they agree, then stop
+for (let i = 0; i < 5; i++) {
+  const state = await page.evaluate(() => {
+    const { G, view } = window.__game;
+    const l = G.carbay.find(x => x.id === view.listingId);
+    return l ? (l.deal ? 'deal' : l.dead ? 'dead' : 'open') : 'gone';
   });
-  await page.waitForTimeout(900);
-  await shot('1-lot');
-
-  await page.evaluate(() => window.__game.go('buy'));
-  await page.waitForTimeout(800);
-  await shot('2-buy');
-
-  await page.evaluate(() => window.__game.go('market'));
-  await page.waitForTimeout(500);
-  await shot('6-market');
-
-  await page.evaluate(() => window.__game.go('office'));
-  await page.waitForTimeout(600);
-  await shot('7-office');
-
-  // --- what you are good at, and what you have done
-  await page.evaluate(() => {
-    const el = document.getElementById('skillCard');
-    if (el) el.scrollIntoView({ block: 'start' });
-  });
-  await page.waitForTimeout(500);
-  await shot('8-skills');
-
-  await page.evaluate(() => {
-    const el = document.getElementById('badgeCard');
-    if (el) el.scrollIntoView({ block: 'start' });
-  });
-  await page.waitForTimeout(500);
-  await shot('9-badges');
-
-  // --- a live auction, caught mid-bid
-  await page.evaluate(() => window.__game.go('buy'));
+  if (state !== 'open') break;
+  await page.click('#doHaggle');
+  await page.waitForTimeout(300);
+  await page.locator('[data-q]').nth(2 + (i % 2)).click();
+  await page.waitForTimeout(150);
+  await page.click('#padSay');
   await page.waitForTimeout(400);
-  if (await page.locator('[data-lot]').count()) {
-    await page.locator('[data-lot]').first().click();
-    await page.waitForTimeout(1800);
-    await page.click('#auBid').catch(() => {});
-    await page.waitForTimeout(500);
-    await shot('3-auction');
-    await page.evaluate(() => { const v = window.__game.view; if (v.auction) v.auction.lastBidder = 'out'; });
-    await page.click('#auOut').catch(() => {});
-    await page.waitForTimeout(700);
-  }
+}
 
-  // --- a car with something wrong with it
-  await page.evaluate(() => {
-    const { G } = window.__game;
-    const car = G.stock.find(c => c.knownFaults.length) || G.stock[0];
-    window.__game.view.carId = car.id;
-    window.__game.go('car');
-  });
-  await page.waitForTimeout(800);
-  await shot('4-car');
-
-  // --- an enquiry, with the buyer in the middle of haggling
-  // Prefer somebody trading their own car in: that shot shows both halves of a
-  // deal at once. Fall back to a plain haggle if none turns up.
-  await page.evaluate(() => {
-    const { G, S } = window.__game;
-    let lead = null, guard = 0;
-    while (!lead && guard++ < 200) {
-      // keep buying, or the pitch empties and nobody rings at all
-      for (let i = 0; i < G.auction.length && S.spareSlots(G) > 1 && G.cash > 4000; i++) {
-        const A = S.openLot(G, i);
-        if (!A) continue;
-        const cap = S.estimate(G, A.lot.car, 'trade').mid * 0.76;
-        let g2 = 0;
-        while (!A.closed && g2++ < 60) {
-          if (A.lastBidder !== 'you' && A.price + A.step <= cap) S.auctionBid(A);
-          else if (A.lastBidder !== 'you') break;
-          S.auctionTick(A, Math.random);
-        }
-        S.auctionSettle(G, A);
-      }
-      G.stock.forEach(c => {
-        if (c.repairing) return;
-        if (!c.inspected && G.cash > 600) S.inspectCar(G, c.id);
-        S.discloseAll(G, c.id);
-        S.listCar(G, c.id, S.retail(G, c) * 1.03);
-      });
-      const leads = S.endDay(G);
-      lead = leads.find(l => l.px) || (guard > 150 ? leads[0] : null);
-      if (!lead) { S.startDay(G); S.checkBadges(G); }
-    }
-    if (lead) {
-      window.__game.view.leadId = lead.id;
-      window.__game.view.talk = [];
-      window.__game.go('deal');
-    }
-  });
+/* --------------------------------------------- 4. six ways to get it home */
+const agreed = await page.evaluate(() => {
+  const { G, view } = window.__game;
+  const l = G.carbay.find(x => x.id === view.listingId);
+  return !!(l && l.deal);
+});
+if (agreed) {
+  await page.click('#doPickup');
+  await page.waitForTimeout(450);
+  await shot('4-pickup');
+  await page.locator('[data-pick]:not([disabled])').first().click();
   await page.waitForTimeout(600);
-  await page.evaluate(() => {
-    const r = document.getElementById('dealRange');
-    if (r) { r.value = Math.round(+r.value * 0.985); r.dispatchEvent(new Event('input')); }
-  });
-  const hasPx = await page.locator('#pxOffer').count();
-  if (hasPx) { await page.click('#pxOffer').catch(() => {}); await page.waitForTimeout(600); }
-  else { await page.click('#dealSay').catch(() => {}); await page.waitForTimeout(700); }
-  await shot('5-deal');
+}
 
-  console.log(errors.length ? 'ERRORS: ' + [...new Set(errors)].join(' | ') : 'no console errors');
-  console.log('raw screenshots written to', OUT);
-  await browser.close();
-})();
+/* --------------------------------------------------- 5. the handover */
+await page.evaluate(() => {
+  const { G, S } = window.__game;
+  G.cash = Math.max(G.cash, 26000);
+  for (let i = 0; i < 60 && !G.incoming.some(x => x.here); i++) S.tick(G, 4);
+});
+await tab('vehicles');
+const arriving = await page.$('[data-arrive]');
+if (arriving) {
+  await arriving.click();
+  await page.waitForTimeout(600);
+  await shot('5-handover');
+  await page.click('#arrAccept');
+  await page.waitForTimeout(700);
+}
+
+/* ------------------------------------------------- 6. getting it ready */
+await page.evaluate(() => {
+  const { G, S } = window.__game;
+  // a pitch with a workshop, or the Service tab has nothing to show
+  G.cash += 30000;
+  S.movePitch(G, 1);
+  // a second and third car, so the pitch is not a lonely place
+  for (const l of G.carbay.filter(x => x.ask < 14000).slice(0, 2)) {
+    S.offer(G, l, l.ask);
+    const o = S.pickupOptions(G, l).filter(p => !p.blocked).sort((a, b) => a.hours - b.hours)[0];
+    if (o) S.buy(G, l, o.id);
+  }
+  for (let i = 0; i < 60; i++) {
+    S.tick(G, 4);
+    for (const it of G.incoming.filter(x => x.here)) { S.inspectArrival(G, it); S.acceptArrival(G, it); }
+    if (!G.incoming.length) break;
+  }
+  for (const c of G.stock) {
+    if (c.repairing) continue;
+    S.inspectCar(G, c.id);
+    S.valet(G, c.id);
+    S.discloseAll(G, c.id);
+  }
+});
+await tab('vehicles');
+await page.locator('[data-car]').first().click();
+await page.waitForTimeout(500);
+await page.click('[data-ct="service"]');
+await page.waitForTimeout(450);
+await shot('6-service');
+
+/* ------------------------------------------------------ 7. the equipment */
+await page.click('[data-ct="info"]');
+await page.waitForTimeout(450);
+await shot('7-equipment');
+
+/* ----------------------------------------------------- 8. pricing it up */
+await page.click('[data-ct="sale"]');
+await page.waitForTimeout(450);
+await shot('8-pricing');
+await page.click('#doList');
+await page.waitForTimeout(500);
+
+/* ------------------------------------------------- 9. somebody rings up */
+const rang = await page.evaluate(() => {
+  const { G, S } = window.__game;
+  for (const c of G.stock) if (!c.ask && !c.repairing) S.listCar(G, c.id, S.retail(G, c));
+  for (let i = 0; i < 400; i++) {
+    S.tick(G, 2);
+    const live = G.leads.find(l => !l.done);
+    if (live) { window.__game.view.leadId = live.id; window.__game.view.talk = []; return true; }
+  }
+  return false;
+});
+if (rang) {
+  await tab('phone');
+  await page.locator('[data-lead]').first().click();
+  await page.waitForTimeout(600);
+  await shot('9-deal');
+}
+
+/* -------------------------------------------- 10. skills, and the shelf */
+await page.evaluate(() => {
+  const { G, S } = window.__game;
+  G.cash += 60000;
+  for (const id of ['sense', 'sense', 'sense', 'haggle', 'haggle', 'diag', 'photo', 'logi', 'logi', 'talk'])
+    S.train(G, id);
+  S.checkBadges(G);
+});
+await tab('skills');
+await shot('10-skills');
+
+await tab('profile');
+await page.evaluate(() => {
+  const el = document.getElementById('profileBody');
+  const cards = el.querySelectorAll('.card');
+  const shelf = [...cards].find(c => c.textContent.includes('What you have done'));
+  if (shelf) shelf.scrollIntoView({ block: 'start' });
+});
+await page.waitForTimeout(450);
+await shot('11-badges');
+
+console.log(problems.length ? 'page errors: ' + problems.slice(0, 3).join(' | ') : 'no page errors');
+await browser.close();

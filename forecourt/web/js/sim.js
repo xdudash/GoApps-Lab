@@ -87,7 +87,7 @@ export function newGame(seed = Date.now() & 0xffffffff) {
     skills: K.newSkills(),
     pitch: 0, staff: {}, owns: {}, financeOn: false,
     stock: [], incoming: [], carbay: [], leads: [], threads: [],
-    property: [], badges: [], tasks: null, taskMonth: -1,
+    property: [], badges: [], steps: [], tasks: null, taskMonth: -1,
     market: newMarket(),
     log: [], news: [],
     stats: { sold: 0, bought: 0, grossProfit: 0, recon: 0, interest: 0, overheads: 0,
@@ -107,7 +107,7 @@ export function resume(saved) {
   S.skills = { ...K.newSkills(), ...(S.skills || {}) };
   S.owns = S.owns || {}; S.staff = S.staff || {};
   S.incoming = S.incoming || []; S.threads = S.threads || [];
-  S.property = S.property || []; S.badges = S.badges || [];
+  S.property = S.property || []; S.badges = S.badges || []; S.steps = S.steps || [];
   if (!S.clock) S.clock = C.newClock();
   return S;
 }
@@ -242,6 +242,7 @@ export function fromPhotos(S, l) {
  */
 export function research(S, l) {
   if (l.researched) return l.researched;
+  firstStep(S, 'research');
   tick(S, RESEARCH_HOURS);
   l.researched = estimate(S, l.car, 'retail');
   note(S, `Looked up the ${carName(l.car)}. Worth about ${money(l.researched.mid)} retail.`);
@@ -360,6 +361,7 @@ export function buy(S, l, methodId) {
     id: l.id, car: l.car, from: l.city, method: opt.id, methodName: opt.name,
     cost: opt.cost, arriveAt, hours: opt.hours, crash: l.crash, seller: l.who
   });
+  firstStep(S, 'buy');
   note(S, `Bought the ${carName(l.car)} for ${money(l.deal.price)} in ${l.city.name}. ` +
           `${opt.name.toLowerCase()}, ${C.span(opt.hours)}.`, 'buy');
   // if you went for it yourself, that is your day gone
@@ -419,6 +421,7 @@ export function acceptArrival(S, item) {
   S.stock.push(item.car);
   S.incoming = S.incoming.filter(x => x.id !== item.id);
   S.stats.mostStock = Math.max(S.stats.mostStock, S.stock.length);
+  firstStep(S, 'take');
   note(S, `${carTitle(item.car)} is on the pitch.`, 'buy');
   checkBadges(S);
   return { ok: true };
@@ -459,6 +462,7 @@ export function valet(S, carId) {
   S.cash -= fee;
   car.reconSpent = (car.reconSpent || 0) + fee;
   car.valeted = true;
+  firstStep(S, 'ready');
   if (!S.staff.valeter) tick(S, VALET_HOURS);
   note(S, `${carName(car)} valeted${fee ? ` for ${money(fee)}` : ' in house'}.`);
   return { ok: true, fee };
@@ -514,6 +518,7 @@ export function listCar(S, carId, price) {
   const car = S.stock.find(c => c.id === carId);
   if (!car || car.repairing) return { ok: false };
   car.ask = round(Math.max(100, price), 25);
+  if (!car.listedOn) firstStep(S, 'list');
   car.listedOn = car.listedOn || C.stamp(S.clock);
   return { ok: true, ask: car.ask };
 }
@@ -746,6 +751,7 @@ function sell(S, lead, car, price) {
   note(S, `Sold the ${carName(car)} for ${money(price)} \u2014 ` +
           `${profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(profit))}.`,
        profit >= 0 ? 'sell' : 'bad');
+  firstStep(S, 'sell');
   bumpTask(S, 'sell');
   if (lead.rounds > 1) bumpTask(S, 'negotiate');
   checkBadges(S);
@@ -968,6 +974,7 @@ export function train(S, id) {
   if (S.cash < cost) return { ok: false, reason: 'cash', cost };
   S.cash -= cost;
   S.skills[id] = level + 1;
+  firstStep(S, 'train');
   const opened = skill.unlocks && skill.unlocks[level + 1];
   note(S, `${skill.name} to ${level + 1} \u2014 ${money(cost)}. ${skill.show(skill.at(level + 1))}.` +
           (opened ? ` Opens ${opened}.` : ''), 'good');
@@ -1053,6 +1060,43 @@ function settleTasks(S) {
 }
 
 /* ========================================================================
+   The first hour
+   ======================================================================== */
+
+/**
+ * A short list that walks a new player through one whole turn of the trade,
+ * because the loop here is long — find, value, check, haggle, fetch, inspect,
+ * prepare, price, sell — and a player who only gets half way round it never
+ * sees the point of any of it. Each step says where to go, and pays.
+ */
+export const FIRST_STEPS = [
+  { id: 'look',     text: 'Open CarBay and look at a car',  tab: 'browser',  cash: 200, rep: 0.3 },
+  { id: 'research', text: 'Work out what one is worth',     tab: 'browser',  cash: 300, rep: 0.3 },
+  { id: 'buy',      text: 'Buy your first car',             tab: 'browser',  cash: 500, rep: 0.6 },
+  { id: 'take',     text: 'Take delivery of it',            tab: 'vehicles', cash: 300, rep: 0.3 },
+  { id: 'ready',    text: 'Get it ready: inspect or valet', tab: 'vehicles', cash: 300, rep: 0.3 },
+  { id: 'list',     text: 'Put it up for sale',             tab: 'vehicles', cash: 400, rep: 0.6 },
+  { id: 'sell',     text: 'Sell it',                        tab: 'phone',    cash: 900, rep: 1.2 },
+  { id: 'train',    text: 'Buy a level of a skill',         tab: 'skills',   cash: 600, rep: 0.3 }
+];
+
+/** Tick one off. Harmless to call twice. */
+export function firstStep(S, id) {
+  S.steps = S.steps || [];
+  if (S.steps.includes(id)) return null;
+  const step = FIRST_STEPS.find(x => x.id === id);
+  if (!step) return null;
+  S.steps.push(id);
+  S.cash += step.cash;
+  S.rep = clamp(S.rep + step.rep, 0, 100);
+  note(S, `${step.text} \u2014 done. ${money(step.cash)}.`, 'good');
+  return step;
+}
+
+export const firstStepsLeft = S =>
+  FIRST_STEPS.filter(x => !(S.steps || []).includes(x.id));
+
+/* ========================================================================
    Twenty-four things to go after
    ======================================================================== */
 
@@ -1116,6 +1160,7 @@ export function inspectCar(S, carId) {
     + (S.owns.scanner ? 0.12 : 0) + (S.staff.appraiser ? 0.14 : 0));
   const found = inspect(car, rngOf(S), skill);
   car.inspected = true;
+  firstStep(S, 'ready');
   tick(S, 1);
   note(S, found.length
     ? `Inspection on the ${carName(car)} turned up ${found.length} more.`

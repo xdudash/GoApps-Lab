@@ -207,6 +207,7 @@ function renderVehicles() {
 
   $('vehiclesBody').innerHTML = `
     <h1 class="page">Vehicles</h1>
+    ${stepsCard(true)}
     <div class="figures">
       <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
       <div><b class="${up.length ? 'good' : ''}">${up.length}</b><span>for sale</span></div>
@@ -260,6 +261,7 @@ function renderVehicles() {
         <button class="cta" id="toBrowser" style="max-width:260px;margin-inline:auto">
           <span class="cta-main">GO TO CARBAY</span></button></div>` : ''}`;
 
+  wireSteps();
   qsa('[data-car]').forEach(b => b.onclick = () => { view.carId = +b.dataset.car; Snd.tap(); go(null, 'car'); });
   qsa('[data-arrive]').forEach(b => b.onclick = () => { view.arrivalId = b.dataset.arrive; Snd.tap(); go(null, 'arrival'); });
   if ($('toBrowser')) $('toBrowser').onclick = () => go('browser');
@@ -761,6 +763,7 @@ function renderTradeWeek() {
 }
 
 function renderCarBay() {
+  S.firstStep(G, 'look');
   const live = G.carbay.filter(l => !l.dead);
   $('browserBody').innerHTML = `
     <button class="back" id="brBack">Browser</button>
@@ -1306,6 +1309,8 @@ function renderProfile() {
       </div>
     </div>
 
+    ${stepsCard(false)}
+
     <div class="card">
       <div class="card-h">This month</div>
       ${tasks.length ? tasks.map(t => `<div class="task ${t.done >= t.need ? 'done' : ''}">
@@ -1353,6 +1358,7 @@ function renderProfile() {
 
     <button class="ghost wide" id="restart">Start again</button>`;
 
+  wireSteps();
   qsa('[data-h]').forEach(b => b.onclick = () => {
     const k = b.dataset.h;
     const o = G.clock.open, c = G.clock.close;
@@ -1372,6 +1378,33 @@ function renderProfile() {
 /* ======================================================================
    Bits and pieces
    ====================================================================== */
+
+/** The first-hour checklist. Each row says where to go, and goes there. */
+function stepsCard(compact = false) {
+  const left = S.firstStepsLeft(G);
+  if (!left.length) return '';
+  const done = S.FIRST_STEPS.length - left.length;
+  const show = compact ? left.slice(0, 3) : S.FIRST_STEPS;
+  return `<div class="card">
+    <div class="card-h">Getting started <b>${done}/${S.FIRST_STEPS.length}</b></div>
+    ${show.map(st => {
+      const got = (G.steps || []).includes(st.id);
+      return `<div class="task ${got ? 'done' : ''}">
+        <i class="tick ${got ? 'on' : ''}"></i>
+        <div class="task-main"><b>${esc(st.text)}</b>
+          <div class="prog">${money(st.cash)}${st.rep ? ` · +${st.rep} rep` : ''}</div></div>
+        ${got ? '<span class="pay">✓</span>'
+              : `<button class="mini" data-step="${st.tab}">Go</button>`}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+function wireSteps() {
+  qsa('[data-step]').forEach(b => b.onclick = () => {
+    if (b.dataset.step === 'browser') view.browserSite = 'carbay';
+    Snd.tap(); go(b.dataset.step);
+  });
+}
 
 function locked(title, why, need) {
   return `<div class="locked">

@@ -1,50 +1,53 @@
-#!/bin/bash
-# Composes App Store screenshots: a caption band over the real build's screen.
-# Input : raw-*.png at 1320x2868 (iPhone 6.9")
-# Output: 6.9-*.png at 1320x2868, and 6.5-*.png at 1242x2688 for the older size.
-set -e
+#!/usr/bin/env bash
+# Builds the App Store screenshots from the raw captures.
+#
+# Two sizes, because Apple asks for a 6.9" and a 6.5" set. The raw frames are
+# taken at 402x874 at 3x, so they are upscaled to each target and set on a
+# background with the caption above them.
+set -euo pipefail
 cd "$(dirname "$0")"
 
-W=1320; H=2868
-BG1="#1A120C"; BG2="#5A3416"; ACC="#FF9A4D"; MUT="#A8BCE4"
-FONT_B="/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-FONT_S="/usr/share/fonts/opentype/inter/Inter-Medium.otf"
-[ -f "$FONT_B" ] || FONT_B="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-[ -f "$FONT_S" ] || FONT_S="/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+BG1='#F2F1ED'      # the game's own background, so the frame does not fight it
+BG2='#E3E0D8'
+INK='#171511'
+SUB='#7C766C'
+FONT="$(fc-match -f '%{file}' 'DejaVu Sans:bold' 2>/dev/null || echo DejaVu-Sans-Bold)"
+FONT_R="$(fc-match -f '%{file}' 'DejaVu Sans' 2>/dev/null || echo DejaVu-Sans)"
 
+# shot <raw> <headline> <subhead> <out-basename>
 shot () {
-  local src="$1" title="$2" sub="$3" out="$4"
-  convert -size ${W}x${H} gradient:"$BG1"-"$BG2" /tmp/bg.png
-  convert /tmp/bg.png \
-    -font "$FONT_B" -pointsize 84 -fill white -gravity north \
-    -annotate +0+190 "$title" \
-    -font "$FONT_S" -pointsize 44 -fill "$MUT" -gravity north \
-    -annotate +0+330 "$sub" /tmp/cap.png
-  # device screen: scaled, rounded, with a thin accent edge
-  convert "$src" -resize 1060x /tmp/dev.png
-  local dw dh
-  dw=$(identify -format %w /tmp/dev.png); dh=$(identify -format %h /tmp/dev.png)
-  convert -size ${dw}x${dh} xc:none -draw "roundrectangle 0,0 $((dw-1)),$((dh-1)) 46,46" /tmp/mask.png
-  convert /tmp/dev.png -matte /tmp/mask.png -compose DstIn -composite /tmp/devr.png
-  convert /tmp/devr.png -bordercolor none -border 1 \
-    \( +clone -background black -shadow 55x28+0+14 \) +swap -background none -layers merge +repage /tmp/devs.png
-  composite -gravity north -geometry +0+470 /tmp/devs.png /tmp/cap.png "$out"
-  echo "  $out"
+  local raw="$1" head="$2" sub="$3" out="$4" W="$5" H="$6"
+  local phoneW=$((W * 82 / 100))
+  convert "$raw" -resize "${phoneW}x" /tmp/_ph.png
+  convert -size "${W}x${H}" \
+    "gradient:${BG1}-${BG2}" \
+    -font "$FONT"   -pointsize $((W * 62 / 1000)) -fill "$INK" \
+      -gravity north -annotate +0+$((H * 46 / 1000)) "$head" \
+    -font "$FONT_R" -pointsize $((W * 36 / 1000)) -fill "$SUB" \
+      -gravity north -annotate +0+$((H * 118 / 1000)) "$sub" \
+    /tmp/_bg.png
+  convert /tmp/_ph.png \
+    \( +clone -background black -shadow 55x24+0+16 \) +swap -background none -layers merge +repage \
+    /tmp/_phs.png
+  composite -gravity north -geometry +0+$((H * 175 / 1000)) /tmp/_phs.png /tmp/_bg.png "$out"
 }
 
-echo "6.9 inch (1320x2868):"
-shot raw-1-lot.png       "Buy it. Fix it. Sell it on."  "The gap is about a quarter of the price" 6.9-1.png
-shot raw-2-buy.png       "Cheap for a reason"           "The dents are obvious. The gearbox is not." 6.9-2.png
-shot raw-3-auction.png   "A hall full of rivals"        "They stop at their limit. Do you know yours?" 6.9-3.png
-shot raw-4-car.png       "Ninety-five pounds well spent" "An inspection finds what the walk-round missed" 6.9-4.png
-shot raw-5-deal.png      "Fix it, declare it, or hope"  "Hiding it is free — until it comes back"  6.9-5.png
-shot raw-6-market.png    "A market that moves"          "And always says why"                      6.9-6.png
-shot raw-7-office.png    "From a back yard to a showroom" "Net worth is the only score"            6.9-7.png
-shot raw-8-skills.png    "Get better at the job"        "Twenty tiers, every one of them a number" 6.9-8.png
-shot raw-9-badges.png    "Twenty-four things to go after" "And every one of them pays"             6.9-9.png
+make_set () {
+  local W="$1" H="$2" tag="$3"
+  shot raw-1-carbay.png    "Nine cars, nine prices"      "and not one of them is what it is worth"   "${tag}-1.png"  "$W" "$H"
+  shot raw-2-listing.png   "Read the advert twice"       "then pay fifty pounds and read the register" "${tag}-2.png" "$W" "$H"
+  shot raw-3-haggle.png    "Name your number"            "offer too little and they stop talking"     "${tag}-3.png"  "$W" "$H"
+  shot raw-4-pickup.png    "Six ways to get it home"     "the cheap ones cost you the day"            "${tag}-4.png"  "$W" "$H"
+  shot raw-5-handover.png  "Now look at it properly"     "the advert was a photograph and a paragraph" "${tag}-5.png" "$W" "$H"
+  shot raw-6-service.png   "Put it right, or say so"     "telling them costs less than being caught"  "${tag}-6.png"  "$W" "$H"
+  shot raw-7-equipment.png "Two of the same are not"     "thirty-seven things it might have on it"    "${tag}-7.png"  "$W" "$H"
+  shot raw-8-pricing.png   "What is it worth?"           "the band is as wide as your Market Sense"   "${tag}-8.png"  "$W" "$H"
+  shot raw-9-deal.png      "They will not pay that"      "and you can hear it in what they say"       "${tag}-9.png"  "$W" "$H"
+  shot raw-10-skills.png   "Sixteen skills, twenty deep" "every level moves a number you can watch"   "${tag}-10.png" "$W" "$H"
+  echo "  ${tag}: 10 screenshots"
+}
 
-echo "6.5 inch (1242x2688):"
-for i in 1 2 3 4 5 6 7 8 9; do
-  convert 6.9-$i.png -resize 1242x2688! 6.5-$i.png
-  echo "  6.5-$i.png"
-done
+rm -f 6.9-*.png 6.5-*.png
+make_set 1320 2868 6.9
+make_set 1242 2688 6.5
+echo "done"
