@@ -21,8 +21,8 @@ const web = path.join(here, '..', 'web');
 
 /** Deepest first: a module may only use what is already above it. */
 const ORDER = ['rng.js', 'data.js', 'kit.js', 'spec.js', 'valuation.js', 'cars.js',
-               'market.js', 'world.js', 'clock.js', 'skills.js', 'art.js', 'audio.js',
-               'sim.js', 'app.js'];
+               'market.js', 'world.js', 'clock.js', 'skills.js', 'history.js',
+               'art.js', 'audio.js', 'sim.js', 'app.js'];
 
 /** Which namespace object each module is imported as, where it is. */
 const NAMESPACE = {

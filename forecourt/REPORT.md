@@ -19,19 +19,57 @@ Eight tabs, on a clock that runs in hours.
 | **Shop** | Kit you buy once and own, behind Logistics 4 |
 | **Profile** | How you are holding up, working hours, the month's contracts, the shelf |
 
+## What this has that the games it sits next to do not
+
+Most dealership games are wide: more tabs, more passive income, more lists.
+This one is deep in the two things the job is actually made of — judging a car
+and judging a person.
+
+**The car's paperwork is real, and it is readable.** Every car carries a
+service book with dated stamps, named garages and the work done; a test record
+with pass, fail and the advisories the tester wrote; and a list of previous
+keepers with names, towns and the years they had it. The advisories are drawn
+from the faults the car actually has, so a player who reads them knows roughly
+what the inspection is going to find before paying for one. A gap in the book
+is worth more than any description in the advert.
+
+**One car in sixteen has been wound back**, and catching it is the sharpest
+decision in the game. A clocked car looks like a bargain: the clock says 48,900
+and the price matches. The tell is in what the seller did *not* photograph —
+"the seller has not shown the most recent two tests" — and fifty pounds at the
+register settles it, because the register has every test and the mileage on
+each. Buy one without looking and you have paid retail for a car that is worth
+a third less and will need everything. Sell one without saying so and the buyer
+has it checked, wants all of their money back, and your name is round the trade
+by teatime.
+
+**Buyers object to the car, not to the price.** "How do I know it has not been
+round a tree?" is answered by showing the register check — if you ran one. "A
+hundred and fifteen thousand is a lot of miles" is answered by pointing at the
+service book — if there are stamps in it. "It is a bit tired, if I am honest"
+is answered by having cleaned it. The game checks each answer against the car
+rather than taking the player's word for it, so a claim you cannot support
+costs you more than saying nothing. Every hour and every pound spent preparing
+a car comes back at this exact moment, or does not.
+
+**A car on the pitch costs money every day it is there** — its share of the
+rent, interest on the money tied up in it, and the depreciation — and the
+screen says so in pounds rather than leaving it to be felt.
+
 ## The loop
 
 Buying is a chain, not a button:
 
-1. **Find it** on CarBay. The card carries generation, engine, fuel, power,
+1. **Find it** on CarBay, and read what came with it. The card carries generation, engine, fuel, power,
    condition, mileage, colour, and the equipment actually fitted — from a
    catalogue of thirty-seven, weighted by the car's year, trim and price, so a
    2003 poverty-spec hatch carries eight things and a loaded 2021 carries
    twenty-nine.
 2. **Work out what it is worth** — two hours at the desk. The answer is a band,
    and Market Sense is what narrows it from ±35% to ±6%.
-3. **Check the register** — fifty pounds, and it tells you what the seller did
-   not. Seventeen cars in a hundred have something on them.
+3. **Check the register** — fifty pounds for every test on file and the mileage
+   on each. Seventeen cars in a hundred have damage recorded; about one in
+   sixteen has had the clock wound back.
 4. **Haggle** on a keypad. Sellers have a name, a type and a floor; a chancer
    holds out and someone who needs the money this week does not.
 5. **Get it home.** Six ways, costed per kilometre: drive it back yourself,

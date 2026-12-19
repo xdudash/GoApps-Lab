@@ -14,6 +14,7 @@ import { paintCar } from './art.js';
 import * as Snd from './audio.js';
 import { carTitle, carName } from './cars.js';
 import { FAULT_BY_ID, SEGMENTS } from './data.js';
+import { summarise, mileageCheck } from './history.js';
 import { movers } from './market.js';
 
 const $ = id => document.getElementById(id);
@@ -280,7 +281,8 @@ function carRow(c) {
         <span class="tag ${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}% condition</span>
         ${c.photos ? '<span class="tag info">Photographed</span>' : '<span class="tag">No photos</span>'}
         ${c.knownFaults.length ? `<span class="tag warn">${c.knownFaults.length} to fix</span>` : ''}
-        ${days > 30 ? `<span class="tag bad">${days} days</span>` : ''}
+        ${days > 21 ? `<span class="tag ${days > 45 ? 'bad' : 'warn'}">${days} days · ${
+          money(S.soFar(G, c))} gone</span>` : ''}
       </div>
     </div>
     <div class="car-price">
@@ -432,8 +434,12 @@ function carSale(c, est) {
       <div class="kv"><span>Stands you at</span><b>${money(
         (c.bought ? c.bought.price + (c.bought.delivery || 0) : 0) + (c.reconSpent || 0))}</b></div>
       <div class="kv"><span>Days on the pitch</span><b>${S.daysInStock(G, c)}</b></div>
-      <p class="hint-line" style="margin:10px 0 0">The band is as wide as your Market Sense.
-        Narrow it in Skills and you will stop guessing.</p>
+      <div class="kv"><span>Costing you, standing there</span><b${
+        S.soFar(G, c) > 300 ? ' style="color:var(--bad)"' : ''}>${money(S.standingCost(G, c).total)} a day${
+        S.daysInStock(G, c) ? ` · ${money(S.soFar(G, c))} so far` : ''}</b></div>
+      <p class="hint-line" style="margin:10px 0 0">Rent on its space, interest on the money
+        tied up in it, and the car quietly getting older. The band above is as wide as your
+        Market Sense — narrow it in Skills and you will stop guessing.</p>
     </div>
 
     <div class="card">
@@ -449,6 +455,22 @@ function carSale(c, est) {
         <span class="cta-sub">${c.photos ? 'With photographs' : 'No photographs — it will get fewer calls'}</span></button>
       ${c.ask ? '<button class="ghost" id="doUnlist">Take it back off</button>' : ''}
     </div>
+
+    ${c.clocked ? `<div class="card" style="background:${
+        c.clockTold ? 'var(--go-soft)' : 'var(--bad-soft)'};border-color:transparent">
+      <div class="card-h" style="color:${c.clockTold ? '#0A7A46' : 'var(--bad)'}">The mileage</div>
+      <p style="margin:0 0 ${c.clockTold ? '0' : '12px'};font-size:13.5px;line-height:1.55;font-weight:600;color:${
+        c.clockTold ? '#0A7A46' : 'var(--bad)'}">
+        ${c.clockTold
+          ? 'It is on the advert. The price is lower for it, and it is a sale you get to keep.'
+          : 'The clock on this car has been wound back. Selling it without saying so is not a '
+          + 'missed fault — they will have it checked, they will want all of it back, and the '
+          + 'trade will know by teatime.'}</p>
+      ${c.clockTold ? '' : `<button class="cta" id="tellClock">
+        <span class="cta-main">PUT IT ON THE ADVERT</span>
+        <span class="cta-sub">Worth about ${money(S.retail(G, { ...c, clockKnown: true }))} once it is known</span>
+      </button>`}
+    </div>` : ''}
 
     <div class="card">
       <div class="card-h">What you tell them</div>
@@ -483,6 +505,10 @@ function carSale(c, est) {
     Snd.chime(); toast('Up for sale.', 'good'); render();
   };
   if ($('doUnlist')) $('doUnlist').onclick = () => { S.unlist(G, c.id); render(); };
+  if ($('tellClock')) $('tellClock').onclick = () => {
+    const r = S.discloseClock(G, c.id);
+    if (r.ok) { toast(`On the advert. Worth about ${money(r.worth)}.`, 'good'); render(); }
+  };
   if ($('doDisclose')) $('doDisclose').onclick = () => {
     S.discloseAll(G, c.id); toast('Everything is on the advert now.', 'good'); render();
   };
@@ -520,7 +546,8 @@ function carInfo(c) {
       ${byGroup.map(g => `<div class="kit-group"><h4>${g.name}</h4>
         <div class="kit-list">${g.items.map(k => `<span>${esc(k.name)}</span>`).join('')}</div></div>`).join('')
         || '<p class="hint-line" style="margin:0">Nothing worth listing.</p>'}
-    </div>`;
+    </div>
+    ${c.docs ? mileageCard(c.docs, c, true) + paperwork(c.docs, c, { full: true }) : ''}`;
 }
 
 /* ======================================================================
@@ -545,6 +572,14 @@ function renderArrival() {
       <div class="card-h">Handover checklist</div>
       ${S.HANDOVER.map(h => `<div class="check"><i></i><b>${h.name}</b></div>`).join('')}
     </div>
+
+    ${f.mileage && !f.mileage.ok ? `<div class="card" style="background:var(--bad-soft);border-color:transparent">
+      <div class="card-h" style="color:var(--bad)">The book does not match the clock</div>
+      <p style="margin:0;font-size:13.5px;line-height:1.55;font-weight:700;color:var(--bad)">${
+        esc(f.mileage.note)}</p>
+      <p class="hint-line" style="margin:8px 0 0">Fifty pounds at the register would have
+        found this before you paid for it.</p>
+    </div>` : ''}
 
     <div class="card">
       <div class="card-h">What the check turned up</div>
@@ -586,10 +621,14 @@ function renderDeal() {
   if (!car) { view.tab = 'phone'; back(); return; }
   const cost = car.bought.price + (car.bought.delivery || 0) + (car.reconSpent || 0);
 
-  if (!view.talk.length) view.talk = [
-    { who: 'them', text: `\u201c${lead.type.line}\u201d` },
-    { who: 'them', text: `\u201cI will give you ${money(lead.offer)} for it.\u201d` }
-  ];
+  if (!view.talk.length) {
+    view.talk = [{ who: 'them', text: `\u201c${lead.type.line}\u201d` }];
+    // they open with whatever they do not like about the car, not with a number
+    const first = S.counter(G, lead, car.ask);
+    if (first.outcome === 'objection') view.talk.push({ who: 'them', text: first.said });
+    else if (first.outcome === 'clocked') view.talk.push({ who: 'them', text: first.said });
+    else view.talk.push({ who: 'them', text: `\u201cI will give you ${money(lead.offer)} for it.\u201d` });
+  }
 
   const px = lead.px;
   const start = Math.max(lead.offer, car.ask || Math.round(cost * 1.2));
@@ -625,9 +664,21 @@ function renderDeal() {
       <b style="font-size:13.5px;color:#0A7A46">Part-exchange agreed at ${money(px.allowance)}
         — they pay the difference.</b></div>` : ''}
 
-    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${esc(t.text)}</div>`).join('')}</div>
+    <div class="talk">${view.talk.map(t =>
+      `<div class="said ${t.who}${t.tone ? ' ' + t.tone : ''}">${esc(t.text)}</div>`).join('')}</div>
 
-    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
+    ${!lead.done && lead.objection ? (() => {
+      const obj = S.OBJECTIONS.find(o => o.id === lead.objection);
+      return `<div class="card">
+        <div class="card-h">They have a point to make</div>
+        <p class="hint-line" style="margin:0 0 10px">What you say next is checked against the
+          car. Claiming something you cannot show costs more than saying nothing.</p>
+        ${obj.answers.map(a => `<button class="ghost" data-answer="${a.id}">
+          ${esc(a.text)}${a.money ? `<b style="float:right;color:var(--bad)">−${
+            (a.money * 100).toFixed(1)}%</b>` : ''}</button>`).join('')}
+      </div>` })() : ''}
+
+    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : lead.objection ? '' : `
       <div class="card">
         <div class="price-set">
           <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
@@ -648,14 +699,16 @@ function renderDeal() {
     const v = +$('dealRange').value;
     $('dealNow').textContent = money(v);
     const p = px && px.agreed ? px : null;
-    const m = v - cost + (p ? p.worth - p.allowance : 0)
+    const given = Math.round(v * (lead.givenAway || 0));
+    const m = v - given - cost + (p ? p.worth - p.allowance : 0)
       + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
     const left = v - (p ? p.allowance : 0);
     $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--go)' : 'var(--bad)'}">${money(m)}</b>`
+      + (given ? ` <em>· after ${money(given)} you promised off</em>` : '')
       + (p ? ` <em>· after their ${esc(carName(p.car))}</em>` : '')
       + (lead.finance && left > 0 ? ` <em>· ${money(S.monthly(left))} a month to them</em>` : '');
   };
-  $('dealRange').oninput = note; note();
+  if ($('dealRange')) { $('dealRange').oninput = note; note(); }
 
   const say = price => {
     view.talk.push({ who: 'you', text: `\u201c${money(price)}.\u201d` });
@@ -666,6 +719,13 @@ function renderDeal() {
         res.profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(res.profit))}.` });
       toast(`Sold. ${res.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(res.profit))}.`,
         res.profit >= 0 ? 'good' : 'bad');
+    } else if (res.outcome === 'objection') {
+      view.talk.push({ who: 'them', text: res.said });
+    } else if (res.outcome === 'clocked') {
+      Snd.walk();
+      view.talk.push({ who: 'them', text: res.said });
+      view.talk.push({ who: 'note', text: 'They have checked the records. There is no talking round it.' });
+      toast('They pulled the history.', 'bad');
     } else if (res.outcome === 'walked') {
       Snd.walk();
       view.talk.push({ who: 'them', text: res.said });
@@ -676,8 +736,18 @@ function renderDeal() {
     save(); render();
   };
 
-  $('dealSay').onclick = () => say(+$('dealRange').value);
-  $('dealTake').onclick = () => say(lead.offer);
+  qsa('[data-answer]').forEach(b => b.onclick = () => {
+    const r = S.answer(G, lead, b.dataset.answer);
+    if (!r.ok) return;
+    const obj = S.OBJECTIONS.find(o => o.id === lead.objection) || null;
+    view.talk.push({ who: 'you', text: r.said });
+    view.talk.push({ who: 'note', text: r.note });
+    if (r.held) Snd.chime(); else Snd.walk();
+    view.talk[view.talk.length - 1].tone = r.held ? 'good' : 'bad';
+    render();
+  });
+  if ($('dealSay')) $('dealSay').onclick = () => say(+$('dealRange').value);
+  if ($('dealTake')) $('dealTake').onclick = () => say(lead.offer);
   if ($('dealTell')) $('dealTell').onclick = () => {
     const id = lead.spotted[0];
     S.disclose(G, lead, id);
@@ -866,8 +936,10 @@ function renderListing() {
         <b style="float:right">${C.span(S.RESEARCH_HOURS)}</b></button>`}
     </div>
 
+    ${mileageCard(l.checked ? l.history : l.shown, c, l.checked)}
+
     <div class="card">
-      <div class="card-h">History</div>
+      <div class="card-h">What the seller admits to</div>
       ${l.declared.length ? l.declared.map(id => `<div class="row">
           <span class="row-n">${esc(FAULT_BY_ID[id].name)}<em>declared by the seller</em></span>
           <span class="row-v" style="color:var(--warn)">${esc(FAULT_BY_ID[id].severity)}</span>
@@ -880,8 +952,12 @@ function renderListing() {
           <span class="row-v">${c.owners}</span></div>` : ''}`
         : `<button class="ghost" id="doCheck">Check the register
             <b style="float:right">${money(Math.round(K.value(G, 'checks')))}</b></button>
-           <p class="hint-line" style="margin:8px 0 0">Or trust them and buy it without.</p>`}
+           <p class="hint-line" style="margin:8px 0 0">It pulls every test on file, including
+             the ones not in the advert, and the mileage on each of them.</p>`}
     </div>
+
+    ${paperwork(l.checked ? l.history : l.shown, c, {
+      full: l.checked, missing: l.checked ? 0 : (l.shown.hidden || 0) })}
 
     <div class="card">
       <div class="card-h">Equipment · ${(c.kit || []).length}</div>
@@ -1378,6 +1454,95 @@ function renderProfile() {
 /* ======================================================================
    Bits and pieces
    ====================================================================== */
+
+/**
+ * The car's paperwork, as a reader would go through it. `full` is for a car
+ * you own; a listing gets only what the seller chose to show, and what is
+ * missing from it is the most useful thing on the page.
+ */
+function paperwork(h, car, { full = false, missing = 0 } = {}) {
+  const mots = [...(h.mots || [])].reverse();
+  const services = [...(h.services || [])].reverse();
+  const lastMot = mots[0];
+  return `
+    <div class="card">
+      <div class="card-h">The paperwork${full ? '' : ' · as advertised'}</div>
+      <div class="kv"><span>Service stamps</span><b>${h.stamps || 0}</b></div>
+      ${h.gap ? `<div class="kv"><span>Nothing in the book</span>
+        <b style="color:var(--warn)">${h.gap.from} to ${h.gap.to}</b></div>` : ''}
+      <div class="kv"><span>Tests on file</span><b${missing ? ' style="color:var(--warn)"' : ''}>${
+        mots.length}${missing ? ` · ${missing} missing` : ''}</b></div>
+      ${lastMot ? `<div class="kv"><span>Last test</span><b style="color:${
+        lastMot.result === 'fail' ? 'var(--bad)' : 'var(--go)'}">${lastMot.year} · ${
+        lastMot.result === 'fail' ? 'failed' : 'passed'}</b></div>` : ''}
+      ${missing ? `<p class="hint-line" style="margin:10px 0 0;color:var(--warn)">
+        The seller has not shown the most recent ${missing === 1 ? 'test' : missing + ' tests'}.
+        There is usually a reason.</p>` : ''}
+    </div>
+
+    ${mots.length ? `<div class="card">
+      <div class="card-h">Test history</div>
+      ${mots.slice(0, full ? 12 : 5).map(m => `<div class="doc">
+        <div class="doc-h">
+          <b>${m.year}</b>
+          <span class="tag ${m.result === 'fail' ? 'bad' : 'good'}">${
+            m.result === 'fail' ? 'Failed' : 'Passed'}</span>
+          <em>${m.miles.toLocaleString()} mi</em>
+        </div>
+        ${m.failedOn ? `<p class="doc-fail">${esc(m.failedOn)}</p>` : ''}
+        ${m.advisories.length ? `<ul class="doc-adv">${
+          m.advisories.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`
+          : '<p class="doc-none">No advisories</p>'}
+      </div>`).join('')}
+      <p class="hint-line" style="margin:8px 0 0">An advisory is a tester telling you
+        what is going to be wrong with it next year.</p>
+    </div>` : ''}
+
+    ${services.length ? `<div class="card">
+      <div class="card-h">Service book</div>
+      ${services.slice(0, full ? 14 : 6).map(x => `<div class="doc slim">
+        <div class="doc-h">
+          <b>${x.year}</b>
+          <em>${x.miles.toLocaleString()} mi</em>
+          ${x.kind === 'major' ? '<span class="tag accent">Major work</span>' : ''}
+        </div>
+        <p class="doc-work">${esc(x.work)} · <span>${esc(x.garage)}</span></p>
+      </div>`).join('')}
+    </div>` : `<div class="card">
+      <div class="card-h">Service book</div>
+      <p class="hint-line" style="margin:0">Nothing in it. Which is itself worth knowing.</p>
+    </div>`}
+
+    ${full && h.keepers && h.keepers.length ? `<div class="card">
+      <div class="card-h">Previous keepers · ${h.keepers.length}</div>
+      ${h.keepers.map((k, i) => `<div class="kv">
+        <span>${esc(k.name)}, ${esc(k.town)}</span>
+        <b>${k.from}${k.to ? '–' + k.to : ' – now'}</b></div>`).join('')}
+    </div>` : ''}`;
+}
+
+/** The one line that matters: does the clock agree with the records? */
+function mileageCard(h, car, known) {
+  const m = mileageCheck(h, car);
+  if (!known) {
+    return `<div class="card">
+      <div class="card-h">Mileage</div>
+      <div class="kv"><span>On the clock</span><b>${car.miles.toLocaleString()} mi</b></div>
+      <div class="kv"><span>Highest on the records shown</span><b>${
+        h.lastRecorded ? h.lastRecorded.toLocaleString() + ' mi' : '—'}</b></div>
+      <p class="hint-line" style="margin:10px 0 0">A full record would settle it.
+        The register has every test, including the ones not shown here.</p>
+    </div>`;
+  }
+  return `<div class="card" style="${m.ok ? '' : 'background:var(--bad-soft);border-color:transparent'}">
+    <div class="card-h"${m.ok ? '' : ' style="color:var(--bad)"'}>Mileage</div>
+    <div class="kv"><span>On the clock</span><b>${car.miles.toLocaleString()} mi</b></div>
+    <div class="kv"><span>Highest on record</span><b>${
+      h.lastRecorded ? h.lastRecorded.toLocaleString() + ' mi' : '—'}</b></div>
+    <p style="margin:10px 0 0;font-size:13px;line-height:1.5;font-weight:${m.ok ? '400' : '700'};color:${
+      m.ok ? 'var(--muted)' : 'var(--bad)'}">${esc(m.note)}</p>
+  </div>`;
+}
 
 /** The first-hour checklist. Each row says where to go, and goes there. */
 function stepsCard(compact = false) {

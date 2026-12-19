@@ -59,19 +59,32 @@ export function makeCar(rng, today, opts = {}) {
 
   const age = Math.max(0.5, today.year - year + today.monthFraction);
   const spread = 0.30 + 0.22 * rng();
-  const miles = Math.max(1200, round(expectedMiles(age) * (1 + gauss(rng) * spread), 100));
+  // What it has actually covered. The clock may say something else.
+  const trueMiles = Math.max(1200, round(expectedMiles(age) * (1 + gauss(rng) * spread), 100));
+
+  // About one car in sixteen has been wound back, and always by enough to
+  // matter: a car showing 60,000 that has done 140,000 looks like a bargain
+  // and drives like a liability. Catching it is what the paperwork is for.
+  const clocked = age > 4 && trueMiles > 60000 && rng() < 0.065;
+  const miles = clocked
+    ? round(trueMiles * (0.42 + rng() * 0.26), 100)
+    : trueMiles;
 
   const trim = weighted(rng, TRIMS);
   const colour = weighted(rng, COLOURS);
   const owners = clamp(1 + Math.floor(Math.pow(rng(), 0.6) * (1 + age / 2.6)), 1, 9);
   const history = (() => {
-    const r = rng() + (age > 9 ? 0.22 : 0) + (miles > expectedMiles(age) * 1.3 ? 0.14 : 0);
+    // a wound-back car never has a tidy book: the stamps would give it away
+    if (clocked) return rng() < 0.7 ? 'none' : 'partial';
+    const r = rng() + (age > 9 ? 0.22 : 0) + (trueMiles > expectedMiles(age) * 1.3 ? 0.14 : 0);
     return r < 0.42 ? 'full' : r < 0.80 ? 'partial' : 'none';
   })();
   const recorded = rng() < clamp(0.035 + age * 0.006, 0.02, 0.12);
 
-  // faults
-  const want = faultLoad(age, miles, marque.reliability)
+  // Faults come from what the car has really done, not from what the clock
+  // says. That is the tell: a clocked car is in worse shape than its mileage
+  // can account for, and a dealer who looks properly will notice.
+  const want = faultLoad(age, trueMiles, marque.reliability)
     * (history === 'none' ? 1.35 : history === 'partial' ? 1.1 : 0.85)
     * (recorded ? 1.25 : 1);
   const pool2 = eligible(model.seg);
@@ -93,7 +106,7 @@ export function makeCar(rng, today, opts = {}) {
 
   return {
     id: nextId++,
-    model, year, miles, trim, colour, owners, history, recorded,
+    model, year, miles, trueMiles, clocked, trim, colour, owners, history, recorded,
     faults,                 // everything actually wrong with it
     knownFaults: [],        // what the dealer has found out
     disclosed: [],          // what the dealer has told buyers — not the same thing

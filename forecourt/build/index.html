@@ -431,6 +431,23 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;
 .tick.on::after{content:'';position:absolute;left:6px;top:3.5px;width:5px;height:9px;
   border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(42deg)}
 
+/* ------------------------------------------------------------ paperwork */
+.doc{padding:11px 0;border-bottom:1px solid var(--line)}
+.doc:last-of-type{border-bottom:0}
+.doc.slim{padding:9px 0}
+.doc-h{display:flex;align-items:center;gap:8px}
+.doc-h b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.doc-h em{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600;margin-left:auto;
+  font-variant-numeric:tabular-nums}
+.doc-fail{margin:6px 0 0;font-size:12.5px;color:var(--bad);font-weight:700;line-height:1.4}
+.doc-adv{margin:6px 0 0;padding-left:16px}
+.doc-adv li{font-size:12px;color:var(--ink2);line-height:1.5;margin-bottom:2px}
+.doc-none{margin:5px 0 0;font-size:11.5px;color:var(--faint)}
+.doc-work{margin:4px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.4}
+.doc-work span{color:var(--muted)}
+.said.note.good{background:var(--go-soft);color:#0A7A46}
+.said.note.bad{background:var(--bad-soft);color:var(--bad)}
+
 </style>
 </head>
 <body>
@@ -1153,19 +1170,32 @@ function makeCar(rng, today, opts = {}) {
 
   const age = Math.max(0.5, today.year - year + today.monthFraction);
   const spread = 0.30 + 0.22 * rng();
-  const miles = Math.max(1200, round(expectedMiles(age) * (1 + gauss(rng) * spread), 100));
+  // What it has actually covered. The clock may say something else.
+  const trueMiles = Math.max(1200, round(expectedMiles(age) * (1 + gauss(rng) * spread), 100));
+
+  // About one car in sixteen has been wound back, and always by enough to
+  // matter: a car showing 60,000 that has done 140,000 looks like a bargain
+  // and drives like a liability. Catching it is what the paperwork is for.
+  const clocked = age > 4 && trueMiles > 60000 && rng() < 0.065;
+  const miles = clocked
+    ? round(trueMiles * (0.42 + rng() * 0.26), 100)
+    : trueMiles;
 
   const trim = weighted(rng, TRIMS);
   const colour = weighted(rng, COLOURS);
   const owners = clamp(1 + Math.floor(Math.pow(rng(), 0.6) * (1 + age / 2.6)), 1, 9);
   const history = (() => {
-    const r = rng() + (age > 9 ? 0.22 : 0) + (miles > expectedMiles(age) * 1.3 ? 0.14 : 0);
+    // a wound-back car never has a tidy book: the stamps would give it away
+    if (clocked) return rng() < 0.7 ? 'none' : 'partial';
+    const r = rng() + (age > 9 ? 0.22 : 0) + (trueMiles > expectedMiles(age) * 1.3 ? 0.14 : 0);
     return r < 0.42 ? 'full' : r < 0.80 ? 'partial' : 'none';
   })();
   const recorded = rng() < clamp(0.035 + age * 0.006, 0.02, 0.12);
 
-  // faults
-  const want = faultLoad(age, miles, marque.reliability)
+  // Faults come from what the car has really done, not from what the clock
+  // says. That is the tell: a clocked car is in worse shape than its mileage
+  // can account for, and a dealer who looks properly will notice.
+  const want = faultLoad(age, trueMiles, marque.reliability)
     * (history === 'none' ? 1.35 : history === 'partial' ? 1.1 : 0.85)
     * (recorded ? 1.25 : 1);
   const pool2 = eligible(model.seg);
@@ -1187,7 +1217,7 @@ function makeCar(rng, today, opts = {}) {
 
   return {
     id: nextId++,
-    model, year, miles, trim, colour, owners, history, recorded,
+    model, year, miles, trueMiles, clocked, trim, colour, owners, history, recorded,
     faults,                 // everything actually wrong with it
     knownFaults: [],        // what the dealer has found out
     disclosed: [],          // what the dealer has told buyers — not the same thing
@@ -1749,6 +1779,237 @@ const gateNote = gate => {
   return `${SKILL_BY_ID[g[0]].name} level ${g[1]}`;
 };
 
+/* ---- history.js ---- */
+/* What a car can prove about itself.
+
+   Every used car arrives with a wallet of paper, and the paper is the game.
+   An advert says "full service history"; the stamps say whether it is true,
+   who did the work, and what they warned about last time. A gap in the record
+   is worth more than any description.
+
+   None of this is decoration. It drives three things the rest of the game
+   leans on:
+
+     - advisories foreshadow the faults the car actually has, so a player who
+       reads them knows roughly what the inspection will find before paying
+       for one;
+     - the recorded mileages expose a clocked car, which is the one trap in
+       here that can genuinely ruin a month;
+     - the stamps are the evidence a buyer's objection can be answered with,
+       so the paper you bothered to check pays for itself at the point of sale.
+*/
+
+
+const TOWNS = ['Ardwick', 'Ellsby', 'Marden', 'Holtwick', 'Verne', 'Stramore',
+  'Osterley', 'Kirby Sands', 'Dunfel', 'Brackenhead', 'Carnow', 'Thrale'];
+const INITIALS = ['J.', 'M.', 'A.', 'R.', 'S.', 'P.', 'T.', 'L.', 'K.', 'D.', 'E.', 'N.'];
+const SURNAMES = ['Whitlock', 'Beattie', 'Ferris', 'Okafor', 'Mahoney', 'Sandhu', 'Pryce',
+  'Lindgren', 'Calloway', 'Burchell', 'Novotny', 'Ahmed', 'Rask', 'Tiernan', 'Vance'];
+
+const GARAGES = ['Hadley Motors', 'Quayside Garage', 'K. Rowan & Son', 'Brightway Autocentre',
+  'The Old Mill Garage', 'Fenn Brothers', 'Station Road Motors', 'Alderman Service',
+  'Crosby Tyre & Exhaust', 'Marchbank Autos'];
+const MAIN_DEALER = m => `${m} main dealer`;
+
+const WORK = {
+  service: ['Oil and filter', 'Full service', 'Interim service', 'Oil, filters, plugs'],
+  major:   ['Cambelt and water pump', 'Clutch replaced', 'Timing chain', 'Gearbox rebuild',
+            'Head gasket', 'Turbo replaced'],
+  repair:  ['Front discs and pads', 'Rear brakes', 'Suspension arm', 'Alternator',
+            'Exhaust section', 'Battery and alternator belt', 'Wheel bearing']
+};
+
+/** Advisories read like a tester wrote them, and point at what is coming. */
+const ADVISORY_FOR = {
+  tyres:    ['Nearside front tyre close to the legal limit',
+             'Offside rear tyre worn on the inner edge'],
+  brakes:   ['Front brake discs worn, pitted or scored',
+             'Rear brake pads wearing thin'],
+  suspension: ['Offside front shock absorber has slight misting of fluid',
+               'Nearside lower suspension arm has slight play'],
+  exhaust:  ['Exhaust has a minor leak of exhaust gases',
+             'Exhaust mounting deteriorated but not insecure'],
+  rust:     ['Underbody corrosion, not excessive',
+             'Sill has surface corrosion within tolerance'],
+  paint:    [], dent: [], scuffs: [],
+  clutch:   ['Clutch pedal travel longer than expected (advisory only)'],
+  aircon:   [], interior: [], battery: ['Battery securing bracket loose'],
+  electrics: ['Nearside headlamp aim slightly high', 'Number plate lamp inoperative'],
+  cambelt:  ['Cambelt interval due by date, not inspected'],
+  dpf:      ['Smoke from exhaust slightly in excess of normal'],
+  gearbox:  [], turbo:  [], gasket: [], flywheel: [], charger: [], kerb: [],
+  service:  [], panel: ['Front wing has evidence of previous repair']
+};
+const GENERIC = ['Windscreen wiper blade deteriorated',
+  'Slight play in nearside front wheel bearing',
+  'Headlamp lens misted', 'Spare tyre pressure low',
+  'Oil leak, not excessive'];
+
+const oneOf = (rng, list) => list[Math.floor(rng() * list.length)];
+
+/**
+ * Builds the whole wallet for one car.
+ *
+ * `trueMiles` is what the car has actually covered. `car.miles` is what the
+ * clock says, and on a small share of cars those are not the same number.
+ */
+function makeHistory(rng, car, today) {
+  const age = Math.max(1, today.year - car.year);
+  const trueMiles = car.trueMiles || car.miles;
+  const perYear = trueMiles / Math.max(1, age);
+  const marque = MARQUES[car.model.m];
+
+  /* --------------------------------------------------------- the keepers */
+  const keepers = [];
+  let cursor = car.year;
+  for (let i = 0; i < car.owners; i++) {
+    const last = i === car.owners - 1;
+    const span = last ? Math.max(1, today.year - cursor)
+                      : Math.max(1, Math.round((today.year - cursor) / (car.owners - i) * (0.6 + rng() * 0.8)));
+    const to = Math.min(today.year, cursor + span);
+    keepers.push({
+      name: `${oneOf(rng, INITIALS)} ${oneOf(rng, SURNAMES)}`,
+      town: oneOf(rng, TOWNS),
+      from: cursor, to: last ? null : to,
+      years: Math.max(1, (last ? today.year : to) - cursor)
+    });
+    cursor = to;
+    if (cursor >= today.year) break;
+  }
+
+  /* ------------------------------------------------------- the service book */
+  // A "full" history is stamped about every year; a "partial" one has holes in
+  // it, and the holes are always the recent years, because that is when people
+  // stop spending money on a car.
+  const wanted = car.history === 'full' ? age
+               : car.history === 'partial' ? Math.max(1, Math.round(age * 0.55))
+               : Math.max(0, Math.round(age * 0.2));
+  const services = [];
+  for (let i = 0; i < wanted; i++) {
+    const yearsAgo = car.history === 'full'
+      ? age - i
+      : age - Math.round(i * (age / Math.max(1, wanted)) * (0.75 + rng() * 0.5));
+    const year = clamp(car.year + (age - yearsAgo), car.year, today.year);
+    const miles = round(clamp(perYear * (age - yearsAgo) * (0.9 + rng() * 0.2), 500, trueMiles), 100);
+    const majorNow = rng() < 0.16;
+    const kind = majorNow ? 'major' : rng() < 0.3 ? 'repair' : 'service';
+    services.push({
+      year,
+      month: 1 + Math.floor(rng() * 12),
+      miles,
+      garage: year - car.year <= 3 && rng() < 0.6 ? MAIN_DEALER(marque.name) : oneOf(rng, GARAGES),
+      work: oneOf(rng, WORK[kind]),
+      kind,
+      cost: Math.round((kind === 'major' ? 400 + rng() * 900
+                      : kind === 'repair' ? 120 + rng() * 380
+                      : 90 + rng() * 150) * marque.parts)
+    });
+  }
+  services.sort((a, b) => a.year - b.year || a.month - b.month);
+
+  /* --------------------------------------------------------- the MOT record */
+  // Tests start in the car's fourth year and run every year after.
+  const mots = [];
+  const firstTest = Math.min(today.year, car.year + 3);
+  for (let y = firstTest; y <= today.year - 1; y++) {
+    const through = (y - car.year) / Math.max(1, age);
+    const miles = round(clamp(perYear * (y - car.year) * (0.95 + rng() * 0.1), 500, trueMiles), 100);
+    // advisories are drawn from what is actually wrong with it, so reading them
+    // tells a careful buyer what the inspection is going to find
+    const advisories = [];
+    for (const id of car.faults) {
+      const lines = ADVISORY_FOR[id];
+      if (lines && lines.length && rng() < 0.30 + through * 0.45) advisories.push(oneOf(rng, lines));
+    }
+    if (rng() < 0.42) advisories.push(oneOf(rng, GENERIC));
+    const failed = rng() < clamp(0.08 + through * 0.18, 0.05, 0.34);
+    mots.push({
+      year: y, month: 1 + Math.floor(rng() * 12), miles,
+      result: failed ? 'fail' : 'pass',
+      advisories: [...new Set(advisories)].slice(0, 3),
+      failedOn: failed ? oneOf(rng, ['Brakes imbalanced across an axle',
+        'Tyre below the legal tread depth', 'Headlamp aim', 'Excessive play in a suspension joint',
+        'Emissions above the limit']) : null
+    });
+  }
+
+  /* ------------------------------------------------- does the paper add up? */
+  const lastRecorded = Math.max(0, ...mots.map(m => m.miles), ...services.map(s => s.miles));
+  const clocked = car.miles + 500 < lastRecorded;
+
+  return {
+    keepers, services, mots,
+    lastRecorded,
+    clocked,
+    gap: gapYears(services, car.year, today.year),
+    stamps: services.length,
+    trueMiles
+  };
+}
+
+/** The longest run of years with nothing in the book, and when it was. */
+function gapYears(services, from, to) {
+  const years = new Set(services.map(s => s.year));
+  let best = { length: 0, from: null, to: null }, run = 0, start = null;
+  for (let y = from + 1; y <= to; y++) {
+    if (years.has(y)) { run = 0; start = null; continue; }
+    if (!run) start = y;
+    run++;
+    if (run > best.length) best = { length: run, from: start, to: y };
+  }
+  return best.length >= 2 ? best : null;
+}
+
+/**
+ * What the paperwork tells you before anyone has spent anything, which is what
+ * the seller chose to photograph. A clocked car's seller is usually missing the
+ * most recent test, because that is the one that would give it away.
+ */
+function asAdvertised(h, rng) {
+  const shown = { ...h };
+  if (h.clocked) {
+    // the recent records "could not be found"
+    shown.mots = h.mots.filter(m => m.miles <= h.trueMiles * 0.55);
+    shown.services = h.services.filter(s => s.miles <= h.trueMiles * 0.55);
+    shown.hidden = h.mots.length - shown.mots.length;
+  } else if (rng && rng() < 0.22) {
+    shown.mots = h.mots.slice(0, -1);
+    shown.hidden = 1;
+  } else {
+    shown.hidden = 0;
+  }
+  shown.lastRecorded = Math.max(0, ...shown.mots.map(m => m.miles), ...shown.services.map(s => s.miles));
+  return shown;
+}
+
+/** One line a dealer would say about the book. */
+function summarise(h, car) {
+  const bits = [];
+  bits.push(h.stamps ? `${h.stamps} stamp${h.stamps === 1 ? '' : 's'}` : 'no stamps at all');
+  if (h.gap) bits.push(`nothing between ${h.gap.from} and ${h.gap.to}`);
+  const lastMot = h.mots[h.mots.length - 1];
+  if (lastMot && lastMot.advisories.length) bits.push(`${lastMot.advisories.length} advisor${lastMot.advisories.length === 1 ? 'y' : 'ies'} last time`);
+  const fails = h.mots.filter(m => m.result === 'fail').length;
+  if (fails) bits.push(`${fails} failed test${fails === 1 ? '' : 's'}`);
+  return bits.join(' \u00b7 ');
+}
+
+/** What the records say the car had done, against what the clock says. */
+function mileageCheck(h, car) {
+  if (!h.lastRecorded) return { ok: true, note: 'Nothing on record to compare it with.' };
+  if (car.miles + 500 < h.lastRecorded) {
+    return {
+      ok: false, clocked: true,
+      shortBy: h.lastRecorded - car.miles,
+      note: `The clock reads ${car.miles.toLocaleString()}, and the records already had it at `
+          + `${h.lastRecorded.toLocaleString()}. It has been wound back.`
+    };
+  }
+  return { ok: true, note: `The records run to ${h.lastRecorded.toLocaleString()} and the clock agrees.` };
+}
+
+const CLOCKED_PENALTY = 0.62;
+
 /* ---- art.js ---- */
 /* Drawing the cars.
 
@@ -2300,6 +2561,7 @@ const tap = () => tone(440, 0.04, 'triangle', 0.04);
    harness in tools/ can play thousands of days through exactly the code the
    screen runs. */
 
+
 const money = n =>
   (n < 0 ? '-' : '') + '\u00a3' + Math.abs(Math.round(n)).toLocaleString('en-GB');
 
@@ -2418,10 +2680,16 @@ const today = S => ({
 const demand = (S, seg) => demandFor(S.market, seg, S.clock.month);
 
 /** Retail, with the equipment counted — two identical shells are not identical cars. */
+/**
+ * A car is worth what the market thinks it is worth, and the market reads the
+ * clock. Once the winding-back is out in the open — because you declared it,
+ * or because a buyer found the records — it is worth a great deal less.
+ */
+const clockFactor = car => (car.clocked && car.clockKnown) ? CLOCKED_PENALTY : 1;
 const retail = (S, car) =>
-  retailValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []);
+  retailValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []) * clockFactor(car);
 const trade = (S, car) =>
-  tradeValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []);
+  tradeValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []) * clockFactor(car);
 
 /** Condition as a percentage, which is how everyone else in the trade talks. */
 function condition(car) {
@@ -2486,9 +2754,12 @@ function makeListing(S, rng) {
   const declared = owned.filter(() => rng() < seller.honest * 0.8);
   // accident history is separate from faults: it is in the car's past, not its present
   const crash = rng() < 0.17 ? (rng() < 0.3 ? 'major' : 'minor') : null;
+  const history = makeHistory(rng, car, today(S));
   return {
     id: `L${car.id}`,
     car, seller, city, ask, crash,
+    history,                               // the whole wallet
+    shown: asAdvertised(history, rng),     // what the seller chose to show
     who: personName(rng),
     line: seller.lines[Math.floor(rng() * seller.lines.length)],
     declared,
@@ -2541,13 +2812,21 @@ function checkRegister(S, l) {
   if (S.cash < fee) return { ok: false, reason: 'cash' };
   S.cash -= fee;
   l.checked = true;
-  const out = { ok: true, fee, crash: l.crash, recorded: l.car.recorded };
+  // the check pulls the full record, including the tests the seller did not show
+  const mile = mileageCheck(l.history, l.car);
+  if (!mile.ok) l.car.clockKnown = true;
+  const out = { ok: true, fee, crash: l.crash, recorded: l.car.recorded, mileage: mile };
   if (K.has(S, 'checks', 6)) out.writeOff = l.car.recorded;
   if (K.has(S, 'checks', 12)) out.keepers = l.car.owners;
-  note(S, l.crash
-    ? `Register check on the ${carName(l.car)}: ${l.crash === 'major' ? 'structural damage recorded' : 'minor damage repaired'}.`
-    : `Register check on the ${carName(l.car)}: nothing against it.`,
-    l.crash === 'major' ? 'bad' : '');
+  if (!mile.ok) {
+    note(S, `Register check on the ${carName(l.car)}: the clock has been wound back by `
+           + `${mile.shortBy.toLocaleString()} miles.`, 'bad');
+  } else {
+    note(S, l.crash
+      ? `Register check on the ${carName(l.car)}: ${l.crash === 'major' ? 'structural damage recorded' : 'minor damage repaired'}.`
+      : `Register check on the ${carName(l.car)}: nothing against it, and the mileage adds up.`,
+      l.crash === 'major' ? 'bad' : 'good');
+  }
   return out;
 }
 
@@ -2637,6 +2916,11 @@ function buy(S, l, methodId) {
     S.best.bargain = Math.max(S.best.bargain, guide - l.deal.price);
   }
   l.car.bought = { price: l.deal.price, delivery: opt.cost, at: C.stamp(S.clock) };
+  // `car.history` is the words "full", "partial" or "none" and the valuation
+  // reads it; the wallet of paper is a different thing and gets its own name.
+  l.car.docs = l.history;
+
+  l.car.registerChecked = !!l.checked;     // and whether you bothered to run it
   S.carbay = S.carbay.filter(x => x.id !== l.id);
 
   const arriveAt = C.stamp(S.clock) + opt.hours;
@@ -2681,10 +2965,18 @@ function inspectArrival(S, item) {
   item.car.knownFaults = [...new Set([...item.car.knownFaults, ...found])];
   item.car.inspected = true;
   // what the register said, if you bothered, lands on the value now
+  // the documents are in the car, and now you have them
+  const mile = item.car.docs ? mileageCheck(item.car.docs, item.car) : { ok: true };
+  if (!mile.ok && !item.car.clockKnown) {
+    item.car.clockKnown = true;
+    note(S, `The book in the ${carName(item.car)} does not match the clock. `
+           + `It has been wound back by ${mile.shortBy.toLocaleString()} miles.`, 'bad');
+  }
   const adjust = crashFactor(item.crash);
   const worth = retail(S, item.car) * adjust;
   item.findings = {
     checks: HANDOVER.map(h => ({ ...h, ok: true })),
+    mileage: mile,
     found,
     condition: condition(item.car),
     conditionShift: condition(item.car) - before,
@@ -2841,6 +3133,30 @@ function estimatedProfit(S, car) {
 const daysInStock = (S, car) =>
   Math.floor((C.stamp(S.clock) - (car.arrived || car.bought?.at || 0)) / 24);
 
+/**
+ * What one car costs you a day just by being there.
+ *
+ * Rent is shared across the spaces, the floorplan charges on the money tied up
+ * in it, and the car itself is quietly getting older. None of it is dramatic
+ * on any one day, which is exactly why a dealer needs it in front of them: a
+ * car sitting for two months has eaten a chunk of its own margin and nothing
+ * on the screen said so.
+ */
+function standingCost(S, car) {
+  const rent = pitch(S).rent / 30 / Math.max(1, slots(S));
+  const tied = (car.bought ? car.bought.price + (car.bought.delivery || 0) : 0) + (car.reconSpent || 0);
+  const interest = tied * K.value(S, 'fin') / 365;
+  // roughly 14% a year off a used car, which is the gentle end of the range
+  const depreciation = retail(S, car) * 0.14 / 365;
+  return {
+    rent, interest, depreciation,
+    total: rent + interest + depreciation
+  };
+}
+
+/** What it has cost you so far, standing there. */
+const soFar = (S, car) => standingCost(S, car).total * daysInStock(S, car);
+
 /* ========================================================================
    The people who come to buy
    ======================================================================== */
@@ -2894,16 +3210,24 @@ function makeLead(S, car, rng) {
   const hidden = car.faults.filter(f => !car.disclosed.includes(f));
   const willSpot = hidden.filter(id =>
     rng() < type.nose * (0.35 + FAULT_BY_ID[id].hidden * 0.5));
-  return {
+  // Some buyers run the records themselves before they hand any money over,
+  // and a wound-back clock is the one thing they are all looking for.
+  const spotsClock = !!car.clocked && !car.clockTold
+    && rng() < clamp(0.26 + type.nose * 0.5, 0.2, 0.8);
+  const lead = {
     id: `${car.id}-${Math.round(C.stamp(S.clock))}`,
     carId: car.id, type, px, finance,
     who: personName(rng),
+    rival: CITIES[1 + Math.floor(rng() * (CITIES.length - 1))].name,
     ceiling: round(ceiling, 25),
     offer: round(Math.min(car.ask * (0.80 + rng() * 0.12), ceiling * 0.93), 25),
-    rounds: 0, patience: type.patience, spotted: willSpot, raised: false,
+    rounds: 0, patience: type.patience, spotted: willSpot, spotsClock, clockRaised: false, raised: false,
     done: false, state: 'open', at: C.stamp(S.clock),
     talk: []
   };
+  lead.queue = pickObjections(S, car, lead, rng);
+  lead.objection = null;
+  return lead;
 }
 
 function maybePx(S, type, rng, buying) {
@@ -2951,6 +3275,156 @@ function setFinance(S, on) {
   return { ok: true };
 }
 
+/* ===================== what a buyer actually objects to =====================
+
+   A price is the last thing a buyer argues about. Before that they tell you
+   what is wrong with the car, and every one of those is answerable — but only
+   with something you actually did. The register check you paid for, the
+   stamps you checked, the work you had done, the afternoon spent cleaning it:
+   this is where all of it comes back, or does not.
+
+   An answer you cannot support is worse than saying nothing, because they can
+   tell, and the game lets them.
+*/
+
+const OBJECTIONS = [
+  {
+    id: 'miles',
+    when: (S, car) => car.miles > 95000,
+    says: car => `“${Math.round(car.miles / 1000)} thousand is a lot of miles.”`,
+    answers: [
+      { id: 'book', text: 'Point at the service book',
+        holds: (S, car) => car.docs && car.docs.stamps >= 5,
+        good: '“It is all stamped. Whoever had it spent money on it.”',
+        bad:  '“There is barely anything in the book, is there.”' },
+      { id: 'motorway', text: 'They are motorway miles',
+        holds: (S, car) => car.miles / Math.max(1, 2024 - car.year) > 14000,
+        good:  '“Fifteen a year on a motorway is easier on a car than five round town.”',
+        bad:   '“That is not motorway use, that is just use.”' },
+      { id: 'drop', text: 'Take something off', money: 0.025,
+        holds: () => true, good: '“Fair enough. I will take it off the price.”' }
+    ]
+  },
+  {
+    id: 'history',
+    when: (S, car) => car.docs && car.docs.stamps <= 2,
+    says: () => '“There is next to nothing in the service book.”',
+    answers: [
+      { id: 'tests', text: 'Show the test record',
+        holds: (S, car) => car.docs && car.docs.mots.filter(m => m.result === 'pass').length >= 3,
+        good: '“It has gone through every test it has had. That tells you more than a stamp.”',
+        bad:  '“And it has failed tests too. No, thank you.”' },
+      { id: 'ourwork', text: 'Tell them what you have done to it',
+        holds: (S, car) => (car.reconSpent || 0) > 250,
+        good: '“I have had it through my own workshop. That is the recent history.”',
+        bad:  '“So nobody has touched it since.”' },
+      { id: 'drop', text: 'Take something off', money: 0.03, holds: () => true,
+        good: '“It is in the price, then.”' }
+    ]
+  },
+  {
+    id: 'crash',
+    when: (S, car) => true,
+    says: () => '“How do I know it has not been round a tree?”',
+    answers: [
+      { id: 'register', text: 'Show the register check',
+        holds: (S, car) => !!car.registerChecked,
+        good: '“I ran it myself before I bought it. There it is.”',
+        bad:  '“You have not checked. So neither of us knows.”' },
+      { id: 'look', text: 'Walk them round the panels',
+        holds: (S, car) => !car.recorded && !car.faults.includes('panel'),
+        good: '“Every gap is even. Nothing has been off it.”',
+        bad:  '“That wing has been painted, and you know it.”' }
+    ]
+  },
+  {
+    id: 'tired',
+    when: (S, car) => !car.valeted || !car.photos,
+    says: () => '“It is a bit tired, if I am honest.”',
+    answers: [
+      { id: 'valet', text: 'It has been gone over properly',
+        holds: (S, car) => !!car.valeted,
+        good: '“It has had a full day of cleaning. Look underneath the mats.”',
+        bad:  '“It has not even been hoovered.”' },
+      { id: 'drop', text: 'Take something off', money: 0.02, holds: () => true,
+        good: '“I will knock a bit off for the state of it.”' }
+    ]
+  },
+  {
+    id: 'cheaper',
+    when: (S, car) => true,
+    says: (car, lead) => `“There is one like it in ${lead.rival} for less.”`,
+    answers: [
+      { id: 'condition', text: 'Not in this condition',
+        holds: (S, car) => condition(car) >= 72,
+        good: '“Not at this condition, there is not. Go and look at it.”',
+        bad:  '“And this one is no better than theirs.”' },
+      { id: 'fixed', text: 'This one has had the work done',
+        holds: (S, car) => (car.reconSpent || 0) > 400 && !car.knownFaults.length,
+        good: '“This one has had the work done. Theirs has it all to come.”',
+        bad:  '“This one still needs work doing, though.”' },
+      { id: 'match', text: 'Match it', money: 0.035, holds: () => true,
+        good: '“I will meet them. Saves you the drive.”' }
+    ]
+  },
+  {
+    id: 'monthly',
+    when: (S, car) => S.financeOn && K.can(S, 'finance'),
+    says: () => '“It is more than I wanted to find in one go.”',
+    answers: [
+      { id: 'finance', text: 'Put it on finance',
+        holds: S => S.financeOn && K.can(S, 'finance'),
+        good: '“Then do not find it in one go. That is a few hundred a month.”',
+        bad:  '“I cannot pay cash for it.”' },
+      { id: 'drop', text: 'Take something off', money: 0.02, holds: () => true,
+        good: '“I will come down a bit.”' }
+    ]
+  }
+];
+
+/** Which of them this buyer is going to raise, in order. */
+function pickObjections(S, car, lead, rng) {
+  const live = OBJECTIONS.filter(o => { try { return o.when(S, car); } catch { return false; } });
+  const shuffled = live.sort(() => rng() - 0.5);
+  const howMany = clamp(Math.round(1 + lead.type.nose * 2.2), 1, 3);
+  return shuffled.slice(0, howMany).map(o => o.id);
+}
+
+/**
+ * Answer one. The ceiling moves on whether what you said was true, which the
+ * game checks against the car rather than taking your word for it.
+ */
+function answer(S, lead, answerId) {
+  const car = S.stock.find(c => c.id === lead.carId);
+  const obj = OBJECTIONS.find(o => o.id === lead.objection);
+  if (!car || !obj) return { ok: false };
+  const a = obj.answers.find(x => x.id === answerId);
+  if (!a) return { ok: false };
+
+  let holds = false;
+  try { holds = !!a.holds(S, car); } catch { holds = false; }
+
+  lead.objection = null;
+  lead.answered = (lead.answered || 0) + 1;
+
+  if (a.money) {
+    lead.ceiling = round(lead.ceiling, 25);
+    lead.givenAway = (lead.givenAway || 0) + a.money;
+    return { ok: true, held: true, gave: a.money, said: a.good,
+             note: `You have offered ${(a.money * 100).toFixed(1)}% off to make it go away.` };
+  }
+  if (holds) {
+    lead.ceiling = round(lead.ceiling * (1 + 0.045 + lead.type.nose * 0.03), 25);
+    return { ok: true, held: true, said: a.good, ceiling: lead.ceiling,
+             note: 'That landed. They will go a little higher now.' };
+  }
+  // claiming something you cannot show costs you more than saying nothing
+  lead.ceiling = round(lead.ceiling * 0.93, 25);
+  S.rep = clamp(S.rep - 0.3 * K.value(S, 'rep'), 0, 100);
+  return { ok: true, held: false, said: a.bad, ceiling: lead.ceiling,
+           note: 'They could tell. That cost you.' };
+}
+
 /* ------------------------------------------------------------ the deal */
 
 function counter(S, lead, price) {
@@ -2959,6 +3433,31 @@ function counter(S, lead, price) {
   const rng = rngOf(S);
   lead.rounds++;
   price = round(price, 25);
+
+  // Anything they want to say about the car comes before anything they want
+  // to say about the price.
+  if (!lead.objection && lead.queue && lead.queue.length) {
+    const id = lead.queue.shift();
+    const obj = OBJECTIONS.find(o => o.id === id);
+    if (obj) {
+      lead.objection = id;
+      return { outcome: 'objection', objection: id,
+               said: obj.says(car, lead),
+               answers: obj.answers.map(a => ({ id: a.id, text: a.text, money: a.money || 0 })) };
+    }
+  }
+
+  // The records come first: a buyer who has checked the mileage is not going
+  // to start by talking about the tyres.
+  if (lead.spotsClock && !lead.clockRaised) {
+    lead.clockRaised = true;
+    car.clockKnown = true;
+    lead.ceiling = round(lead.ceiling * CLOCKED_PENALTY * 0.88, 25);
+    S.rep = clamp(S.rep - 3.5 * K.value(S, 'rep'), 0, 100);
+    return { outcome: 'clocked', ceiling: lead.ceiling,
+      said: '\u201cI have pulled the history. The clock does not match the records \u2014 '
+          + 'were you going to mention that?\u201d' };
+  }
 
   // they find something you did not mention
   if (lead.spotted.length && !lead.raised && rng() < 0.74) {
@@ -2971,8 +3470,11 @@ function counter(S, lead, price) {
       said: `\u201cYou did not mention the ${FAULT_BY_ID[ids[0]].name.toLowerCase()}.\u201d` };
   }
 
-  if (price <= lead.ceiling) { sell(S, lead, car, price); return {
-    outcome: 'sold', price, profit: lead.lastProfit }; }
+  const promised = 1 - (lead.givenAway || 0);
+  if (price <= lead.ceiling * promised) {
+    sell(S, lead, car, price);
+    return { outcome: 'sold', price, profit: lead.lastProfit };
+  }
 
   const over = (price - lead.ceiling) / Math.max(1, lead.ceiling);
   const walk = clamp(over * 2.6 + (lead.rounds - 1) * 0.12
@@ -2984,6 +3486,25 @@ function counter(S, lead, price) {
   const offer = round(Math.min(lead.ceiling, lead.offer + (price - lead.offer) * (0.3 + rng() * 0.3)), 25);
   lead.offer = offer;
   return { outcome: 'haggle', offer, said: `\u201c${money(offer)} is my limit.\u201d` };
+}
+
+/**
+ * Saying it before they find it. It costs most of the car's value, because a
+ * wound-back clock genuinely costs most of a car's value — but it is a sale
+ * you keep rather than a refund and a name you do not.
+ */
+function discloseClock(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || !car.clocked) return { ok: false };
+  car.clockTold = true;
+  car.clockKnown = true;
+  for (const lead of S.leads.filter(l => l.carId === carId && !l.done)) {
+    lead.spotsClock = false;
+    lead.ceiling = round(lead.ceiling * CLOCKED_PENALTY, 25);
+  }
+  S.rep = clamp(S.rep + 0.5 * K.value(S, 'rep'), 0, 100);
+  note(S, `Put the mileage discrepancy on the ${carName(car)}'s advert.`, 'good');
+  return { ok: true, worth: Math.round(retail(S, car)) };
 }
 
 function disclose(S, lead, faultId) {
@@ -3025,7 +3546,14 @@ function sell(S, lead, car, price) {
   // weeks later; a slipping clutch is. Only what actually matters becomes a
   // debt, or every honest dealer who missed a stone chip gets punished as if
   // they had hidden a head gasket.
-  const weight = hidden.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+  let weight = hidden.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+  // Selling a wound-back car without saying so is not a missed fault. It is
+  // the one thing in here that can end the business, and it is weighted to
+  // say so: they will be back, and they will not be reasonable about it.
+  if (car.clocked && !car.clockTold) {
+    weight += 0.9;
+    S.pendingFraud = true;
+  }
   const MATERIAL = 0.035;
   if (weight < MATERIAL) {
     S.stats.honest++;
@@ -3034,7 +3562,8 @@ function sell(S, lead, car, price) {
     // what you did not say is a debt, and it may well come due
     S.pending = S.pending || [];
     S.pending.push({ at: C.stamp(S.clock) + (36 + roll(S) * 400), price, weight, who: lead.who,
-                     car: carTitle(car), n: hidden.length });
+                     car: carTitle(car), n: hidden.length,
+                     fraud: !!(car.clocked && !car.clockTold) });
   }
   note(S, `Sold the ${carName(car)} for ${money(price)} \u2014 ` +
           `${profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(profit))}.`,
@@ -3120,15 +3649,21 @@ function tick(S, hours) {
     S.pending = (S.pending || []).filter(p => {
       if (p.at > now) return true;
       const rng = rngOf(S);
-      const chance = clamp(0.30 + p.weight * 0.9 - S.rep / 400, 0.05, 0.9);
+      const chance = p.fraud ? 0.92 : clamp(0.30 + p.weight * 0.9 - S.rep / 400, 0.05, 0.9);
       if (rng() < chance) {
-        const refund = Math.round(p.price * (0.35 + rng() * 0.35));
+        // a mileage claim is unwinding the whole sale, not knocking a bit off
+        const refund = p.fraud
+          ? Math.round(p.price * (0.95 + rng() * 0.15))
+          : Math.round(p.price * (0.35 + rng() * 0.35));
         S.cash -= refund;
         S.stats.comebacks++;
         S.stats.refunded = (S.stats.refunded || 0) + refund;
-        S.rep = clamp(S.rep - (2.4 + 1.4 * p.n) * K.value(S, 'rep'), 0, 100);
-        note(S, `${p.who} is back about the ${p.car}. ${money(refund)} back and your name with it.`, 'bad');
-        events.push({ kind: 'comeback', refund, who: p.who, car: p.car });
+        S.rep = clamp(S.rep - (p.fraud ? 26 : 2.4 + 1.4 * p.n) * K.value(S, 'rep'), 0, 100);
+        note(S, p.fraud
+          ? `${p.who} has had the ${p.car} checked. The mileage was wound back and they want `
+            + `the lot back \u2014 ${money(refund)}, and your name is round the trade by teatime.`
+          : `${p.who} is back about the ${p.car}. ${money(refund)} back and your name with it.`, 'bad');
+        events.push({ kind: 'comeback', refund, who: p.who, car: p.car, fraud: p.fraud });
       }
       return false;
     });
@@ -3460,7 +3995,7 @@ function inspectCar(S, carId) {
 const C = { DAY_NAMES, MONTHS, SHORT_MONTHS, monthLength, newClock, stamp, advance, isOpen, untilOpen, untilClose, hoursOpen, clockFace, dateLine, fullLine, span, STRESS_PER_HOUR, ENERGY_PER_HOUR, recoveryFor, energyFor, sharpness, howYouAre };
 const K = { CATEGORIES, SKILLS, SKILL_BY_ID, MAX_LEVEL, levelCost, value, has, unlockList, newSkills, GATES, can, gateNote };
 const Snd = { unlock, setEnabled, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
-const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, netWorth, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, enquiryRate, offerPx, monthly, setFinance, counter, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
+const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, netWorth, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
 
 /* ---- app.js, in a scope of its own ---- */
 (() => {
@@ -3471,6 +4006,7 @@ const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALE
    decides anything. Every number shown is asked of sim.js, and every button
    calls into it. If a figure looks wrong, it is wrong in the model, which is
    where it can be tested. */
+
 
 
 
@@ -3745,7 +4281,8 @@ function carRow(c) {
         <span class="tag ${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}% condition</span>
         ${c.photos ? '<span class="tag info">Photographed</span>' : '<span class="tag">No photos</span>'}
         ${c.knownFaults.length ? `<span class="tag warn">${c.knownFaults.length} to fix</span>` : ''}
-        ${days > 30 ? `<span class="tag bad">${days} days</span>` : ''}
+        ${days > 21 ? `<span class="tag ${days > 45 ? 'bad' : 'warn'}">${days} days · ${
+          money(S.soFar(G, c))} gone</span>` : ''}
       </div>
     </div>
     <div class="car-price">
@@ -3897,8 +4434,12 @@ function carSale(c, est) {
       <div class="kv"><span>Stands you at</span><b>${money(
         (c.bought ? c.bought.price + (c.bought.delivery || 0) : 0) + (c.reconSpent || 0))}</b></div>
       <div class="kv"><span>Days on the pitch</span><b>${S.daysInStock(G, c)}</b></div>
-      <p class="hint-line" style="margin:10px 0 0">The band is as wide as your Market Sense.
-        Narrow it in Skills and you will stop guessing.</p>
+      <div class="kv"><span>Costing you, standing there</span><b${
+        S.soFar(G, c) > 300 ? ' style="color:var(--bad)"' : ''}>${money(S.standingCost(G, c).total)} a day${
+        S.daysInStock(G, c) ? ` · ${money(S.soFar(G, c))} so far` : ''}</b></div>
+      <p class="hint-line" style="margin:10px 0 0">Rent on its space, interest on the money
+        tied up in it, and the car quietly getting older. The band above is as wide as your
+        Market Sense — narrow it in Skills and you will stop guessing.</p>
     </div>
 
     <div class="card">
@@ -3914,6 +4455,22 @@ function carSale(c, est) {
         <span class="cta-sub">${c.photos ? 'With photographs' : 'No photographs — it will get fewer calls'}</span></button>
       ${c.ask ? '<button class="ghost" id="doUnlist">Take it back off</button>' : ''}
     </div>
+
+    ${c.clocked ? `<div class="card" style="background:${
+        c.clockTold ? 'var(--go-soft)' : 'var(--bad-soft)'};border-color:transparent">
+      <div class="card-h" style="color:${c.clockTold ? '#0A7A46' : 'var(--bad)'}">The mileage</div>
+      <p style="margin:0 0 ${c.clockTold ? '0' : '12px'};font-size:13.5px;line-height:1.55;font-weight:600;color:${
+        c.clockTold ? '#0A7A46' : 'var(--bad)'}">
+        ${c.clockTold
+          ? 'It is on the advert. The price is lower for it, and it is a sale you get to keep.'
+          : 'The clock on this car has been wound back. Selling it without saying so is not a '
+          + 'missed fault — they will have it checked, they will want all of it back, and the '
+          + 'trade will know by teatime.'}</p>
+      ${c.clockTold ? '' : `<button class="cta" id="tellClock">
+        <span class="cta-main">PUT IT ON THE ADVERT</span>
+        <span class="cta-sub">Worth about ${money(S.retail(G, { ...c, clockKnown: true }))} once it is known</span>
+      </button>`}
+    </div>` : ''}
 
     <div class="card">
       <div class="card-h">What you tell them</div>
@@ -3948,6 +4505,10 @@ function carSale(c, est) {
     Snd.chime(); toast('Up for sale.', 'good'); render();
   };
   if ($('doUnlist')) $('doUnlist').onclick = () => { S.unlist(G, c.id); render(); };
+  if ($('tellClock')) $('tellClock').onclick = () => {
+    const r = S.discloseClock(G, c.id);
+    if (r.ok) { toast(`On the advert. Worth about ${money(r.worth)}.`, 'good'); render(); }
+  };
   if ($('doDisclose')) $('doDisclose').onclick = () => {
     S.discloseAll(G, c.id); toast('Everything is on the advert now.', 'good'); render();
   };
@@ -3985,7 +4546,8 @@ function carInfo(c) {
       ${byGroup.map(g => `<div class="kit-group"><h4>${g.name}</h4>
         <div class="kit-list">${g.items.map(k => `<span>${esc(k.name)}</span>`).join('')}</div></div>`).join('')
         || '<p class="hint-line" style="margin:0">Nothing worth listing.</p>'}
-    </div>`;
+    </div>
+    ${c.docs ? mileageCard(c.docs, c, true) + paperwork(c.docs, c, { full: true }) : ''}`;
 }
 
 /* ======================================================================
@@ -4010,6 +4572,14 @@ function renderArrival() {
       <div class="card-h">Handover checklist</div>
       ${S.HANDOVER.map(h => `<div class="check"><i></i><b>${h.name}</b></div>`).join('')}
     </div>
+
+    ${f.mileage && !f.mileage.ok ? `<div class="card" style="background:var(--bad-soft);border-color:transparent">
+      <div class="card-h" style="color:var(--bad)">The book does not match the clock</div>
+      <p style="margin:0;font-size:13.5px;line-height:1.55;font-weight:700;color:var(--bad)">${
+        esc(f.mileage.note)}</p>
+      <p class="hint-line" style="margin:8px 0 0">Fifty pounds at the register would have
+        found this before you paid for it.</p>
+    </div>` : ''}
 
     <div class="card">
       <div class="card-h">What the check turned up</div>
@@ -4051,10 +4621,14 @@ function renderDeal() {
   if (!car) { view.tab = 'phone'; back(); return; }
   const cost = car.bought.price + (car.bought.delivery || 0) + (car.reconSpent || 0);
 
-  if (!view.talk.length) view.talk = [
-    { who: 'them', text: `\u201c${lead.type.line}\u201d` },
-    { who: 'them', text: `\u201cI will give you ${money(lead.offer)} for it.\u201d` }
-  ];
+  if (!view.talk.length) {
+    view.talk = [{ who: 'them', text: `\u201c${lead.type.line}\u201d` }];
+    // they open with whatever they do not like about the car, not with a number
+    const first = S.counter(G, lead, car.ask);
+    if (first.outcome === 'objection') view.talk.push({ who: 'them', text: first.said });
+    else if (first.outcome === 'clocked') view.talk.push({ who: 'them', text: first.said });
+    else view.talk.push({ who: 'them', text: `\u201cI will give you ${money(lead.offer)} for it.\u201d` });
+  }
 
   const px = lead.px;
   const start = Math.max(lead.offer, car.ask || Math.round(cost * 1.2));
@@ -4090,9 +4664,21 @@ function renderDeal() {
       <b style="font-size:13.5px;color:#0A7A46">Part-exchange agreed at ${money(px.allowance)}
         — they pay the difference.</b></div>` : ''}
 
-    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${esc(t.text)}</div>`).join('')}</div>
+    <div class="talk">${view.talk.map(t =>
+      `<div class="said ${t.who}${t.tone ? ' ' + t.tone : ''}">${esc(t.text)}</div>`).join('')}</div>
 
-    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
+    ${!lead.done && lead.objection ? (() => {
+      const obj = S.OBJECTIONS.find(o => o.id === lead.objection);
+      return `<div class="card">
+        <div class="card-h">They have a point to make</div>
+        <p class="hint-line" style="margin:0 0 10px">What you say next is checked against the
+          car. Claiming something you cannot show costs more than saying nothing.</p>
+        ${obj.answers.map(a => `<button class="ghost" data-answer="${a.id}">
+          ${esc(a.text)}${a.money ? `<b style="float:right;color:var(--bad)">−${
+            (a.money * 100).toFixed(1)}%</b>` : ''}</button>`).join('')}
+      </div>` })() : ''}
+
+    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : lead.objection ? '' : `
       <div class="card">
         <div class="price-set">
           <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
@@ -4113,14 +4699,16 @@ function renderDeal() {
     const v = +$('dealRange').value;
     $('dealNow').textContent = money(v);
     const p = px && px.agreed ? px : null;
-    const m = v - cost + (p ? p.worth - p.allowance : 0)
+    const given = Math.round(v * (lead.givenAway || 0));
+    const m = v - given - cost + (p ? p.worth - p.allowance : 0)
       + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
     const left = v - (p ? p.allowance : 0);
     $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--go)' : 'var(--bad)'}">${money(m)}</b>`
+      + (given ? ` <em>· after ${money(given)} you promised off</em>` : '')
       + (p ? ` <em>· after their ${esc(carName(p.car))}</em>` : '')
       + (lead.finance && left > 0 ? ` <em>· ${money(S.monthly(left))} a month to them</em>` : '');
   };
-  $('dealRange').oninput = note; note();
+  if ($('dealRange')) { $('dealRange').oninput = note; note(); }
 
   const say = price => {
     view.talk.push({ who: 'you', text: `\u201c${money(price)}.\u201d` });
@@ -4131,6 +4719,13 @@ function renderDeal() {
         res.profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(res.profit))}.` });
       toast(`Sold. ${res.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(res.profit))}.`,
         res.profit >= 0 ? 'good' : 'bad');
+    } else if (res.outcome === 'objection') {
+      view.talk.push({ who: 'them', text: res.said });
+    } else if (res.outcome === 'clocked') {
+      Snd.walk();
+      view.talk.push({ who: 'them', text: res.said });
+      view.talk.push({ who: 'note', text: 'They have checked the records. There is no talking round it.' });
+      toast('They pulled the history.', 'bad');
     } else if (res.outcome === 'walked') {
       Snd.walk();
       view.talk.push({ who: 'them', text: res.said });
@@ -4141,8 +4736,18 @@ function renderDeal() {
     save(); render();
   };
 
-  $('dealSay').onclick = () => say(+$('dealRange').value);
-  $('dealTake').onclick = () => say(lead.offer);
+  qsa('[data-answer]').forEach(b => b.onclick = () => {
+    const r = S.answer(G, lead, b.dataset.answer);
+    if (!r.ok) return;
+    const obj = S.OBJECTIONS.find(o => o.id === lead.objection) || null;
+    view.talk.push({ who: 'you', text: r.said });
+    view.talk.push({ who: 'note', text: r.note });
+    if (r.held) Snd.chime(); else Snd.walk();
+    view.talk[view.talk.length - 1].tone = r.held ? 'good' : 'bad';
+    render();
+  });
+  if ($('dealSay')) $('dealSay').onclick = () => say(+$('dealRange').value);
+  if ($('dealTake')) $('dealTake').onclick = () => say(lead.offer);
   if ($('dealTell')) $('dealTell').onclick = () => {
     const id = lead.spotted[0];
     S.disclose(G, lead, id);
@@ -4331,8 +4936,10 @@ function renderListing() {
         <b style="float:right">${C.span(S.RESEARCH_HOURS)}</b></button>`}
     </div>
 
+    ${mileageCard(l.checked ? l.history : l.shown, c, l.checked)}
+
     <div class="card">
-      <div class="card-h">History</div>
+      <div class="card-h">What the seller admits to</div>
       ${l.declared.length ? l.declared.map(id => `<div class="row">
           <span class="row-n">${esc(FAULT_BY_ID[id].name)}<em>declared by the seller</em></span>
           <span class="row-v" style="color:var(--warn)">${esc(FAULT_BY_ID[id].severity)}</span>
@@ -4345,8 +4952,12 @@ function renderListing() {
           <span class="row-v">${c.owners}</span></div>` : ''}`
         : `<button class="ghost" id="doCheck">Check the register
             <b style="float:right">${money(Math.round(K.value(G, 'checks')))}</b></button>
-           <p class="hint-line" style="margin:8px 0 0">Or trust them and buy it without.</p>`}
+           <p class="hint-line" style="margin:8px 0 0">It pulls every test on file, including
+             the ones not in the advert, and the mileage on each of them.</p>`}
     </div>
+
+    ${paperwork(l.checked ? l.history : l.shown, c, {
+      full: l.checked, missing: l.checked ? 0 : (l.shown.hidden || 0) })}
 
     <div class="card">
       <div class="card-h">Equipment · ${(c.kit || []).length}</div>
@@ -4843,6 +5454,95 @@ function renderProfile() {
 /* ======================================================================
    Bits and pieces
    ====================================================================== */
+
+/**
+ * The car's paperwork, as a reader would go through it. `full` is for a car
+ * you own; a listing gets only what the seller chose to show, and what is
+ * missing from it is the most useful thing on the page.
+ */
+function paperwork(h, car, { full = false, missing = 0 } = {}) {
+  const mots = [...(h.mots || [])].reverse();
+  const services = [...(h.services || [])].reverse();
+  const lastMot = mots[0];
+  return `
+    <div class="card">
+      <div class="card-h">The paperwork${full ? '' : ' · as advertised'}</div>
+      <div class="kv"><span>Service stamps</span><b>${h.stamps || 0}</b></div>
+      ${h.gap ? `<div class="kv"><span>Nothing in the book</span>
+        <b style="color:var(--warn)">${h.gap.from} to ${h.gap.to}</b></div>` : ''}
+      <div class="kv"><span>Tests on file</span><b${missing ? ' style="color:var(--warn)"' : ''}>${
+        mots.length}${missing ? ` · ${missing} missing` : ''}</b></div>
+      ${lastMot ? `<div class="kv"><span>Last test</span><b style="color:${
+        lastMot.result === 'fail' ? 'var(--bad)' : 'var(--go)'}">${lastMot.year} · ${
+        lastMot.result === 'fail' ? 'failed' : 'passed'}</b></div>` : ''}
+      ${missing ? `<p class="hint-line" style="margin:10px 0 0;color:var(--warn)">
+        The seller has not shown the most recent ${missing === 1 ? 'test' : missing + ' tests'}.
+        There is usually a reason.</p>` : ''}
+    </div>
+
+    ${mots.length ? `<div class="card">
+      <div class="card-h">Test history</div>
+      ${mots.slice(0, full ? 12 : 5).map(m => `<div class="doc">
+        <div class="doc-h">
+          <b>${m.year}</b>
+          <span class="tag ${m.result === 'fail' ? 'bad' : 'good'}">${
+            m.result === 'fail' ? 'Failed' : 'Passed'}</span>
+          <em>${m.miles.toLocaleString()} mi</em>
+        </div>
+        ${m.failedOn ? `<p class="doc-fail">${esc(m.failedOn)}</p>` : ''}
+        ${m.advisories.length ? `<ul class="doc-adv">${
+          m.advisories.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`
+          : '<p class="doc-none">No advisories</p>'}
+      </div>`).join('')}
+      <p class="hint-line" style="margin:8px 0 0">An advisory is a tester telling you
+        what is going to be wrong with it next year.</p>
+    </div>` : ''}
+
+    ${services.length ? `<div class="card">
+      <div class="card-h">Service book</div>
+      ${services.slice(0, full ? 14 : 6).map(x => `<div class="doc slim">
+        <div class="doc-h">
+          <b>${x.year}</b>
+          <em>${x.miles.toLocaleString()} mi</em>
+          ${x.kind === 'major' ? '<span class="tag accent">Major work</span>' : ''}
+        </div>
+        <p class="doc-work">${esc(x.work)} · <span>${esc(x.garage)}</span></p>
+      </div>`).join('')}
+    </div>` : `<div class="card">
+      <div class="card-h">Service book</div>
+      <p class="hint-line" style="margin:0">Nothing in it. Which is itself worth knowing.</p>
+    </div>`}
+
+    ${full && h.keepers && h.keepers.length ? `<div class="card">
+      <div class="card-h">Previous keepers · ${h.keepers.length}</div>
+      ${h.keepers.map((k, i) => `<div class="kv">
+        <span>${esc(k.name)}, ${esc(k.town)}</span>
+        <b>${k.from}${k.to ? '–' + k.to : ' – now'}</b></div>`).join('')}
+    </div>` : ''}`;
+}
+
+/** The one line that matters: does the clock agree with the records? */
+function mileageCard(h, car, known) {
+  const m = mileageCheck(h, car);
+  if (!known) {
+    return `<div class="card">
+      <div class="card-h">Mileage</div>
+      <div class="kv"><span>On the clock</span><b>${car.miles.toLocaleString()} mi</b></div>
+      <div class="kv"><span>Highest on the records shown</span><b>${
+        h.lastRecorded ? h.lastRecorded.toLocaleString() + ' mi' : '—'}</b></div>
+      <p class="hint-line" style="margin:10px 0 0">A full record would settle it.
+        The register has every test, including the ones not shown here.</p>
+    </div>`;
+  }
+  return `<div class="card" style="${m.ok ? '' : 'background:var(--bad-soft);border-color:transparent'}">
+    <div class="card-h"${m.ok ? '' : ' style="color:var(--bad)"'}>Mileage</div>
+    <div class="kv"><span>On the clock</span><b>${car.miles.toLocaleString()} mi</b></div>
+    <div class="kv"><span>Highest on record</span><b>${
+      h.lastRecorded ? h.lastRecorded.toLocaleString() + ' mi' : '—'}</b></div>
+    <p style="margin:10px 0 0;font-size:13px;line-height:1.5;font-weight:${m.ok ? '400' : '700'};color:${
+      m.ok ? 'var(--muted)' : 'var(--bad)'}">${esc(m.note)}</p>
+  </div>`;
+}
 
 /** The first-hour checklist. Each row says where to go, and goes there. */
 function stepsCard(compact = false) {

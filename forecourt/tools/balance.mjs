@@ -21,18 +21,21 @@ const STRATEGIES = {
   sensible: {
     buyAt: 0.74, maxOffers: 4, declare: true, research: true, check: true,
     repair: true, photos: true, valet: true, px: 0.90, finance: true,
+    answers: 'honest', tellClock: true,
     markup: 1.00, hours: [8, 18], train: ['sense', 'diag', 'haggle', 'talk', 'photo', 'fin', 'mgmt', 'bench']
   },
   /* Straight but mean: buys cheap, prices high, spends nothing getting ready. */
   sharp: {
     buyAt: 0.60, maxOffers: 5, declare: true, research: true, check: false,
     repair: false, photos: false, valet: false, px: 0.74, finance: false,
+    answers: 'honest', tellClock: true,
     markup: 1.12, hours: [8, 18], train: ['haggle', 'sense', 'close']
   },
   /* Spends freely, overpays, never looks before buying. */
   careless: {
     buyAt: 0.92, maxOffers: 1, declare: true, research: false, check: false,
     repair: true, photos: true, valet: true, px: 1.14, finance: true,
+    answers: 'cave', tellClock: true,
     markup: 0.96, hours: [8, 20], train: ['talk', 'advert', 'photo']
   },
   /* The control. Identical to sensible in every line but `declare`, so the
@@ -41,12 +44,14 @@ const STRATEGIES = {
   quiet: {
     buyAt: 0.74, maxOffers: 4, declare: false, research: true, check: true,
     repair: true, photos: true, valet: true, px: 0.90, finance: true,
+    answers: 'bluff', tellClock: false,
     markup: 1.00, hours: [8, 18], train: ['sense', 'diag', 'haggle', 'talk', 'photo', 'fin', 'mgmt', 'bench']
   },
   /* Works every hour there is, to see what stress actually costs. */
   grinder: {
     buyAt: 0.74, maxOffers: 4, declare: true, research: true, check: true,
     repair: true, photos: true, valet: true, px: 0.90, finance: true,
+    answers: 'honest', tellClock: true,
     markup: 1.00, hours: [6, 23], train: ['sense', 'diag', 'haggle', 'talk', 'photo', 'fin', 'mgmt', 'bench']
   }
 };
@@ -83,7 +88,14 @@ function maybeBuy(G, st) {
   if (!best) return;
 
   if (st.research) S.research(G, best);
-  if (st.check && G.cash > 2000) S.checkRegister(G, best);
+  if (st.check && G.cash > 2000) {
+    const res = S.checkRegister(G, best);
+    // a wound-back clock is reason enough to walk away from the whole thing
+    if (res.ok && res.mileage && !res.mileage.ok && st.tellClock) {
+      G.carbay = G.carbay.filter(x => x.id !== best.id);
+      return;
+    }
+  }
 
   const worth = st.research ? best.researched.mid : S.retail(G, best.car);
   const target = Math.round(worth * st.buyAt / 25) * 25;
@@ -116,11 +128,38 @@ function tendStock(G, st) {
     if (st.valet && !car.valeted && G.cash > 1200) S.valet(G, car.id);
     if (st.photos && !car.photos && K.can(G, 'photos')) S.takePhotos(G, car.id);
     if (st.declare) S.discloseAll(G, car.id);
+    if (car.clocked && st.tellClock && !car.clockTold) S.discloseClock(G, car.id);
     const want = S.estimate(G, car, 'retail').mid * st.markup;
     // a car nobody wants after a month wants a smaller number on the screen
     const stale = S.daysInStock(G, car) > 30 ? 0.93 : 1;
     S.listCar(G, car.id, want * stale);
   }
+}
+
+/**
+ * How a strategy answers what a buyer says about the car.
+ *
+ *   honest  say the true thing if there is one, otherwise take money off
+ *   bluff   always make the claim, whether it is supportable or not
+ *   cave    never argue; take money off every time
+ */
+function chooseAnswer(G, lead, answers, how) {
+  const paid = answers.find(a => a.money);
+  const claims = answers.filter(a => !a.money);
+  if (how === 'cave') return (paid || answers[0]).id;
+  if (how === 'bluff') return (claims[0] || answers[0]).id;
+  // honest: try each claim against the car, and only make one that holds
+  const car = G.stock.find(c => c.id === lead.carId);
+  const obj = S.OBJECTIONS.find(o => o.id === lead.objection);
+  if (obj && car) {
+    for (const a of obj.answers) {
+      if (a.money) continue;
+      let holds = false;
+      try { holds = !!a.holds(G, car); } catch { holds = false; }
+      if (holds) return a.id;
+    }
+  }
+  return (paid || answers[0]).id;
 }
 
 /** Deal with whoever has rung. */
@@ -133,17 +172,22 @@ function workLeads(G, st) {
       S.offerPx(G, lead, Math.round(seen * st.px));
     }
     let price = car.ask;
-    for (let round = 0; round < 6 && !lead.done; round++) {
+    for (let round = 0; round < 10 && !lead.done; round++) {
       const res = S.counter(G, lead, price);
       if (res.outcome === 'sold' || res.outcome === 'walked' || res.outcome === 'gone') break;
+      if (res.outcome === 'objection') {
+        S.answer(G, lead, chooseAnswer(G, lead, res.answers, st.answers));
+        price = Math.min(price, lead.ceiling);
+        continue;
+      }
+      if (res.outcome === 'clocked') { price = Math.min(price, res.ceiling); continue; }
       if (res.outcome === 'found') {
         if (st.declare) for (const id of res.faults) S.disclose(G, lead, id);
         price = Math.min(price, res.ceiling);
         continue;
       }
-      // meet them somewhere, and take their offer rather than lose the sale
       price = res.offer ? Math.max(res.offer, Math.round(price * 0.97)) : Math.round(price * 0.97);
-      if (round === 4 && res.offer) price = res.offer;
+      if (round >= 6 && res.offer) price = res.offer;
     }
   }
 }

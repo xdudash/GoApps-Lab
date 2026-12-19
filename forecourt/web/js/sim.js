@@ -12,11 +12,13 @@ import { retailValue, tradeValue, repairCost, repairDays, repairBill, appraise }
 import { mulberry32, gauss, clamp, round } from './rng.js';
 import { kitFactor, retrofittable, KIT_BY_ID } from './kit.js';
 import { specLine, fuelOf, powerOf } from './spec.js';
+import { makeHistory, asAdvertised, summarise, mileageCheck, CLOCKED_PENALTY } from './history.js';
 import { CITIES, CITY_BY_ID, PICKUP, SELLERS, FIRST, LAST, FLEET_UPKEEP } from './world.js';
 import * as K from './skills.js';
 import * as C from './clock.js';
 
 export { C as clock, K as skills };
+export { summarise, mileageCheck };
 export const money = n =>
   (n < 0 ? '-' : '') + '\u00a3' + Math.abs(Math.round(n)).toLocaleString('en-GB');
 
@@ -135,10 +137,16 @@ export const today = S => ({
 export const demand = (S, seg) => demandFor(S.market, seg, S.clock.month);
 
 /** Retail, with the equipment counted — two identical shells are not identical cars. */
+/**
+ * A car is worth what the market thinks it is worth, and the market reads the
+ * clock. Once the winding-back is out in the open — because you declared it,
+ * or because a buyer found the records — it is worth a great deal less.
+ */
+const clockFactor = car => (car.clocked && car.clockKnown) ? CLOCKED_PENALTY : 1;
 export const retail = (S, car) =>
-  retailValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []);
+  retailValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []) * clockFactor(car);
 export const trade = (S, car) =>
-  tradeValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []);
+  tradeValue(car, today(S), demand(S, car.model.seg)) * kitFactor(car.kit || []) * clockFactor(car);
 
 /** Condition as a percentage, which is how everyone else in the trade talks. */
 export function condition(car) {
@@ -203,9 +211,12 @@ function makeListing(S, rng) {
   const declared = owned.filter(() => rng() < seller.honest * 0.8);
   // accident history is separate from faults: it is in the car's past, not its present
   const crash = rng() < 0.17 ? (rng() < 0.3 ? 'major' : 'minor') : null;
+  const history = makeHistory(rng, car, today(S));
   return {
     id: `L${car.id}`,
     car, seller, city, ask, crash,
+    history,                               // the whole wallet
+    shown: asAdvertised(history, rng),     // what the seller chose to show
     who: personName(rng),
     line: seller.lines[Math.floor(rng() * seller.lines.length)],
     declared,
@@ -258,13 +269,21 @@ export function checkRegister(S, l) {
   if (S.cash < fee) return { ok: false, reason: 'cash' };
   S.cash -= fee;
   l.checked = true;
-  const out = { ok: true, fee, crash: l.crash, recorded: l.car.recorded };
+  // the check pulls the full record, including the tests the seller did not show
+  const mile = mileageCheck(l.history, l.car);
+  if (!mile.ok) l.car.clockKnown = true;
+  const out = { ok: true, fee, crash: l.crash, recorded: l.car.recorded, mileage: mile };
   if (K.has(S, 'checks', 6)) out.writeOff = l.car.recorded;
   if (K.has(S, 'checks', 12)) out.keepers = l.car.owners;
-  note(S, l.crash
-    ? `Register check on the ${carName(l.car)}: ${l.crash === 'major' ? 'structural damage recorded' : 'minor damage repaired'}.`
-    : `Register check on the ${carName(l.car)}: nothing against it.`,
-    l.crash === 'major' ? 'bad' : '');
+  if (!mile.ok) {
+    note(S, `Register check on the ${carName(l.car)}: the clock has been wound back by `
+           + `${mile.shortBy.toLocaleString()} miles.`, 'bad');
+  } else {
+    note(S, l.crash
+      ? `Register check on the ${carName(l.car)}: ${l.crash === 'major' ? 'structural damage recorded' : 'minor damage repaired'}.`
+      : `Register check on the ${carName(l.car)}: nothing against it, and the mileage adds up.`,
+      l.crash === 'major' ? 'bad' : 'good');
+  }
   return out;
 }
 
@@ -354,6 +373,11 @@ export function buy(S, l, methodId) {
     S.best.bargain = Math.max(S.best.bargain, guide - l.deal.price);
   }
   l.car.bought = { price: l.deal.price, delivery: opt.cost, at: C.stamp(S.clock) };
+  // `car.history` is the words "full", "partial" or "none" and the valuation
+  // reads it; the wallet of paper is a different thing and gets its own name.
+  l.car.docs = l.history;
+
+  l.car.registerChecked = !!l.checked;     // and whether you bothered to run it
   S.carbay = S.carbay.filter(x => x.id !== l.id);
 
   const arriveAt = C.stamp(S.clock) + opt.hours;
@@ -398,10 +422,18 @@ export function inspectArrival(S, item) {
   item.car.knownFaults = [...new Set([...item.car.knownFaults, ...found])];
   item.car.inspected = true;
   // what the register said, if you bothered, lands on the value now
+  // the documents are in the car, and now you have them
+  const mile = item.car.docs ? mileageCheck(item.car.docs, item.car) : { ok: true };
+  if (!mile.ok && !item.car.clockKnown) {
+    item.car.clockKnown = true;
+    note(S, `The book in the ${carName(item.car)} does not match the clock. `
+           + `It has been wound back by ${mile.shortBy.toLocaleString()} miles.`, 'bad');
+  }
   const adjust = crashFactor(item.crash);
   const worth = retail(S, item.car) * adjust;
   item.findings = {
     checks: HANDOVER.map(h => ({ ...h, ok: true })),
+    mileage: mile,
     found,
     condition: condition(item.car),
     conditionShift: condition(item.car) - before,
@@ -558,6 +590,30 @@ export function estimatedProfit(S, car) {
 export const daysInStock = (S, car) =>
   Math.floor((C.stamp(S.clock) - (car.arrived || car.bought?.at || 0)) / 24);
 
+/**
+ * What one car costs you a day just by being there.
+ *
+ * Rent is shared across the spaces, the floorplan charges on the money tied up
+ * in it, and the car itself is quietly getting older. None of it is dramatic
+ * on any one day, which is exactly why a dealer needs it in front of them: a
+ * car sitting for two months has eaten a chunk of its own margin and nothing
+ * on the screen said so.
+ */
+export function standingCost(S, car) {
+  const rent = pitch(S).rent / 30 / Math.max(1, slots(S));
+  const tied = (car.bought ? car.bought.price + (car.bought.delivery || 0) : 0) + (car.reconSpent || 0);
+  const interest = tied * K.value(S, 'fin') / 365;
+  // roughly 14% a year off a used car, which is the gentle end of the range
+  const depreciation = retail(S, car) * 0.14 / 365;
+  return {
+    rent, interest, depreciation,
+    total: rent + interest + depreciation
+  };
+}
+
+/** What it has cost you so far, standing there. */
+export const soFar = (S, car) => standingCost(S, car).total * daysInStock(S, car);
+
 /* ========================================================================
    The people who come to buy
    ======================================================================== */
@@ -611,16 +667,24 @@ function makeLead(S, car, rng) {
   const hidden = car.faults.filter(f => !car.disclosed.includes(f));
   const willSpot = hidden.filter(id =>
     rng() < type.nose * (0.35 + FAULT_BY_ID[id].hidden * 0.5));
-  return {
+  // Some buyers run the records themselves before they hand any money over,
+  // and a wound-back clock is the one thing they are all looking for.
+  const spotsClock = !!car.clocked && !car.clockTold
+    && rng() < clamp(0.26 + type.nose * 0.5, 0.2, 0.8);
+  const lead = {
     id: `${car.id}-${Math.round(C.stamp(S.clock))}`,
     carId: car.id, type, px, finance,
     who: personName(rng),
+    rival: CITIES[1 + Math.floor(rng() * (CITIES.length - 1))].name,
     ceiling: round(ceiling, 25),
     offer: round(Math.min(car.ask * (0.80 + rng() * 0.12), ceiling * 0.93), 25),
-    rounds: 0, patience: type.patience, spotted: willSpot, raised: false,
+    rounds: 0, patience: type.patience, spotted: willSpot, spotsClock, clockRaised: false, raised: false,
     done: false, state: 'open', at: C.stamp(S.clock),
     talk: []
   };
+  lead.queue = pickObjections(S, car, lead, rng);
+  lead.objection = null;
+  return lead;
 }
 
 function maybePx(S, type, rng, buying) {
@@ -668,6 +732,156 @@ export function setFinance(S, on) {
   return { ok: true };
 }
 
+/* ===================== what a buyer actually objects to =====================
+
+   A price is the last thing a buyer argues about. Before that they tell you
+   what is wrong with the car, and every one of those is answerable — but only
+   with something you actually did. The register check you paid for, the
+   stamps you checked, the work you had done, the afternoon spent cleaning it:
+   this is where all of it comes back, or does not.
+
+   An answer you cannot support is worse than saying nothing, because they can
+   tell, and the game lets them.
+*/
+
+export const OBJECTIONS = [
+  {
+    id: 'miles',
+    when: (S, car) => car.miles > 95000,
+    says: car => `“${Math.round(car.miles / 1000)} thousand is a lot of miles.”`,
+    answers: [
+      { id: 'book', text: 'Point at the service book',
+        holds: (S, car) => car.docs && car.docs.stamps >= 5,
+        good: '“It is all stamped. Whoever had it spent money on it.”',
+        bad:  '“There is barely anything in the book, is there.”' },
+      { id: 'motorway', text: 'They are motorway miles',
+        holds: (S, car) => car.miles / Math.max(1, 2024 - car.year) > 14000,
+        good:  '“Fifteen a year on a motorway is easier on a car than five round town.”',
+        bad:   '“That is not motorway use, that is just use.”' },
+      { id: 'drop', text: 'Take something off', money: 0.025,
+        holds: () => true, good: '“Fair enough. I will take it off the price.”' }
+    ]
+  },
+  {
+    id: 'history',
+    when: (S, car) => car.docs && car.docs.stamps <= 2,
+    says: () => '“There is next to nothing in the service book.”',
+    answers: [
+      { id: 'tests', text: 'Show the test record',
+        holds: (S, car) => car.docs && car.docs.mots.filter(m => m.result === 'pass').length >= 3,
+        good: '“It has gone through every test it has had. That tells you more than a stamp.”',
+        bad:  '“And it has failed tests too. No, thank you.”' },
+      { id: 'ourwork', text: 'Tell them what you have done to it',
+        holds: (S, car) => (car.reconSpent || 0) > 250,
+        good: '“I have had it through my own workshop. That is the recent history.”',
+        bad:  '“So nobody has touched it since.”' },
+      { id: 'drop', text: 'Take something off', money: 0.03, holds: () => true,
+        good: '“It is in the price, then.”' }
+    ]
+  },
+  {
+    id: 'crash',
+    when: (S, car) => true,
+    says: () => '“How do I know it has not been round a tree?”',
+    answers: [
+      { id: 'register', text: 'Show the register check',
+        holds: (S, car) => !!car.registerChecked,
+        good: '“I ran it myself before I bought it. There it is.”',
+        bad:  '“You have not checked. So neither of us knows.”' },
+      { id: 'look', text: 'Walk them round the panels',
+        holds: (S, car) => !car.recorded && !car.faults.includes('panel'),
+        good: '“Every gap is even. Nothing has been off it.”',
+        bad:  '“That wing has been painted, and you know it.”' }
+    ]
+  },
+  {
+    id: 'tired',
+    when: (S, car) => !car.valeted || !car.photos,
+    says: () => '“It is a bit tired, if I am honest.”',
+    answers: [
+      { id: 'valet', text: 'It has been gone over properly',
+        holds: (S, car) => !!car.valeted,
+        good: '“It has had a full day of cleaning. Look underneath the mats.”',
+        bad:  '“It has not even been hoovered.”' },
+      { id: 'drop', text: 'Take something off', money: 0.02, holds: () => true,
+        good: '“I will knock a bit off for the state of it.”' }
+    ]
+  },
+  {
+    id: 'cheaper',
+    when: (S, car) => true,
+    says: (car, lead) => `“There is one like it in ${lead.rival} for less.”`,
+    answers: [
+      { id: 'condition', text: 'Not in this condition',
+        holds: (S, car) => condition(car) >= 72,
+        good: '“Not at this condition, there is not. Go and look at it.”',
+        bad:  '“And this one is no better than theirs.”' },
+      { id: 'fixed', text: 'This one has had the work done',
+        holds: (S, car) => (car.reconSpent || 0) > 400 && !car.knownFaults.length,
+        good: '“This one has had the work done. Theirs has it all to come.”',
+        bad:  '“This one still needs work doing, though.”' },
+      { id: 'match', text: 'Match it', money: 0.035, holds: () => true,
+        good: '“I will meet them. Saves you the drive.”' }
+    ]
+  },
+  {
+    id: 'monthly',
+    when: (S, car) => S.financeOn && K.can(S, 'finance'),
+    says: () => '“It is more than I wanted to find in one go.”',
+    answers: [
+      { id: 'finance', text: 'Put it on finance',
+        holds: S => S.financeOn && K.can(S, 'finance'),
+        good: '“Then do not find it in one go. That is a few hundred a month.”',
+        bad:  '“I cannot pay cash for it.”' },
+      { id: 'drop', text: 'Take something off', money: 0.02, holds: () => true,
+        good: '“I will come down a bit.”' }
+    ]
+  }
+];
+
+/** Which of them this buyer is going to raise, in order. */
+function pickObjections(S, car, lead, rng) {
+  const live = OBJECTIONS.filter(o => { try { return o.when(S, car); } catch { return false; } });
+  const shuffled = live.sort(() => rng() - 0.5);
+  const howMany = clamp(Math.round(1 + lead.type.nose * 2.2), 1, 3);
+  return shuffled.slice(0, howMany).map(o => o.id);
+}
+
+/**
+ * Answer one. The ceiling moves on whether what you said was true, which the
+ * game checks against the car rather than taking your word for it.
+ */
+export function answer(S, lead, answerId) {
+  const car = S.stock.find(c => c.id === lead.carId);
+  const obj = OBJECTIONS.find(o => o.id === lead.objection);
+  if (!car || !obj) return { ok: false };
+  const a = obj.answers.find(x => x.id === answerId);
+  if (!a) return { ok: false };
+
+  let holds = false;
+  try { holds = !!a.holds(S, car); } catch { holds = false; }
+
+  lead.objection = null;
+  lead.answered = (lead.answered || 0) + 1;
+
+  if (a.money) {
+    lead.ceiling = round(lead.ceiling, 25);
+    lead.givenAway = (lead.givenAway || 0) + a.money;
+    return { ok: true, held: true, gave: a.money, said: a.good,
+             note: `You have offered ${(a.money * 100).toFixed(1)}% off to make it go away.` };
+  }
+  if (holds) {
+    lead.ceiling = round(lead.ceiling * (1 + 0.045 + lead.type.nose * 0.03), 25);
+    return { ok: true, held: true, said: a.good, ceiling: lead.ceiling,
+             note: 'That landed. They will go a little higher now.' };
+  }
+  // claiming something you cannot show costs you more than saying nothing
+  lead.ceiling = round(lead.ceiling * 0.93, 25);
+  S.rep = clamp(S.rep - 0.3 * K.value(S, 'rep'), 0, 100);
+  return { ok: true, held: false, said: a.bad, ceiling: lead.ceiling,
+           note: 'They could tell. That cost you.' };
+}
+
 /* ------------------------------------------------------------ the deal */
 
 export function counter(S, lead, price) {
@@ -676,6 +890,31 @@ export function counter(S, lead, price) {
   const rng = rngOf(S);
   lead.rounds++;
   price = round(price, 25);
+
+  // Anything they want to say about the car comes before anything they want
+  // to say about the price.
+  if (!lead.objection && lead.queue && lead.queue.length) {
+    const id = lead.queue.shift();
+    const obj = OBJECTIONS.find(o => o.id === id);
+    if (obj) {
+      lead.objection = id;
+      return { outcome: 'objection', objection: id,
+               said: obj.says(car, lead),
+               answers: obj.answers.map(a => ({ id: a.id, text: a.text, money: a.money || 0 })) };
+    }
+  }
+
+  // The records come first: a buyer who has checked the mileage is not going
+  // to start by talking about the tyres.
+  if (lead.spotsClock && !lead.clockRaised) {
+    lead.clockRaised = true;
+    car.clockKnown = true;
+    lead.ceiling = round(lead.ceiling * CLOCKED_PENALTY * 0.88, 25);
+    S.rep = clamp(S.rep - 3.5 * K.value(S, 'rep'), 0, 100);
+    return { outcome: 'clocked', ceiling: lead.ceiling,
+      said: '\u201cI have pulled the history. The clock does not match the records \u2014 '
+          + 'were you going to mention that?\u201d' };
+  }
 
   // they find something you did not mention
   if (lead.spotted.length && !lead.raised && rng() < 0.74) {
@@ -688,8 +927,11 @@ export function counter(S, lead, price) {
       said: `\u201cYou did not mention the ${FAULT_BY_ID[ids[0]].name.toLowerCase()}.\u201d` };
   }
 
-  if (price <= lead.ceiling) { sell(S, lead, car, price); return {
-    outcome: 'sold', price, profit: lead.lastProfit }; }
+  const promised = 1 - (lead.givenAway || 0);
+  if (price <= lead.ceiling * promised) {
+    sell(S, lead, car, price);
+    return { outcome: 'sold', price, profit: lead.lastProfit };
+  }
 
   const over = (price - lead.ceiling) / Math.max(1, lead.ceiling);
   const walk = clamp(over * 2.6 + (lead.rounds - 1) * 0.12
@@ -701,6 +943,25 @@ export function counter(S, lead, price) {
   const offer = round(Math.min(lead.ceiling, lead.offer + (price - lead.offer) * (0.3 + rng() * 0.3)), 25);
   lead.offer = offer;
   return { outcome: 'haggle', offer, said: `\u201c${money(offer)} is my limit.\u201d` };
+}
+
+/**
+ * Saying it before they find it. It costs most of the car's value, because a
+ * wound-back clock genuinely costs most of a car's value — but it is a sale
+ * you keep rather than a refund and a name you do not.
+ */
+export function discloseClock(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || !car.clocked) return { ok: false };
+  car.clockTold = true;
+  car.clockKnown = true;
+  for (const lead of S.leads.filter(l => l.carId === carId && !l.done)) {
+    lead.spotsClock = false;
+    lead.ceiling = round(lead.ceiling * CLOCKED_PENALTY, 25);
+  }
+  S.rep = clamp(S.rep + 0.5 * K.value(S, 'rep'), 0, 100);
+  note(S, `Put the mileage discrepancy on the ${carName(car)}'s advert.`, 'good');
+  return { ok: true, worth: Math.round(retail(S, car)) };
 }
 
 export function disclose(S, lead, faultId) {
@@ -742,7 +1003,14 @@ function sell(S, lead, car, price) {
   // weeks later; a slipping clutch is. Only what actually matters becomes a
   // debt, or every honest dealer who missed a stone chip gets punished as if
   // they had hidden a head gasket.
-  const weight = hidden.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+  let weight = hidden.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+  // Selling a wound-back car without saying so is not a missed fault. It is
+  // the one thing in here that can end the business, and it is weighted to
+  // say so: they will be back, and they will not be reasonable about it.
+  if (car.clocked && !car.clockTold) {
+    weight += 0.9;
+    S.pendingFraud = true;
+  }
   const MATERIAL = 0.035;
   if (weight < MATERIAL) {
     S.stats.honest++;
@@ -751,7 +1019,8 @@ function sell(S, lead, car, price) {
     // what you did not say is a debt, and it may well come due
     S.pending = S.pending || [];
     S.pending.push({ at: C.stamp(S.clock) + (36 + roll(S) * 400), price, weight, who: lead.who,
-                     car: carTitle(car), n: hidden.length });
+                     car: carTitle(car), n: hidden.length,
+                     fraud: !!(car.clocked && !car.clockTold) });
   }
   note(S, `Sold the ${carName(car)} for ${money(price)} \u2014 ` +
           `${profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(profit))}.`,
@@ -837,15 +1106,21 @@ export function tick(S, hours) {
     S.pending = (S.pending || []).filter(p => {
       if (p.at > now) return true;
       const rng = rngOf(S);
-      const chance = clamp(0.30 + p.weight * 0.9 - S.rep / 400, 0.05, 0.9);
+      const chance = p.fraud ? 0.92 : clamp(0.30 + p.weight * 0.9 - S.rep / 400, 0.05, 0.9);
       if (rng() < chance) {
-        const refund = Math.round(p.price * (0.35 + rng() * 0.35));
+        // a mileage claim is unwinding the whole sale, not knocking a bit off
+        const refund = p.fraud
+          ? Math.round(p.price * (0.95 + rng() * 0.15))
+          : Math.round(p.price * (0.35 + rng() * 0.35));
         S.cash -= refund;
         S.stats.comebacks++;
         S.stats.refunded = (S.stats.refunded || 0) + refund;
-        S.rep = clamp(S.rep - (2.4 + 1.4 * p.n) * K.value(S, 'rep'), 0, 100);
-        note(S, `${p.who} is back about the ${p.car}. ${money(refund)} back and your name with it.`, 'bad');
-        events.push({ kind: 'comeback', refund, who: p.who, car: p.car });
+        S.rep = clamp(S.rep - (p.fraud ? 26 : 2.4 + 1.4 * p.n) * K.value(S, 'rep'), 0, 100);
+        note(S, p.fraud
+          ? `${p.who} has had the ${p.car} checked. The mileage was wound back and they want `
+            + `the lot back \u2014 ${money(refund)}, and your name is round the trade by teatime.`
+          : `${p.who} is back about the ${p.car}. ${money(refund)} back and your name with it.`, 'bad');
+        events.push({ kind: 'comeback', refund, who: p.who, car: p.car, fraud: p.fraud });
       }
       return false;
     });
