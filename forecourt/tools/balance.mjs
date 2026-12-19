@@ -16,9 +16,11 @@ function worthFixing(G, car, id) {
   return value > repairCost(car, id) * 1.15;
 }
 
+/* finance: whether to offer it at all. px: what fraction of your own valuation
+   you are willing to allow on their car — over 1.0 means buying their problem. */
 const STRATEGIES = {
   /** Buys anything cheap, never inspects, never fixes, asks silly money. */
-  careless: {
+  careless: { finance: true, px: 1.14,
     maxBid: (G, lot, est) => est.mid * 0.9,
     inspect: () => false,
     fix: () => false,
@@ -28,7 +30,7 @@ const STRATEGIES = {
     disclose: false
   },
   /** Buys under trade, fixes what pays, prices at the market. */
-  sensible: {
+  sensible: { finance: true, px: 0.90,
     maxBid: (G, lot, est) => est.mid * 0.72,
     inspect: () => true,
     fix: worthFixing,
@@ -39,7 +41,7 @@ const STRATEGIES = {
   },
   /** Exactly `sensible`, except that it never mentions a fault. The clean
    *  A/B for whether honesty pays: everything else about the two is identical. */
-  quiet: {
+  quiet: { finance: false, px: 0,
     maxBid: (G, lot, est) => est.mid * 0.72,
     inspect: () => true,
     fix: worthFixing,
@@ -50,7 +52,7 @@ const STRATEGIES = {
   },
 
   /** Buys hard, fixes only the cheap stuff, hides the rest. */
-  sharp: {
+  sharp: { finance: true, px: 0.78,
     maxBid: (G, lot, est) => est.mid * 0.64,
     inspect: () => true,
     fix: (G, car, id) => FAULT_BY_ID[id].severity === 'cosmetic' && worthFixing(G, car, id),
@@ -135,10 +137,18 @@ function playDay(G, st, rng) {
   }
 
   // --- enquiries
+  if (st.finance !== undefined && G.financeOn !== st.finance) S.setFinance(G, st.finance);
   const leads = S.endDay(G);
   for (const lead of leads) {
     const car = G.stock.find(c => c.id === lead.carId);
     if (!car) continue;
+    // their car: what you allow is the first half of the deal
+    if (lead.px && st.px) {
+      globalThis.__pxSeen = (globalThis.__pxSeen || 0) + 1;
+      const seen = S.estimate(G, lead.px.car, 'trade').mid;
+      const r = S.offerPx(G, lead, Math.round(seen * st.px));
+      if (r.agreed) globalThis.__pxAgreed = (globalThis.__pxAgreed || 0) + 1;
+    }
     let price = car.ask;
     for (let round = 0; round < 6 && !lead.done; round++) {
       const res = S.counter(G, lead, price);
@@ -171,6 +181,7 @@ function run(strategyName, days, seed) {
   return {
     worth: S.netWorth(G), cash: G.cash, debt: G.debt, stock: G.stock.length,
     sold: G.stats.sold, bought: G.stats.bought, gross: G.stats.grossProfit,
+    px: G.stats.px, finance: G.stats.finance, badges: G.badges.length, level: G.level,
     recon: G.stats.recon, overheads: G.stats.overheads, interest: G.stats.interest,
     comebacks: G.stats.comebacks, rep: Math.round(G.reputation), over: G.over,
     perCar: G.stats.sold ? Math.round(G.stats.grossProfit / G.stats.sold) : 0
@@ -181,8 +192,9 @@ const DAYS = Number(process.argv[2] || 60);
 const RUNS = Number(process.argv[3] || 40);
 const median = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
+process.on('exit', () => console.log(`\npx offers ${globalThis.__pxSeen || 0}, agreed ${globalThis.__pxAgreed || 0}`));
 console.log(`${DAYS} days x ${RUNS} runs per strategy\n`);
-console.log('strategy  median worth   worst    best   sold  £/car  recon  comebacks  busted');
+console.log('strategy  median worth   worst    best   sold  £/car  recon  comebacks  busted  lvl  badges  px  fin');
 for (const name of Object.keys(STRATEGIES)) {
   const rs = [];
   for (let i = 0; i < RUNS; i++) rs.push(run(name, DAYS, 1000 + i * 77));
@@ -197,6 +209,10 @@ for (const name of Object.keys(STRATEGIES)) {
     String(median(rs.map(r => r.perCar)).toLocaleString()).padStart(6),
     String(median(rs.map(r => r.recon)).toLocaleString()).padStart(7),
     String(median(rs.map(r => r.comebacks))).padStart(10),
-    String(busted).padStart(7)
+    String(busted).padStart(7),
+    String(median(rs.map(r => r.level))).padStart(5),
+    String(median(rs.map(r => r.badges))).padStart(7),
+    String(median(rs.map(r => r.px))).padStart(4),
+    String(median(rs.map(r => r.finance))).padStart(4)
   );
 }

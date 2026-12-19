@@ -42,6 +42,10 @@ export function makeCar(rng, today, opts = {}) {
   if (opts.minList) pool = pool.filter(m => m.list >= opts.minList);
   if (!pool.length) pool = MODELS;
 
+  if (opts.older) {
+    const cheap = pool.filter(m => m.list <= 26000);
+    if (cheap.length) pool = cheap;
+  }
   const model = pool[Math.floor(rng() * pool.length)];
   const marque = MARQUES[model.m];
 

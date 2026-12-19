@@ -124,3 +124,64 @@ game.
 ## 13. Out of scope for v1
 Finance and part-exchange for the customer, a second site running itself,
 staff with names and moods, auctions against other players.
+
+
+## Skills and experience
+
+Experience comes only from things a dealer would call a good day's work:
+
+| What you did | Experience |
+|---|---|
+| Bought under the trade guide | `(guide − paid) / 40 + 12` |
+| Had a car properly inspected | `8 + 6` per fault found |
+| Sold a car | `max(6, profit / 25)` |
+| Sold it with nothing hidden | `+20` |
+| Won an achievement | `+60` |
+
+A level costs `round(240 × level^1.42)`, so levels get dearer and never stop.
+Each level pays one point. Points go into four skills, five tiers each:
+
+| Skill | Each tier |
+|---|---|
+| **Eye** | Appraisal band narrows (`+0.55/5` of full confidence); walk-round spots `+0.12` more faults |
+| **Talk** | Buyer ceiling `+1.6%`; chance they walk `−2.2` points |
+| **Nerve** | Floorplan interest `−9%`; borrowing room `+0.22 ×` net worth |
+| **Trade** | Auction fee `−0.6` points; workshop bill `−3.5%`; enquiries `+3.5%` |
+
+No tier only unlocks a badge. Every one of the twenty moves a number the player
+can watch move.
+
+## Part-exchange
+
+Roughly two buyers in five arrive in something they want rid of (never a trade
+buyer, and never when the pitch is full or the till is under £2,500). Their car
+is picked to be worth 30–75% of what they are buying, because people trade up.
+
+| | |
+|---|---|
+| What it is worth to you | `tradeValue` |
+| What they hope for | `worth × (1.12 … 1.38)` |
+| Least they will take | `worth × (0.86 … 1.02)` |
+
+The allowance is the dealer's to set, and it moves the rest of the deal:
+`ceiling × clamp(1 + (allowance − hopes)/hopes × 0.55, 0.82, 1.16)`. Offer under
+their floor and there is no part-exchange; offer far over and you have bought
+their problem at your own expense. On the sale they hand over the difference and
+their car joins your stock at exactly what you allowed.
+
+## Finance
+
+Switched on in the office. The house pays you in full and you keep
+**5.5%** of the price; the buyer pays **12.9% APR over 48 months**.
+Buyers answer the number in front of them, so a finance deal lifts the ceiling
+by **8.5%**. Appetite is per buyer type — first-car buyers 0.68, budget 0.58,
+family 0.52, enthusiasts 0.22, and trade and cash buyers never.
+
+## Achievements
+
+Twenty-four, each paying cash and 60 experience: selling 1/10/50 cars, margins
+of £1,000/£2,500/£5,000 on one sale, 10 and 30 straight sales, 70 and 85
+reputation, twenty sales without a comeback, twenty through the workshop, ten
+cars bought under the guide, one bought £2,000 under, thirty auction wins, 1 and
+10 part-exchanges, 1 and 15 finance deals, clearing the floorplan, ten cars on
+the pitch at once, three staff, £100,000 net worth, and level 10.

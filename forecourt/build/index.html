@@ -1,0 +1,3737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16110E">
+<title>Forecourt — Car Dealer</title>
+<style>
+/* Forecourt — its own stylesheet. Shares a visual language with the other
+   GoApps Lab games and not a single line of code with them. */
+
+
+:root{
+  --bg:#1A120C; --bg2:#1A1F4D; --bg3:#2A1E14;
+  --surf:rgba(255,255,255,.055); --surf2:rgba(255,255,255,.10);
+  --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.26);
+  --ink:#FFF6EE; --muted:#B6A48F;
+  --accent:#FF9A4D; --accent2:#7FD1C4; --good:#7FD1C4; --bad:#FF6B8B;
+  --r:22px;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;
+  --tab:calc(70px + env(safe-area-inset-bottom));
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+canvas{-webkit-user-drag:none}
+
+html,body{margin:0;height:100%;overflow:hidden}
+
+body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;touch-action:manipulation;
+  background:
+    radial-gradient(130% 80% at 50% -10%, #4A2D13 0%, rgba(74,45,19,0) 62%),
+    radial-gradient(90% 50% at 88% 8%, #2E2A1C 0%, rgba(46,42,28,0) 60%),
+    linear-gradient(180deg,#241A12 0%,#19120C 46%,#100B07 100%)}
+
+#app{position:relative;height:100svh;width:100%;max-width:560px;margin:0 auto;overflow:hidden}
+
+
+.screen{position:absolute;inset:0;display:none;flex-direction:column;
+  padding-top:env(safe-area-inset-top)}
+
+.screen.active{display:flex}
+
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:4px 20px calc(var(--tab) + 22px)}
+
+.screen.plain .scroll{padding-bottom:0}
+
+
+/* ------------------------------------------------------------ chrome */
+.bar{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 0 10px;min-height:56px}
+
+.bar-title{font-size:17px;font-weight:800;letter-spacing:.2px}
+
+.back{background:none;border:0;color:var(--ink);font-size:34px;line-height:1;
+  padding:0 14px 6px 0;cursor:pointer;font-family:var(--font);font-weight:300}
+
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:900;
+  letter-spacing:2.6px}
+
+.logo{width:24px;height:24px;border-radius:50%;flex:none;
+  background:
+    radial-gradient(circle at 34% 30%, #FFC08A 0 26%, rgba(0,0,0,0) 27%),
+    radial-gradient(circle at 66% 62%, #FF9A4D 0 22%, rgba(0,0,0,0) 23%),
+    linear-gradient(145deg,#7FD1C4,#C2742A);
+  box-shadow:0 4px 14px rgba(79,209,255,.4)}
+
+.streak{font-size:12.5px;font-weight:700;color:var(--accent);
+  background:rgba(255,154,77,.12);border:1px solid rgba(255,154,77,.3);
+  padding:7px 13px;border-radius:999px}
+
+
+/* -------------------------------------------------------------- home */
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;
+  padding:6px 0 16px}
+
+.hero-rank{text-align:center;margin-top:-6px}
+
+.rank-pill{display:inline-block;padding:7px 16px;border-radius:999px;font-size:11px;
+  font-weight:900;letter-spacing:1.6px;color:#1A1300;background:var(--accent);
+  box-shadow:0 6px 18px rgba(255,154,77,.3)}
+
+.hero-score{margin-top:14px;display:flex;align-items:baseline;justify-content:center;gap:9px}
+
+.hero-score b{font-size:54px;font-weight:900;letter-spacing:-2px;line-height:1}
+
+.hero-score span{font-size:13px;color:var(--muted);font-weight:600}
+
+.hero-next{font-size:12.5px;color:var(--muted);margin-top:7px}
+
+
+.cta{display:block;width:100%;border:0;border-radius:24px;padding:18px;cursor:pointer;
+  font-family:var(--font);color:#2A1405;margin:4px 0 14px;
+  background:linear-gradient(180deg,#FFC08A,#F07A22);
+  box-shadow:0 14px 30px rgba(255,154,77,.3),inset 0 -3px 0 rgba(0,0,0,.14)}
+
+.cta:active{transform:translateY(2px);box-shadow:0 8px 18px rgba(255,154,77,.26)}
+
+.cta-main{display:block;font-size:19px;font-weight:900;letter-spacing:2px}
+
+.cta-sub{display:block;font-size:12.5px;font-weight:600;opacity:.72;margin-top:3px}
+
+.cta.small{margin:0}
+
+
+.panel{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+  background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 16px;margin-bottom:14px;cursor:pointer;font-family:var(--font);color:var(--ink)}
+
+.panel:disabled{opacity:.5}
+
+.panel-ico{width:42px;height:42px;border-radius:14px;flex:none;background:var(--surf2);
+  background-size:22px;background-position:center;background-repeat:no-repeat}
+
+.ico-daily{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFC53D' stroke-width='2.2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>")}
+
+.panel-txt{flex:1;min-width:0}
+
+.panel-txt b{display:block;font-size:15.5px;font-weight:700}
+
+.panel-txt span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.panel-go{font-size:26px;color:var(--muted);font-weight:300}
+
+
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+  padding:17px;margin-bottom:14px}
+
+.card-h{font-size:11px;font-weight:800;letter-spacing:1.6px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:10px}
+
+.card canvas{display:block;width:100%;height:auto}
+
+.learn-top{display:flex;align-items:baseline;justify-content:space-between}
+
+.learn-top b{font-size:30px;font-weight:900;letter-spacing:-1px}
+
+.learn-top span{font-size:13px;color:var(--muted);margin-left:8px}
+
+.learn-pct{font-size:15px;font-weight:800;color:var(--accent2)}
+
+.learn-track{height:9px;background:rgba(0,0,0,.3);border-radius:5px;overflow:hidden;margin:12px 0 9px}
+
+.learn-track i{display:block;height:100%;width:0;border-radius:5px;
+  background:linear-gradient(90deg,#7FD1C4,#FF9A4D);transition:width .7s cubic-bezier(.2,.9,.3,1)}
+
+.learn-note{font-size:12px;color:var(--muted)}
+
+
+/* ------------------------------------------------------------- modes */
+.mode-card{display:flex;align-items:center;gap:15px;width:100%;text-align:left;
+  background:var(--surf);border:1px solid var(--line);border-radius:var(--r);
+  padding:17px;margin-bottom:13px;cursor:pointer;font-family:var(--font);color:var(--ink)}
+
+.mode-card.on{border-color:var(--accent);background:rgba(255,154,77,.1)}
+
+.mode-ico{width:50px;height:50px;border-radius:16px;flex:none;display:flex;
+  align-items:center;justify-content:center;background:var(--surf2)}
+
+.mode-ico svg{width:26px;height:26px}
+
+.mode-meta{flex:1;min-width:0}
+
+.mode-meta b{display:block;font-size:17px;font-weight:800}
+
+.mode-meta span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+
+.mode-best{flex:none;text-align:right}
+
+.mode-best b{display:block;font-size:19px;font-weight:900}
+
+.mode-best span{font-size:9.5px;color:var(--muted);letter-spacing:1px}
+
+
+.lead{font-size:14px;color:var(--muted);line-height:1.55;margin:2px 0 20px}
+
+
+/* --------------------------------------------------------------- run */
+.hud{display:flex;justify-content:space-between;padding:16px 20px 6px}
+
+.hud-cell.c{text-align:center}
+.hud-cell.r{text-align:right}
+
+.hud-v{font-size:28px;font-weight:900;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+
+.hud-v.accent{color:var(--accent)}
+
+.hud-k{font-size:10px;font-weight:700;letter-spacing:1.5px;color:var(--muted);margin-top:3px}
+
+.prog{height:4px;background:rgba(0,0,0,.32);margin:8px 20px 0;border-radius:3px}
+
+.prog i{display:block;height:100%;width:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent))}
+
+.stage{flex:1;margin:14px 14px 0;border-radius:26px;position:relative;overflow:hidden;
+  background:rgba(0,0,0,.2);border:1px solid var(--line)}
+
+#cv{display:block;width:100%;height:100%;touch-action:none}
+
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;padding:18px;pointer-events:none}
+
+.ov>*{pointer-events:auto}
+
+.foot{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
+
+.foot-hint{font-size:12.5px;color:var(--muted);max-width:64%;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+
+.pill{background:none;border:1.4px solid var(--line2);color:var(--ink);border-radius:999px;
+  padding:11px 20px;font-family:var(--font);font-size:11.5px;font-weight:800;
+  letter-spacing:1.2px;cursor:pointer}
+
+.cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(14,20,48,.9);z-index:5}
+
+.cd[hidden]{display:none}
+
+.cd span{font-size:104px;font-weight:900;color:var(--accent);letter-spacing:-5px}
+
+
+/* ----------------------------------------------------------- answers */
+.ov-wrap{width:100%;max-width:430px}
+
+.ov-q{font-size:27px;font-weight:800;text-align:center;line-height:1.24;margin-bottom:20px}
+
+.ov-grid{display:grid;gap:11px;width:100%}
+
+.ov-opt{background:var(--surf2);border:2px solid var(--line);color:var(--ink);
+  border-radius:20px;padding:20px;font-family:var(--font);font-size:17.5px;font-weight:700;
+  cursor:pointer;text-align:center;transition:border-color .12s,background .12s}
+
+.ov-opt:active{transform:scale(.99)}
+
+.ov-opt.right{border-color:var(--good);background:rgba(255,154,77,.2);color:var(--good)}
+
+.ov-opt.wrong{border-color:var(--bad);background:rgba(255,107,139,.2);color:var(--bad)}
+
+.ov-note{font-size:12.5px;font-weight:700;letter-spacing:1.2px;color:var(--muted);
+  text-align:center;margin-top:14px}
+from{opacity:0;transform:scale(.96)}
+to{opacity:1;transform:scale(1)}
+
+
+/* ------------------------------------------------------------ result */
+.res-kicker{font-size:11.5px;font-weight:900;letter-spacing:2.2px;color:var(--muted);
+  margin-top:26px}
+
+.res-score{font-size:84px;font-weight:900;letter-spacing:-4px;line-height:1;margin:10px 0 12px;
+  background:linear-gradient(180deg,#FFD9B8,#FF9A4D);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+
+.res-badge{display:inline-block;padding:8px 18px;border-radius:999px;font-size:11.5px;
+  font-weight:900;letter-spacing:1.4px;border:1.6px solid var(--line2);color:var(--muted)}
+
+.res-metric{font-size:14px;color:var(--muted);margin:14px 0 4px}
+
+.bars{text-align:left;margin:22px 0 6px}
+
+.bar{margin-bottom:15px}
+
+.bar-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:10px}
+
+.bar-t span:first-child{font-size:12.5px;font-weight:600;color:var(--muted)}
+
+.bar-t span:last-child{font-size:13.5px;font-weight:800}
+
+.bar-track{height:7px;background:rgba(0,0,0,.3);border-radius:4px;overflow:hidden}
+
+.bar-fill{height:100%;width:0;border-radius:4px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width .55s cubic-bezier(.2,.9,.3,1)}
+
+.new-mission{border:1.6px solid var(--accent);background:rgba(255,154,77,.1);
+  border-radius:18px;padding:14px 16px;margin:14px 0;font-size:13.5px;font-weight:700;
+  color:var(--accent);text-align:left}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:16px 0 0}
+
+
+.ghost{background:var(--surf);border:1.4px solid var(--line);color:var(--ink);
+  border-radius:20px;padding:17px;font-family:var(--font);font-size:14px;font-weight:800;
+  cursor:pointer}
+
+.ghost.wide{width:100%;margin-top:12px}
+
+.ghost.danger{color:var(--bad);border-color:rgba(255,107,139,.4)}
+
+.ghost:active{transform:scale(.99)}
+
+
+/* ------------------------------------------------------- atlas, etc. */
+.search{width:100%;background:var(--surf);border:1.6px solid var(--line);color:var(--ink);
+  border-radius:18px;padding:16px;font-family:var(--font);font-size:15.5px;
+  -webkit-user-select:text;user-select:text;margin-bottom:12px}
+
+.hint-line{font-size:12.5px;color:var(--muted);line-height:1.55;margin:8px 2px 12px}
+
+
+.rec{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+
+.rec:last-child{border-bottom:0}
+
+.rec .pos{width:24px;flex:none;font-size:13px;font-weight:900;color:var(--muted);text-align:right}
+
+.rec .pos.top{color:var(--accent)}
+
+.rec .who{flex:1;min-width:0}
+
+.rec .who b{display:block;font-size:14px;font-weight:700}
+
+.rec .who span{font-size:11.5px;color:var(--muted)}
+
+.rec .sc{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+
+.stat-row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;
+  border-bottom:1px solid var(--line);font-size:14px}
+
+.stat-row:last-child{border-bottom:0}
+
+.stat-row span:first-child{color:var(--muted);font-weight:600;font-size:13px}
+
+.stat-row span:last-child{font-weight:800}
+
+.mission{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+
+.mission:last-child{border-bottom:0}
+
+.mission .tick{width:23px;height:23px;flex:none;border-radius:50%;border:2px solid var(--line2)}
+
+.mission.done .tick{background:var(--good);border-color:var(--good);position:relative}
+
+.mission.done .tick::after{content:'';position:absolute;left:7px;top:3px;width:5px;height:10px;
+  border:solid #1A120C;border-width:0 2.4px 2.4px 0;transform:rotate(45deg)}
+
+.mission .txt{flex:1;font-size:13.5px;font-weight:600;line-height:1.4}
+
+.mission.done .txt{color:var(--muted)}
+
+.row-toggle{display:flex;align-items:center;justify-content:space-between;background:var(--surf);
+  border:1px solid var(--line);border-radius:var(--r);padding:16px 17px;margin-bottom:12px;
+  font-size:15px;font-weight:700}
+
+input[type=checkbox]{width:48px;height:28px;appearance:none;background:rgba(0,0,0,.35);
+  border-radius:999px;position:relative;cursor:pointer;transition:background .2s}
+
+input[type=checkbox]:checked{background:var(--good)}
+
+input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;
+  border-radius:50%;background:#fff;transition:transform .2s}
+
+input[type=checkbox]:checked::after{transform:translateX(20px)}
+
+
+/* -------------------------------------------------------------- tabs */
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;z-index:6;
+  background:rgba(12,16,40,.92);backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+
+.tabs.hidden{display:none}
+
+.tabs button{flex:1;background:none;border:0;padding:11px 0 9px;cursor:pointer;
+  color:var(--muted);font-family:var(--font)}
+
+.tabs button.on{color:var(--accent)}
+
+.tabs i{display:block;width:22px;height:22px;margin:0 auto 5px;background:currentColor;
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:center;mask-position:center}
+
+.tabs span{display:block;font-size:10.5px;font-weight:700}
+
+.t-play{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>")}
+
+.t-atlas{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18'/></svg>")}
+
+.t-rec{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 20h4v-7H4zM10 20h4V4h-4zM16 20h4v-11h-4z'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 20h4v-7H4zM10 20h4V4h-4zM16 20h4v-11h-4z'/></svg>")}
+
+.t-more{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='5' cy='12' r='2'/><circle cx='12' cy='12' r='2'/><circle cx='19' cy='12' r='2'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='5' cy='12' r='2'/><circle cx='12' cy='12' r='2'/><circle cx='19' cy='12' r='2'/></svg>")}
+
+
+/* ---------------------------------------------------------------- ads */
+.ad-layer{position:fixed;inset:0;background:rgba(8,11,28,.92);z-index:50;display:flex;
+  align-items:center;justify-content:center;padding:24px}
+
+.ad-box{background:#1A2149;border:1.6px solid var(--line);border-radius:26px;padding:26px;
+  max-width:420px;width:100%;text-align:center}
+
+.ad-tag{font-size:9.5px;font-weight:900;letter-spacing:1.6px;color:var(--muted);margin-bottom:16px}
+
+.ad-title{font-size:21px;font-weight:900;margin-bottom:10px}
+
+.ad-body{font-size:13.5px;line-height:1.6;color:var(--muted);margin-bottom:22px}
+
+.ad-skip{background:var(--surf2);color:var(--ink);border:0;border-radius:999px;padding:15px 28px;
+  font-family:var(--font);font-size:13px;font-weight:900;cursor:pointer;min-width:100px}
+
+.ad-skip.primary{background:var(--accent);color:#2A1405}
+
+.ad-skip:disabled{opacity:.5;cursor:default}
+
+.ad-row{display:flex;gap:10px;justify-content:center}
+
+.ad-reward{font-size:11.5px;font-weight:800;color:var(--accent);margin-top:14px}
+/* ------------------------------------------------------------ hero art */
+.hero-art{width:min(86vw,420px);height:168px;display:block;margin:4px auto 10px;
+  filter:drop-shadow(0 16px 34px rgba(0,0,0,.42))}
+
+/* ------------------------------------------------------------- courses */
+.chapter{margin:0 0 26px}
+.chapter-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 4px}
+.chapter-h b{font-size:17px;font-weight:900;letter-spacing:-.2px}
+.chapter-h span{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted)}
+.chapter-note{font-size:12.5px;color:var(--muted);margin:0 2px 13px}
+.chapter.locked{opacity:.55}
+.lock-note{display:flex;align-items:center;gap:10px;background:var(--surf);
+  border:1px dashed var(--line2);border-radius:18px;padding:16px;
+  font-size:13px;color:var(--muted)}
+
+.course-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.course{display:block;width:100%;text-align:left;background:var(--surf);
+  border:1.5px solid var(--line);border-radius:20px;padding:12px;cursor:pointer;
+  color:var(--ink);font-family:var(--font)}
+.course:active{transform:scale(.99)}
+.course:disabled{opacity:.45;cursor:default}
+.course.done{border-color:rgba(255,154,77,.45)}
+.course-thumb{display:block;width:100%;height:104px;border-radius:13px;
+  background:rgba(0,0,0,.26)}
+.course-n{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  margin-top:10px;font-size:14px;font-weight:800;letter-spacing:-.1px}
+.course-n i{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);
+  letter-spacing:.6px}
+.course-b{font-size:11.5px;color:var(--muted);margin-top:3px;
+  font-variant-numeric:tabular-nums}
+.stars{display:inline-flex;gap:3px;margin-top:7px}
+.stars i{width:13px;height:13px;display:block;background:rgba(255,255,255,.17);
+  -webkit-mask-image:var(--star);mask-image:var(--star);
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.stars i.on{background:var(--accent)}
+.stars.big i{width:30px;height:30px}
+:root{--star:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z'/></svg>")}
+.stars-mini{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--accent)}
+.stars-mini::before{content:'';width:15px;height:15px;background:var(--accent);
+  -webkit-mask-image:var(--star);mask-image:var(--star);
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+
+/* star targets on the result screen */
+.targets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 4px}
+.target{background:var(--surf);border:1px solid var(--line);border-radius:15px;
+  padding:11px 8px;text-align:center}
+.target.met{border-color:var(--accent);background:rgba(255,154,77,.1)}
+.target b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.target span{display:block;font-size:9.5px;letter-spacing:.8px;color:var(--muted);margin-top:3px;
+  font-weight:800}
+#resStars{margin:14px 0 2px}
+
+/* course rows on the records screen */
+.crec{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+.crec:last-child{border-bottom:0}
+.crec b{flex:1;font-size:13.5px;font-weight:700}
+.crec .t{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* the Courses tab icon */
+.t-course{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M7 3h10l-1.5 18h-7z'/><path d='M7.9 11h8.2'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M7 3h10l-1.5 18h-7z'/><path d='M7.9 11h8.2'/></svg>")}
+
+/* the Challenges tab icon: a glass with a level in it */
+.t-course{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M7 3h10l-1.5 18h-7z'/><path d='M7.9 11h8.2'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M7 3h10l-1.5 18h-7z'/><path d='M7.9 11h8.2'/></svg>")}
+.hero-art{height:184px}
+
+/* A <button> shrinks to its content unless told otherwise, which left the
+   progress card narrower than the panels around it. */
+button.card{display:block;width:100%;text-align:left}
+
+/* =====================================================================
+   Forecourt's own components. This game is numbers and lists rather than
+   a canvas, so it needs a vocabulary the arcade games never did: a money
+   bar that is always on screen, stock cards, an auction clock, a deal.
+   ===================================================================== */
+
+/* ------------------------------------------------------------- top bar */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  background:linear-gradient(180deg,rgba(26,18,12,.97),rgba(26,18,12,.86) 72%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.t-date b{display:block;font-size:15px;font-weight:800;letter-spacing:-.2px}
+.t-date span{display:block;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted)}
+.t-money{display:flex;gap:16px;text-align:right}
+.t-money b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.t-money span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.9px;color:var(--muted);text-transform:uppercase}
+.t-cash b{color:var(--accent)}
+.t-money.warn .t-cash b{color:var(--bad)}
+
+/* ----------------------------------------------------------- lot cards */
+.lot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 2px 14px}
+.lot-head b{display:block;font-size:19px;font-weight:900;letter-spacing:-.3px}
+.lot-head span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+
+.stock{display:block;width:100%;text-align:left;background:var(--surf);border:1.5px solid var(--line);
+  border-radius:20px;padding:14px;margin-bottom:11px;color:var(--ink);font-family:var(--font);cursor:pointer}
+.stock:active{transform:scale(.995)}
+.stock.flag{border-color:rgba(255,107,139,.5)}
+.stock-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.stock-n{font-size:15.5px;font-weight:800;letter-spacing:-.15px;line-height:1.25}
+.stock-sub{font-size:12px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+.stock-ask{text-align:right;flex:0 0 auto}
+.stock-ask b{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.stock-ask span{display:block;font-size:10px;letter-spacing:.7px;color:var(--muted);font-weight:800}
+.stock-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.3px;
+  padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+.chip.good{background:rgba(127,209,196,.16);color:var(--accent2)}
+.chip.warn{background:rgba(255,154,77,.16);color:var(--accent)}
+.chip.bad{background:rgba(255,107,139,.16);color:var(--bad)}
+.chip.work{background:rgba(255,255,255,.12);color:#fff}
+.meter{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:11px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+
+.empty{text-align:center;padding:30px 18px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.empty p{font-size:13.5px;line-height:1.55;margin:0 auto;max-width:34ch}
+
+/* --------------------------------------------------------- buy listing */
+.buyrow{display:block;width:100%;text-align:left;background:var(--surf);border:1.5px solid var(--line);
+  border-radius:20px;padding:14px;margin-bottom:11px;color:var(--ink);font-family:var(--font);cursor:pointer}
+.buyrow:disabled{opacity:.45}
+.buyrow .stock-sub{margin-top:4px}
+.price-tag{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--accent)}
+.price-tag small{display:block;font-size:10px;letter-spacing:.8px;color:var(--muted);font-weight:800}
+
+/* -------------------------------------------------------------- seller */
+.quote{font-size:13.5px;line-height:1.6;color:var(--ink);background:rgba(255,255,255,.05);
+  border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:10px 13px;margin:12px 0}
+
+/* ------------------------------------------------------------- auction */
+.auction{display:flex;flex-direction:column;justify-content:center;gap:16px;height:100%;
+  padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+.au-head{text-align:center}
+.au-title{font-size:21px;font-weight:900;letter-spacing:-.3px}
+.au-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.au-price{text-align:center;margin:4px 0}
+.au-price span{display:block;font-size:54px;font-weight:900;letter-spacing:-2px;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff,#FFC08A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.au-price em{display:block;font-style:normal;font-size:11px;font-weight:800;letter-spacing:1.4px;
+  color:var(--muted);text-transform:uppercase;margin-top:2px}
+.au-price.yours em{color:var(--accent2)}
+.au-meter{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.au-meter i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));
+  border-radius:99px;transition:width .18s linear}
+.au-est{text-align:center;font-size:13px;color:var(--muted)}
+.au-est b{color:var(--ink);font-variant-numeric:tabular-nums}
+.au-faults{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:24px}
+.au-actions{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+
+/* ---------------------------------------------------------- the car page */
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.spec div{background:var(--surf);border:1px solid var(--line);border-radius:15px;padding:11px 12px}
+.spec b{display:block;font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.spec span{display:block;font-size:10.5px;letter-spacing:.7px;color:var(--muted);font-weight:800;
+  text-transform:uppercase;margin-top:3px}
+
+.fault{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+.fault:last-child{border-bottom:0}
+.fault-n{flex:1;font-size:14px;font-weight:700}
+.fault-n em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.fault-c{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.fault input{width:20px;height:20px;accent-color:var(--accent)}
+.sev{width:8px;height:8px;border-radius:99px;flex:0 0 auto}
+.sev.cosmetic{background:#6B77A6}.sev.wear{background:var(--accent2)}
+.sev.mechanical{background:var(--accent)}.sev.serious{background:var(--bad)}
+
+.price-set{display:flex;align-items:center;gap:12px;margin:14px 0 6px}
+.price-set input[type=range]{flex:1;accent-color:var(--accent)}
+.price-now{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;min-width:104px;text-align:right}
+.price-note{font-size:12.5px;color:var(--muted);text-align:center;margin-bottom:4px}
+
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+
+/* ----------------------------------------------------------------- deal */
+.buyer{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.buyer-ico{width:44px;height:44px;border-radius:14px;background:rgba(255,154,77,.16);display:grid;
+  place-items:center;font-size:19px;font-weight:900;color:var(--accent);flex:0 0 auto}
+.buyer b{display:block;font-size:16px;font-weight:800}
+.buyer span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.talk{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.said{max-width:86%;font-size:14px;line-height:1.5;padding:11px 14px;border-radius:17px}
+.said.them{align-self:flex-start;background:var(--surf);border:1px solid var(--line);border-bottom-left-radius:6px}
+.said.you{align-self:flex-end;background:rgba(255,154,77,.17);color:#FFD9B8;border-bottom-right-radius:6px}
+.said.note{align-self:center;background:transparent;color:var(--muted);font-size:12.5px;text-align:center;padding:2px}
+
+/* --------------------------------------------------------------- office */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;
+  border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row-n{font-size:14px;font-weight:700}
+.row-n em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.row-v{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.row-v.pos{color:var(--accent2)}.row-v.neg{color:var(--bad)}
+.mini{font-size:11.5px;font-weight:800;letter-spacing:.4px;padding:7px 13px;border-radius:999px;
+  background:rgba(255,255,255,.09);color:var(--ink);border:0;font-family:var(--font);cursor:pointer}
+.mini:disabled{opacity:.4}
+.mini.go{background:var(--accent);color:#2A1405}
+
+.bar-note{font-size:12px;color:var(--muted);font-weight:700}
+
+/* --------------------------------------------------------------- market */
+.mbar{display:flex;align-items:center;gap:10px;padding:8px 0}
+.mbar-n{width:84px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.mbar-t{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.mbar-t i{position:absolute;top:0;bottom:0;border-radius:99px}
+.mbar-t i.up{background:var(--accent2)}
+.mbar-t i.down{background:var(--bad)}
+.mbar-v{width:46px;text-align:right;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.mid-line{position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.22)}
+
+.news{padding:11px 0;border-bottom:1px solid var(--line)}
+.news:last-child{border-bottom:0}
+.news b{display:block;font-size:14px;font-weight:800}
+.news span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+
+/* ---------------------------------------------------------------- toast */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 88px);
+  z-index:60;background:#2A1E14;border:1px solid var(--line2);color:var(--ink);
+  padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:700;max-width:86vw;text-align:center;
+  box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.toast.good{border-color:rgba(127,209,196,.6)}
+.toast.bad{border-color:rgba(255,107,139,.6)}
+
+/* the tab icons */
+.t-lot{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M3 14l2-5a2 2 0 012-1.4h10A2 2 0 0119 9l2 5v4h-3v-2H6v2H3z'/><circle cx='7.5' cy='14.5' r='1.2' fill='black'/><circle cx='16.5' cy='14.5' r='1.2' fill='black'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><path d='M3 14l2-5a2 2 0 012-1.4h10A2 2 0 0119 9l2 5v4h-3v-2H6v2H3z'/><circle cx='7.5' cy='14.5' r='1.2' fill='black'/><circle cx='16.5' cy='14.5' r='1.2' fill='black'/></svg>")}
+.t-buy{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M4 7h16l-1.5 12h-13z'/><path d='M9 7a3 3 0 016 0'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M4 7h16l-1.5 12h-13z'/><path d='M9 7a3 3 0 016 0'/></svg>")}
+.t-market{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 16l5-6 4 4 7-8'/><path d='M15 6h5v5'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 16l5-6 4 4 7-8'/><path d='M15 6h5v5'/></svg>")}
+.t-office{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><rect x='3' y='8' width='18' height='12' rx='2'/><path d='M9 8V6a2 2 0 012-2h2a2 2 0 012 2v2'/></svg>");
+  mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'><rect x='3' y='8' width='18' height='12' rx='2'/><path d='M9 8V6a2 2 0 012-2h2a2 2 0 012 2v2'/></svg>")}
+
+/* The money bar is fixed over the screens, which are absolutely positioned,
+   so every scroller starts below it. The auction hides the bar and gets the
+   space back. */
+.top{position:absolute;left:0;right:0;top:0}
+.top.hidden{display:none}
+.screen .scroll{padding-top:66px}
+.screen[data-screen="auction"] .scroll,
+.screen.plain .scroll{padding-top:0}
+.tabs{background:rgba(25,18,12,.94)}
+
+/* ---------------------------------------------------------------- intro */
+.intro{position:absolute;inset:0;z-index:70;display:grid;place-items:center;padding:24px;
+  background:rgba(8,6,4,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.intro[hidden]{display:none}
+.intro-box{width:100%;max-width:400px;background:var(--surf2,#241A12);border:1px solid var(--line2);
+  border-radius:26px;padding:24px 22px 20px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.intro-step h3{font-size:21px;font-weight:900;letter-spacing:-.4px;margin:0 0 10px}
+.intro-step p{font-size:14.5px;line-height:1.62;color:var(--muted);margin:0 0 6px}
+.intro-step p b{color:var(--ink);font-weight:700}
+.intro-dots{display:flex;gap:6px;justify-content:center;margin:18px 0 14px}
+.intro-dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.2)}
+.intro-dots i.on{background:var(--accent);width:18px}
+
+/* ------------------------------------------------------------ car art */
+.car-art{display:block;width:100%;height:92px;margin:-2px 0 10px}
+.car-art.small{height:74px;margin:-2px 0 8px}
+.car-art.big{height:132px;margin:2px 0 6px}
+.hero-car{position:relative;background:
+    radial-gradient(90% 120% at 50% 110%, rgba(255,154,77,.14), transparent 70%),
+    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  border:1px solid var(--line);border-radius:22px;padding:8px 10px 10px;margin-bottom:4px}
+.hero-badge{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:7px}
+.hero-badge canvas{width:26px;height:26px;display:block}
+.hero-badge span{font-size:11.5px;font-weight:800;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+
+/* --------------------------------------------------- condition and class */
+.cond{display:flex;align-items:center;gap:8px;margin-top:11px}
+.cond-t{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.cond-t i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.cond.ok .cond-t i{background:#7FD1C4}
+.cond.mid .cond-t i{background:var(--accent)}
+.cond.bad .cond-t i{background:var(--bad)}
+.cond.ok .cond-v{color:#7FD1C4}
+.cond.bad .cond-v{color:var(--bad)}
+.cond-v{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.cond-k{font-size:10px;font-weight:800;letter-spacing:.7px;color:var(--muted);text-transform:uppercase}
+
+.dot{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.seg-city{background:#7FD1C4}.seg-family{background:#FF9A4D}.seg-estate{background:#C9A227}
+.seg-exec{background:#C9A9FF}.seg-suv{background:#5BA3F5}.seg-sports{background:#FF6B8B}
+.seg-van{background:#9AA2B1}.seg-ev{background:#59D98B}
+
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip-f{flex:0 0 auto;font-size:12px;font-weight:800;letter-spacing:.2px;padding:7px 12px;
+  border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted);border:1px solid transparent;
+  font-family:var(--font);cursor:pointer}
+.chip-f.on{background:rgba(255,154,77,.17);color:var(--accent);border-color:rgba(255,154,77,.4)}
+
+.t-pill{display:inline-flex;align-items:center;margin-top:5px;font-size:10.5px;font-weight:800;
+  letter-spacing:.3px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+
+/* ------------------------------------------------------------- the level */
+.t-level{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:74px}
+.t-level b{font-size:15px;font-weight:900;line-height:1}
+.t-level b::before{content:'LV ';font-size:9px;font-weight:800;letter-spacing:.8px;color:var(--muted)}
+.t-xp{display:block;width:62px;height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.t-xp i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.t-level em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.5px;color:var(--muted);
+  text-transform:uppercase}
+.t-level em.ready{color:var(--accent)}
+
+.pips{display:inline-flex;gap:4px;margin-top:6px}
+.pips i{width:16px;height:4px;border-radius:99px;background:rgba(255,255,255,.14)}
+.pips i.on{background:var(--accent)}
+
+/* --------------------------------------------- part-exchange and finance */
+.px-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;padding:14px;margin:12px 0}
+.px-h{font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--muted);text-transform:uppercase}
+.car-art.tiny{width:100%;height:76px;margin:6px 0 2px}
+.px-hope{margin:4px 0 10px;font-size:13px;line-height:1.5;color:var(--ink)}
+.price-set.tight{margin:0 0 8px}
+.price-now.small{font-size:20px}
+.px-done{background:rgba(127,209,196,.12);border:1px solid rgba(127,209,196,.3);color:var(--good);
+  border-radius:14px;padding:10px 13px;margin:10px 0;font-size:13px;font-weight:700}
+.px-done.fin{background:rgba(255,160,70,.1);border-color:rgba(255,160,70,.3);color:var(--accent)}
+.price-note em{font-style:normal;color:var(--muted);font-weight:700;font-size:12px}
+
+/* ------------------------------------------------------------- the shelf */
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.badge{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:14px;
+  padding:10px 11px;opacity:.5}
+.badge.on{opacity:1;background:rgba(255,160,70,.1);border-color:rgba(255,160,70,.28)}
+.badge b{display:block;font-size:12.5px;font-weight:800;line-height:1.25}
+.badge span{display:block;font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:3px}
+.badge em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--accent);margin-top:5px}
+.badge.on em::after{content:' ✓'}
+
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================== TOP BAR ============================ -->
+  <header class="top" id="top">
+    <div class="t-date"><b id="tDate">Mon 6 Jan</b><span id="tDay">Day 1</span>
+      <span class="t-pill" id="tMarket"></span></div>
+    <div class="t-level"><b id="tLevel">1</b><span class="t-xp"><i id="tXpBar"></i></span>
+      <em id="tPoints"></em></div>
+    <div class="t-money">
+      <div class="t-cash"><b id="tCash">£9,000</b><span>cash</span></div>
+      <div class="t-worth"><b id="tWorth">£9,000</b><span>net worth</span></div>
+    </div>
+  </header>
+
+  <!-- ================================ LOT ============================== -->
+  <section class="screen" data-screen="lot">
+    <div class="scroll">
+      <div class="lot-head">
+        <div><b id="lotName">The old yard</b><span id="lotSlots">0 of 3 spaces used</span></div>
+        <button class="pill ghost" id="toOffice">Office</button>
+      </div>
+      <div id="stockList"></div>
+      <div id="lotEmpty" class="empty">
+        <b>Nothing on the pitch.</b>
+        <p>An empty forecourt costs the same as a full one. Go and buy something.</p>
+      </div>
+      <button class="cta" id="endDay"><span class="cta-main">FINISH THE DAY</span><span class="cta-sub" id="endSub">Lock up and see who rang</span></button>
+      <div class="card" id="newsCard"></div>
+    </div>
+  </section>
+
+  <!-- ================================ BUY ============================== -->
+  <section class="screen" data-screen="buy">
+    <div class="scroll">
+      <header class="bar"><button class="back" data-go="lot">‹</button>
+        <div class="bar-title">Buying</div><span class="bar-note" id="buyRoom"></span></header>
+      <div class="seg" id="buyTabs">
+        <button data-buytab="auction" class="on">Auction</button>
+        <button data-buytab="private">Private ads</button>
+      </div>
+      <div id="buyList"></div>
+      <p class="hint-line" id="buyHint"></p>
+    </div>
+  </section>
+
+  <!-- ============================== AUCTION ============================ -->
+  <section class="screen plain" data-screen="auction">
+    <div class="auction">
+      <canvas class="car-art big" id="auArt" data-art=""></canvas>
+      <div class="au-head">
+        <div class="au-title" id="auTitle"></div>
+        <div class="au-sub" id="auSub"></div>
+      </div>
+      <div class="au-price"><span id="auPrice">£0</span><em id="auWho">reserve</em></div>
+      <div class="au-meter"><i id="auMeter"></i></div>
+      <div class="au-est" id="auEst"></div>
+      <div class="au-faults" id="auFaults"></div>
+      <div class="au-actions">
+        <button class="cta" id="auBid"><span class="cta-main" id="auBidLabel">BID</span></button>
+        <button class="ghost wide" id="auOut">Let it go</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================ CAR ============================== -->
+  <section class="screen" data-screen="car">
+    <div class="scroll">
+      <header class="bar"><button class="back" data-go="lot">‹</button>
+        <div class="bar-title" id="carTitle"></div><span></span></header>
+      <div id="carBody"></div>
+    </div>
+  </section>
+
+  <!-- =============================== LEADS ============================= -->
+  <section class="screen" data-screen="leads">
+    <div class="scroll">
+      <header class="bar"><span></span><div class="bar-title">Enquiries</div><span class="bar-note" id="leadCount"></span></header>
+      <div id="leadList"></div>
+      <button class="cta" id="leadsDone"><span class="cta-main">CLOSE UP</span><span class="cta-sub">End the day</span></button>
+    </div>
+  </section>
+
+  <!-- ============================ NEGOTIATION ========================== -->
+  <section class="screen" data-screen="deal">
+    <div class="scroll">
+      <header class="bar"><button class="back" data-go="leads">‹</button>
+        <div class="bar-title" id="dealTitle"></div><span></span></header>
+      <div id="dealBody"></div>
+    </div>
+  </section>
+
+  <!-- ============================== MARKET ============================= -->
+  <section class="screen" data-screen="market">
+    <div class="scroll">
+      <header class="bar"><span></span><div class="bar-title">The market</div><span></span></header>
+      <div class="card" id="marketBars"></div>
+      <div class="card" id="marketNews"></div>
+      <p class="hint-line">Demand moves every day and the news moves it faster.
+        Buy what nobody wants yet; sell what everybody wants today.</p>
+    </div>
+  </section>
+
+  <!-- ============================== OFFICE ============================= -->
+  <section class="screen" data-screen="office">
+    <div class="scroll">
+      <header class="bar"><button class="back" data-go="lot">‹</button>
+        <div class="bar-title">Office</div><span></span></header>
+      <div class="card" id="finance"></div>
+      <div class="card" id="skillCard"></div>
+      <div class="card" id="finCard"></div>
+      <div class="card" id="badgeCard"></div>
+      <div class="card" id="premises"></div>
+      <div class="card" id="staffCard"></div>
+      <div class="card" id="advertCard"></div>
+      <div class="card" id="settings"></div>
+      <div class="card" id="ledger"></div>
+      <button class="ghost wide danger" id="resetData">Start again</button>
+    </div>
+  </section>
+
+  <!-- ============================= DAY END ============================= -->
+  <section class="screen" data-screen="summary">
+    <div class="scroll center">
+      <div class="res-kicker" id="sumDate"></div>
+      <div class="res-score" id="sumWorth">£0</div>
+      <div class="res-badge" id="sumDelta"></div>
+      <div class="bars" id="sumBars"></div>
+      <div class="card" id="sumNews"></div>
+      <button class="cta" id="sumNext"><span class="cta-main">NEXT DAY</span></button>
+    </div>
+  </section>
+
+  <!-- ============================== TABS =============================== -->
+  <nav class="tabs" id="tabs">
+    <button data-tab="lot"><i class="t-lot"></i><span>Lot</span></button>
+    <button data-tab="buy"><i class="t-buy"></i><span>Buy</span></button>
+    <button data-tab="market"><i class="t-market"></i><span>Market</span></button>
+    <button data-tab="office"><i class="t-office"></i><span>Office</span></button>
+  </nav>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- ============================== INTRO ============================= -->
+  <div class="intro" id="intro" hidden>
+    <div class="intro-box">
+      <div class="intro-step" id="introStep"></div>
+      <div class="intro-dots" id="introDots"></div>
+      <button class="cta" id="introNext"><span class="cta-main">GOT IT</span></button>
+      <button class="ghost wide" id="introSkip">Skip</button>
+    </div>
+  </div>
+</div>
+<script type="module">
+/* ---- rng.js ---- */
+// A seeded generator, so a day, an auction or a whole career can be replayed.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), 1 | t);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A normal-ish number: mean 0, standard deviation 1. */
+function gauss(rng) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+
+/** Weighted pick: each entry needs a `weight`. */
+function weighted(rng, list) {
+  const total = list.reduce((a, x) => a + (x.weight || 1), 0);
+  let r = rng() * total;
+  for (const x of list) { r -= (x.weight || 1); if (r <= 0) return x; }
+  return list[list.length - 1];
+}
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const round = (v, to = 1) => Math.round(v / to) * to;
+
+/* ---- data.js ---- */
+// Forecourt — the world: segments, marques, models, faults, buyers.
+//
+// Every marque here is invented. The point is not to dodge trademarks for its
+// own sake: a made-up marque can be given a *character* — reliable but dull,
+// fast and fragile, cheap to buy and ruinous to fix — and the player learns
+// those characters by losing money on them. Real badges would carry the
+// player's existing opinions instead of the ones the game teaches.
+
+/* ------------------------------------------------------------- segments */
+/** demand: baseline share of buyers. dep: yearly depreciation. */
+const SEGMENTS = {
+  city:   { name: 'City car',   demand: 1.15, dep: 0.155, labour: 0.85, band: [1200, 9000] },
+  family: { name: 'Family',     demand: 1.30, dep: 0.150, labour: 1.00, band: [2000, 18000] },
+  estate: { name: 'Estate',     demand: 0.85, dep: 0.145, labour: 1.05, band: [2500, 21000] },
+  exec:   { name: 'Executive',  demand: 0.70, dep: 0.185, labour: 1.35, band: [4000, 42000] },
+  suv:    { name: 'SUV',        demand: 1.05, dep: 0.160, labour: 1.20, band: [4000, 46000] },
+  sports: { name: 'Sports',     demand: 0.45, dep: 0.170, labour: 1.55, band: [6000, 68000] },
+  van:    { name: 'Van',        demand: 0.60, dep: 0.140, labour: 1.10, band: [3000, 26000] },
+  ev:     { name: 'Electric',   demand: 0.80, dep: 0.205, labour: 1.30, band: [6000, 52000] }
+};
+
+const SEGMENT_IDS = Object.keys(SEGMENTS);
+
+/* -------------------------------------------------------------- marques */
+/**
+ * prestige  — how much the badge adds to what a buyer will pay
+ * reliability — how often it arrives with something expensive wrong
+ * parts     — multiplier on every repair bill
+ * dep       — multiplier on depreciation
+ * appeal    — multiplier on how often buyers ask about it
+ */
+const MARQUES = {
+  daiko:   { name: 'Daiko',   country: 'JP', prestige: 0.38, reliability: 0.92, parts: 0.80, dep: 0.92, appeal: 1.15 },
+  wolka:   { name: 'Wolka',   country: 'CZ', prestige: 0.22, reliability: 0.72, parts: 0.72, dep: 1.05, appeal: 1.05 },
+  fennic:  { name: 'Fennic',  country: 'FR', prestige: 0.34, reliability: 0.56, parts: 0.95, dep: 1.08, appeal: 0.98 },
+  kestrel: { name: 'Kestrel', country: 'UK', prestige: 0.46, reliability: 0.58, parts: 1.05, dep: 1.04, appeal: 1.00 },
+  halvard: { name: 'Halvard', country: 'SE', prestige: 0.62, reliability: 0.78, parts: 1.22, dep: 1.00, appeal: 0.92 },
+  brecken: { name: 'Brecken', country: 'DE', prestige: 0.78, reliability: 0.70, parts: 1.38, dep: 0.96, appeal: 1.10 },
+  arden:   { name: 'Arden',   country: 'DE', prestige: 0.74, reliability: 0.66, parts: 1.42, dep: 0.98, appeal: 1.05 },
+  avanti:  { name: 'Avanti',  country: 'IT', prestige: 0.84, reliability: 0.42, parts: 1.62, dep: 1.12, appeal: 0.88 },
+  mirado:  { name: 'Mirado',  country: 'ES', prestige: 0.30, reliability: 0.64, parts: 0.86, dep: 1.06, appeal: 1.02 },
+  norvel:  { name: 'Norvel',  country: 'US', prestige: 0.52, reliability: 0.54, parts: 1.14, dep: 1.14, appeal: 0.90 },
+  tessara: { name: 'Tessara', country: 'US', prestige: 0.72, reliability: 0.50, parts: 1.70, dep: 1.18, appeal: 1.12 },
+  sunjo:   { name: 'Sunjo',   country: 'KR', prestige: 0.40, reliability: 0.84, parts: 0.84, dep: 0.98, appeal: 1.08 }
+};
+
+const MARQUE_IDS = Object.keys(MARQUES);
+
+/* --------------------------------------------------------------- models */
+/** marque, name, segment, first/last year, list price when new. */
+const MODELS = [
+  // city
+  { m: 'daiko',   n: 'Pico',     seg: 'city',   from: 2009, to: 2022, list: 11500 },
+  { m: 'wolka',   n: 'Minor',    seg: 'city',   from: 2008, to: 2021, list: 9800 },
+  { m: 'fennic',  n: 'Bijou',    seg: 'city',   from: 2010, to: 2023, list: 12900 },
+  { m: 'mirado',  n: 'Pepita',   seg: 'city',   from: 2011, to: 2024, list: 12200 },
+  { m: 'sunjo',   n: 'Dot',      seg: 'city',   from: 2013, to: 2024, list: 13400 },
+
+  // family
+  { m: 'daiko',   n: 'Civera',   seg: 'family', from: 2007, to: 2023, list: 19500 },
+  { m: 'wolka',   n: 'Rapida',   seg: 'family', from: 2009, to: 2024, list: 17800 },
+  { m: 'kestrel', n: 'Harrier',  seg: 'family', from: 2006, to: 2020, list: 20400 },
+  { m: 'fennic',  n: 'Alize',    seg: 'family', from: 2008, to: 2022, list: 19100 },
+  { m: 'sunjo',   n: 'Meridian', seg: 'family', from: 2012, to: 2025, list: 21200 },
+  { m: 'brecken', n: 'Kuro',     seg: 'family', from: 2010, to: 2024, list: 26800 },
+
+  // estate
+  { m: 'halvard', n: 'Vagn',     seg: 'estate', from: 2007, to: 2022, list: 28400 },
+  { m: 'kestrel', n: 'Drover',   seg: 'estate', from: 2008, to: 2021, list: 23600 },
+  { m: 'brecken', n: 'Kuro SW',  seg: 'estate', from: 2011, to: 2024, list: 29900 },
+  { m: 'fennic',  n: 'Brise',    seg: 'estate', from: 2009, to: 2023, list: 22100 },
+
+  // exec
+  { m: 'brecken', n: 'Sieben',   seg: 'exec',   from: 2008, to: 2023, list: 44500 },
+  { m: 'arden',   n: 'Konsul',   seg: 'exec',   from: 2007, to: 2022, list: 47200 },
+  { m: 'halvard', n: 'Regent',   seg: 'exec',   from: 2009, to: 2021, list: 39800 },
+  { m: 'norvel',  n: 'Senator',  seg: 'exec',   from: 2010, to: 2020, list: 36500 },
+  { m: 'avanti',  n: 'Nobile',   seg: 'exec',   from: 2011, to: 2023, list: 58000 },
+
+  // suv
+  { m: 'daiko',   n: 'Terra',    seg: 'suv',    from: 2010, to: 2024, list: 27600 },
+  { m: 'kestrel', n: 'Moorland', seg: 'suv',    from: 2007, to: 2022, list: 33400 },
+  { m: 'arden',   n: 'Alpin',    seg: 'suv',    from: 2011, to: 2025, list: 46800 },
+  { m: 'sunjo',   n: 'Summit',   seg: 'suv',    from: 2013, to: 2025, list: 29400 },
+  { m: 'norvel',  n: 'Ranger X', seg: 'suv',    from: 2009, to: 2023, list: 38200 },
+  { m: 'mirado',  n: 'Sierra',   seg: 'suv',    from: 2012, to: 2024, list: 25900 },
+
+  // sports
+  { m: 'avanti',  n: 'Furia',    seg: 'sports', from: 2008, to: 2022, list: 72000 },
+  { m: 'brecken', n: 'Sieben C', seg: 'sports', from: 2010, to: 2023, list: 58600 },
+  { m: 'norvel',  n: 'Comet',    seg: 'sports', from: 2007, to: 2021, list: 41500 },
+  { m: 'daiko',   n: 'Zenka',    seg: 'sports', from: 2009, to: 2020, list: 33800 },
+
+  // van
+  { m: 'fennic',  n: 'Cargo',    seg: 'van',    from: 2007, to: 2023, list: 24600 },
+  { m: 'wolka',   n: 'Porter',   seg: 'van',    from: 2008, to: 2024, list: 21900 },
+  { m: 'brecken', n: 'Lastwagen',seg: 'van',    from: 2009, to: 2024, list: 31200 },
+
+  // ev
+  { m: 'tessara', n: 'Volt S',   seg: 'ev',     from: 2015, to: 2025, list: 48900 },
+  { m: 'tessara', n: 'Volt C',   seg: 'ev',     from: 2018, to: 2025, list: 36400 },
+  { m: 'daiko',   n: 'Pico-e',   seg: 'ev',     from: 2017, to: 2025, list: 26800 },
+  { m: 'sunjo',   n: 'Lumen',    seg: 'ev',     from: 2019, to: 2025, list: 33900 },
+  { m: 'fennic',  n: 'Zephyr e', seg: 'ev',     from: 2018, to: 2025, list: 31500 }
+];
+
+/* --------------------------------------------------------------- trims */
+const TRIMS = [
+  { id: 'base',  name: 'Base',    mult: 0.94, weight: 3 },
+  { id: 'mid',   name: 'SE',      mult: 1.00, weight: 4 },
+  { id: 'high',  name: 'Sport',   mult: 1.09, weight: 2 },
+  { id: 'lux',   name: 'Premium', mult: 1.16, weight: 1 }
+];
+
+/** `hex` is the paint; `shade` is the same paint in shadow, for the lower
+ *  body and the wheel arches. Both are used by the car drawing in art.js. */
+const COLOURS = [
+  { name: 'White',   mult: 1.00, weight: 5, hex: '#E8EAEF', shade: '#AFB5C2' },
+  { name: 'Black',   mult: 1.02, weight: 5, hex: '#23262E', shade: '#14161B' },
+  { name: 'Silver',  mult: 0.99, weight: 4, hex: '#B9BFC9', shade: '#868D99' },
+  { name: 'Grey',    mult: 1.01, weight: 4, hex: '#6E7682', shade: '#4A5059' },
+  { name: 'Blue',    mult: 1.00, weight: 3, hex: '#2F62B8', shade: '#1D3F7B' },
+  { name: 'Red',     mult: 0.98, weight: 2, hex: '#C03535', shade: '#7E2121' },
+  { name: 'Green',   mult: 0.95, weight: 1, hex: '#2E7D5B', shade: '#1C523B' },
+  { name: 'Brown',   mult: 0.91, weight: 1, hex: '#7A5533', shade: '#4F3620' },
+  { name: 'Yellow',  mult: 0.90, weight: 1, hex: '#D8A62A', shade: '#96701A' }
+];
+
+/* --------------------------------------------------------------- faults */
+/**
+ * hit     — fraction of the car's value a buyer knocks off if they know
+ * cost    — base repair bill before marque parts and segment labour
+ * days    — workshop days
+ * hidden  — chance it is NOT obvious on a walk-round
+ * severity— 'cosmetic' | 'wear' | 'mechanical' | 'serious'
+ * ev      — only on electric cars; noEv — never on electric cars
+ */
+const FAULTS = [
+  { id: 'kerbed',   name: 'Kerbed alloys',       hit: 0.012, cost: 180,  days: 0.5, hidden: 0.05, severity: 'cosmetic' },
+  { id: 'dent',     name: 'Door dent',           hit: 0.018, cost: 260,  days: 0.5, hidden: 0.05, severity: 'cosmetic' },
+  { id: 'scuff',    name: 'Bumper scuffs',       hit: 0.013, cost: 190,  days: 0.5, hidden: 0.05, severity: 'cosmetic' },
+  { id: 'interior', name: 'Tired interior',      hit: 0.020, cost: 240,  days: 1.0, hidden: 0.15, severity: 'cosmetic' },
+  { id: 'paint',    name: 'Mismatched panel',    hit: 0.030, cost: 520,  days: 1.5, hidden: 0.30, severity: 'cosmetic' },
+  { id: 'tyres',    name: 'Tyres on the limit',  hit: 0.022, cost: 390,  days: 0.5, hidden: 0.20, severity: 'wear' },
+  { id: 'brakes',   name: 'Brakes worn',         hit: 0.028, cost: 430,  days: 0.5, hidden: 0.45, severity: 'wear' },
+  { id: 'aircon',   name: 'Air conditioning dead', hit: 0.026, cost: 380, days: 1.0, hidden: 0.55, severity: 'wear' },
+  { id: 'battery',  name: 'Weak 12V battery',    hit: 0.010, cost: 140,  days: 0.5, hidden: 0.40, severity: 'wear' },
+  { id: 'service',  name: 'Service overdue',     hit: 0.018, cost: 260,  days: 0.5, hidden: 0.50, severity: 'wear' },
+  { id: 'suspension', name: 'Suspension knock',  hit: 0.042, cost: 680,  days: 1.5, hidden: 0.55, severity: 'mechanical' },
+  { id: 'clutch',   name: 'Clutch slipping',     hit: 0.070, cost: 1150, days: 2.0, hidden: 0.60, severity: 'mechanical', noEv: true },
+  { id: 'dmf',      name: 'Dual-mass flywheel',  hit: 0.075, cost: 1280, days: 2.0, hidden: 0.70, severity: 'mechanical', noEv: true },
+  { id: 'cambelt',  name: 'Cambelt overdue',     hit: 0.045, cost: 720,  days: 1.0, hidden: 0.75, severity: 'mechanical', noEv: true },
+  { id: 'dpf',      name: 'DPF clogged',         hit: 0.060, cost: 980,  days: 1.5, hidden: 0.70, severity: 'mechanical', noEv: true },
+  { id: 'turbo',    name: 'Turbo failing',       hit: 0.105, cost: 1850, days: 2.5, hidden: 0.72, severity: 'serious', noEv: true },
+  { id: 'gearbox',  name: 'Gearbox on the way out', hit: 0.145, cost: 2600, days: 3.5, hidden: 0.74, severity: 'serious', noEv: true },
+  { id: 'headgasket', name: 'Head gasket',       hit: 0.160, cost: 2950, days: 4.0, hidden: 0.80, severity: 'serious', noEv: true },
+  { id: 'rust',     name: 'Structural rust',     hit: 0.130, cost: 2200, days: 3.0, hidden: 0.55, severity: 'serious' },
+  { id: 'electrics',name: 'Electrical gremlins', hit: 0.055, cost: 820,  days: 1.5, hidden: 0.68, severity: 'mechanical' },
+  { id: 'evbatt',   name: 'Battery health poor', hit: 0.185, cost: 4200, days: 3.0, hidden: 0.78, severity: 'serious', ev: true },
+  { id: 'charger',  name: 'Onboard charger fault', hit: 0.090, cost: 1650, days: 2.0, hidden: 0.72, severity: 'serious', ev: true }
+];
+
+const FAULT_BY_ID = Object.fromEntries(FAULTS.map(f => [f.id, f]));
+
+/* --------------------------------------------------------------- buyers */
+/**
+ * Buyers are not a difficulty slider. Each one wants a different thing, and
+ * the player's job is to work out which one is standing in front of them.
+ *
+ * pay      — multiplier on fair retail they will go to at the very most
+ * patience — how many rounds of haggling before they walk
+ * nose     — how likely they are to spot or ask about an undisclosed fault
+ * talk     — how hard they push on the first offer
+ */
+const BUYERS = [
+  { id: 'family',   name: 'Young family',   finance: 0.52, pay: 1.04, patience: 3, nose: 0.45, talk: 0.90, line: 'Needs to be safe, and it needs to be today.' },
+  { id: 'bargain',  name: 'Bargain hunter', finance: 0.44, pay: 0.96, patience: 5, nose: 0.60, talk: 0.72, line: 'I have seen three others this week.' },
+  { id: 'enthusiast', name: 'Enthusiast',   finance: 0.22, pay: 1.12, patience: 2, nose: 0.85, talk: 0.95, line: 'I know these cars. I know what they go wrong with.' },
+  { id: 'firsttime', name: 'First car',     finance: 0.68, pay: 1.07, patience: 2, nose: 0.20, talk: 0.97, line: 'My dad said to ask about the service history.' },
+  { id: 'trader',   name: 'Trade buyer',    finance: 0.0, pay: 0.86, patience: 4, nose: 0.90, talk: 0.62, line: 'Trade price or I am wasting both our time.' },
+  { id: 'business', name: 'Business buyer', finance: 0.4, pay: 1.09, patience: 2, nose: 0.40, talk: 0.93, line: 'If the paperwork is clean I will take it now.' },
+  { id: 'cash',     name: 'Cash buyer',     finance: 0.0, pay: 0.99, patience: 3, nose: 0.50, talk: 0.80, line: 'Cash, today, no finance nonsense.' },
+  { id: 'tyre',     name: 'Tyre kicker',    finance: 0.3, pay: 0.90, patience: 6, nose: 0.55, talk: 0.68, line: 'Just looking, really.' }
+];
+
+/* ------------------------------------------------------------ city names */
+const DISTRICTS = [
+  { id: 'yard',    name: 'The old yard',    slots: 3,  rent: 22,  footfall: 0.86, cost: 0 },
+  { id: 'arches',  name: 'Railway arches',  slots: 6,  rent: 58,  footfall: 0.92, cost: 12000 },
+  { id: 'retail',  name: 'Retail park',     slots: 11, rent: 140, footfall: 1.18, cost: 46000 },
+  { id: 'highroad',name: 'High road',       slots: 18, rent: 290, footfall: 1.42, cost: 128000 },
+  { id: 'flagship',name: 'Flagship showroom', slots: 28, rent: 520, footfall: 1.70, cost: 310000 }
+];
+
+/* ---- valuation.js ---- */
+// What a car is worth, and what it costs to put right.
+//
+// Every number a player sees comes from here, and all of it is explainable in
+// one line: age, miles, condition, history, badge, and what the market wants
+// this month. A tycoon game that pulls prices out of a hat teaches nothing and
+// cannot be played well, only played for a while.
+
+
+/** Miles a car of this age would normally have done. */
+const expectedMiles = age => Math.round(age * 11500);
+
+/** Value before condition, history or the market: just age and the badge. */
+function baseValue(car, today) {
+  const model = car.model;
+  const seg = SEGMENTS[model.seg];
+  const marque = MARQUES[model.m];
+  const age = Math.max(0, today.year - car.year + today.monthFraction);
+  const rate = seg.dep * marque.dep;
+  // Depreciation is steepest in the first years and flattens out; the floor is
+  // what the car is worth as metal and parts.
+  const floor = Math.max(450, model.list * 0.055);
+  const v = model.list * Math.exp(-rate * age) * (1 - 0.06 * Math.min(1, age / 3));
+  return Math.max(floor, v);
+}
+
+/** Over or under the miles for its age, with diminishing effect. */
+function mileageFactor(car, today) {
+  const age = Math.max(0.5, today.year - car.year + today.monthFraction);
+  const expected = expectedMiles(age);
+  const diff = (car.miles - expected) / Math.max(20000, expected);
+  // +/- 18% at the extremes, and a car with almost no miles is worth a premium
+  return clamp(1 - 0.20 * Math.tanh(diff * 1.25), 0.78, 1.20);
+}
+
+/** Everything wrong with it that a buyer would price in. */
+function conditionFactor(faults) {
+  let f = 1;
+  for (const id of faults) f *= (1 - FAULT_BY_ID[id].hit);
+  return f;
+}
+
+/** Paperwork: service history, owners, and whether it has been hit. */
+function historyFactor(car) {
+  const history = { full: 1.055, partial: 1.0, none: 0.925 }[car.history];
+  const owners = 1 - 0.016 * Math.max(0, car.owners - 2);
+  const damage = car.recorded ? 0.84 : 1;
+  return history * owners * damage;
+}
+
+/**
+ * Retail: what a private buyer pays a dealer for it, ready to drive.
+ * `demand` is the market index for its segment, around 1.
+ */
+function retailValue(car, today, demand = 1) {
+  const model = car.model;
+  const marque = MARQUES[model.m];
+  const v = baseValue(car, today)
+    * mileageFactor(car, today)
+    * conditionFactor(car.faults)
+    * historyFactor(car)
+    * car.trim.mult
+    * car.colour.mult
+    * (0.93 + 0.14 * marque.prestige)
+    * demand;
+  return round(v, 25);
+}
+
+/**
+ * Trade: what another dealer or a trader pays. The gap between this and
+ * retail is the entire business — and it is wider on cars nobody wants.
+ */
+function tradeValue(car, today, demand = 1) {
+  const retail = retailValue(car, today, demand);
+  const seg = SEGMENTS[car.model.seg];
+  const wanted = clamp(seg.demand * demand, 0.4, 1.6);
+  // a quick, wanted car gives up less; a slow one is bought cheap or not at all
+  const spread = clamp(0.835 - 0.085 / wanted, 0.68, 0.80);
+  return round(retail * spread, 25);
+}
+
+/** What one fault costs to put right on this particular car. */
+function repairCost(car, faultId) {
+  const fault = FAULT_BY_ID[faultId];
+  const seg = SEGMENTS[car.model.seg];
+  const marque = MARQUES[car.model.m];
+  const parts = fault.cost * 0.62 * marque.parts;
+  const labour = fault.cost * 0.38 * seg.labour;
+  return round(parts + labour, 10);
+}
+
+const repairDays = faultId => FAULT_BY_ID[faultId].days;
+
+/** The whole bill if every known fault is put right. */
+const repairBill = (car, ids) =>
+  (ids || car.knownFaults).reduce((a, id) => a + repairCost(car, id), 0);
+
+/**
+ * What the player is told a car is worth before they own it.
+ *
+ * `skill` 0..1 is the appraiser: at 0 the estimate is a wide guess, at 1 it is
+ * within a couple of percent. The noise is the game — a perfect valuation
+ * would turn every auction into arithmetic.
+ */
+function appraise(value, skill, gaussDraw) {
+  const spread = 0.17 * (1 - 0.82 * skill);
+  const est = value * (1 + gaussDraw * spread);
+  return { low: round(est * (1 - spread), 25), mid: round(est, 25), high: round(est * (1 + spread), 25) };
+}
+
+/** A short line explaining where a valuation came from, for the car page. */
+function explain(car, today, demand = 1) {
+  const age = today.year - car.year;
+  const expected = expectedMiles(Math.max(0.5, age));
+  const milesWord = car.miles > expected * 1.15 ? 'high for the year'
+                  : car.miles < expected * 0.75 ? 'low for the year' : 'about right';
+  return [
+    { k: 'Age', v: `${age} year${age === 1 ? '' : 's'}` },
+    { k: 'Mileage', v: `${car.miles.toLocaleString()} — ${milesWord}` },
+    { k: 'History', v: { full: 'Full service history', partial: 'Partial history', none: 'No history' }[car.history] },
+    { k: 'Owners', v: `${car.owners}` },
+    ...(car.recorded ? [{ k: 'Warning', v: 'Recorded as damaged' }] : [])
+  ];
+}
+
+/* ---- cars.js ---- */
+// Making a car that could have come off a real forecourt.
+//
+// The generator is deliberately correlated: an old car with high miles and no
+// history is likely to have something expensive wrong, and a cherished
+// low-mileage one usually does not. Random faults sprinkled on at random would
+// make inspection pointless, because there would be nothing to reason about.
+
+
+
+let nextId = 1;
+const resetIds = () => { nextId = 1; };
+
+/**
+ * How many faults this car should have on average, given how hard a life it
+ * has had. This is a count, not a probability — the draw below hands it out
+ * across the fault list in proportion to how common each kind is, so the
+ * average comes out where this says and a cherished car stays clean.
+ */
+function faultLoad(age, miles, reliability) {
+  const wear = age / 11 + miles / 190000;
+  return clamp(wear * 2.0 * (1.45 - reliability), 0.08, 3.4);
+}
+
+/** Which faults can appear on this car at all. */
+function eligible(seg) {
+  const isEv = seg === 'ev';
+  return FAULTS.filter(f => (isEv ? !f.noEv : !f.ev));
+}
+
+/**
+ * One car.
+ * @param opts.minPrice/maxPrice — keep the list value roughly in a band
+ * @param opts.segment — force a segment
+ * @param opts.age — force an age in years
+ */
+function makeCar(rng, today, opts = {}) {
+  let pool = MODELS;
+  if (opts.segment) pool = pool.filter(m => m.seg === opts.segment);
+  if (opts.maxList) pool = pool.filter(m => m.list <= opts.maxList);
+  if (opts.minList) pool = pool.filter(m => m.list >= opts.minList);
+  if (!pool.length) pool = MODELS;
+
+  if (opts.older) {
+    const cheap = pool.filter(m => m.list <= 26000);
+    if (cheap.length) pool = cheap;
+  }
+  const model = pool[Math.floor(rng() * pool.length)];
+  const marque = MARQUES[model.m];
+
+  const oldest = Math.max(model.from, today.year - 18);
+  const newest = Math.min(model.to, today.year - 1);
+  let year = opts.age != null
+    ? clamp(today.year - opts.age, oldest, newest)
+    : Math.round(oldest + (newest - oldest) * Math.pow(rng(), 0.72));
+  year = clamp(year, oldest, Math.max(oldest, newest));
+
+  const age = Math.max(0.5, today.year - year + today.monthFraction);
+  const spread = 0.30 + 0.22 * rng();
+  const miles = Math.max(1200, round(expectedMiles(age) * (1 + gauss(rng) * spread), 100));
+
+  const trim = weighted(rng, TRIMS);
+  const colour = weighted(rng, COLOURS);
+  const owners = clamp(1 + Math.floor(Math.pow(rng(), 0.6) * (1 + age / 2.6)), 1, 9);
+  const history = (() => {
+    const r = rng() + (age > 9 ? 0.22 : 0) + (miles > expectedMiles(age) * 1.3 ? 0.14 : 0);
+    return r < 0.42 ? 'full' : r < 0.80 ? 'partial' : 'none';
+  })();
+  const recorded = rng() < clamp(0.035 + age * 0.006, 0.02, 0.12);
+
+  // faults
+  const want = faultLoad(age, miles, marque.reliability)
+    * (history === 'none' ? 1.35 : history === 'partial' ? 1.1 : 0.85)
+    * (recorded ? 1.25 : 1);
+  const pool2 = eligible(model.seg);
+  const bias = f => f.severity === 'cosmetic' ? 1.9
+                  : f.severity === 'wear' ? 1.5
+                  : f.severity === 'mechanical' ? 0.75
+                  : 0.38;                                    // serious
+  const total = pool2.reduce((a, f) => a + bias(f), 0);
+  const faults = [];
+  for (const f of pool2) {
+    if (rng() < clamp(want * bias(f) / total, 0, 0.75)) faults.push(f.id);
+  }
+  // Nobody buys a car with nine things wrong with it; past six the cheapest
+  // ones are assumed to have been sorted at some point in its life.
+  if (faults.length > 5) {
+    faults.sort((a, b) => FAULTS.find(x => x.id === b).hit - FAULTS.find(x => x.id === a).hit);
+    faults.length = 5;
+  }
+
+  return {
+    id: nextId++,
+    model, year, miles, trim, colour, owners, history, recorded,
+    faults,                 // everything actually wrong with it
+    knownFaults: [],        // what the dealer has found out
+    disclosed: [],          // what the dealer has told buyers — not the same thing
+    inspected: false,
+    reg: plate(rng, year),
+    bought: null,           // { price, day, channel }
+    ask: null,
+    listedOn: null,
+    repairing: null,
+    valeted: false
+  };
+}
+
+/** A plate that reads as a plate without being any country's real scheme. */
+function plate(rng, year) {
+  const L = 'ABCDEFGHJKLMNPRSTVWXYZ';
+  const l = () => L[Math.floor(rng() * L.length)];
+  return `${l()}${l()}${String(year).slice(2)} ${l()}${l()}${l()}`;
+}
+
+/** What a walk-round reveals, before anyone has paid for an inspection. */
+function obviousFaults(car, rng, eye = 0) {
+  return car.faults.filter(id => {
+    const f = FAULTS.find(x => x.id === id);
+    return rng() > f.hidden * (1 - 0.45 * eye);
+  });
+}
+
+/** A full inspection: everything except the odd thing that hides from anyone. */
+function inspect(car, rng, skill = 0.5) {
+  const found = car.faults.filter(id => {
+    const f = FAULTS.find(x => x.id === id);
+    return rng() < clamp(0.80 + 0.19 * skill - f.hidden * 0.22, 0.6, 0.99);
+  });
+  car.knownFaults = [...new Set([...car.knownFaults, ...found])];
+  car.inspected = true;
+  return found;
+}
+
+const carName = car => `${MARQUES[car.model.m].name} ${car.model.n}`;
+const carTitle = car => `${car.year} ${carName(car)} ${car.trim.name}`;
+const segmentName = car => SEGMENTS[car.model.seg].name;
+
+/* ---- market.js ---- */
+// The market: what people want this month, and what is in the news.
+//
+// Demand is a slow mean-reverting walk per segment plus events with a stated
+// cause. The player should be able to say "diesel vans are up because of the
+// council contract" — a market that moves for no reason is just noise, and
+// noise cannot be traded against.
+
+
+const EVENTS = [
+  { id: 'fuel',     head: 'Fuel prices jump',           body: 'Small cars are suddenly everyone’s idea.', days: 14,
+    effect: { city: 0.22, ev: 0.14, suv: -0.14, sports: -0.10 } },
+  { id: 'fuelfall', head: 'Fuel prices fall back',      body: 'The big stuff is moving again.', days: 12,
+    effect: { suv: 0.16, sports: 0.12, city: -0.10 } },
+  { id: 'winter',   head: 'Hard frost forecast',        body: 'Four-wheel drive is the only thing anyone asks for.', days: 10,
+    effect: { suv: 0.26, sports: -0.18 } },
+  { id: 'sun',      head: 'A fortnight of sunshine',    body: 'Soft tops and sports cars are suddenly sensible.', days: 12,
+    effect: { sports: 0.34, suv: -0.06 } },
+  { id: 'grant',    head: 'Electric grant extended',    body: 'Used electric is in demand for once.', days: 20,
+    effect: { ev: 0.30, city: -0.06 } },
+  { id: 'evscare',  head: 'Battery replacement story',  body: 'A newspaper has frightened everyone about used electric.', days: 16,
+    effect: { ev: -0.32 } },
+  { id: 'rates',    head: 'Interest rates up',          body: 'Finance is dearer. The top of the market has gone quiet.', days: 18,
+    effect: { exec: -0.20, sports: -0.16, suv: -0.08, city: 0.08 } },
+  { id: 'ratescut', head: 'Interest rates cut',         body: 'Monthly payments look cheaper. Buyers are braver.', days: 16,
+    effect: { exec: 0.18, suv: 0.12, sports: 0.10 } },
+  { id: 'trades',   head: 'Builders are busy',          body: 'Every van on the forecourt has a phone call waiting.', days: 14,
+    effect: { van: 0.34 } },
+  { id: 'scrap',    head: 'Scrappage scheme announced',  body: 'Old bangers are worth more than they were yesterday.', days: 12,
+    effect: { city: 0.16, family: 0.12 } },
+  { id: 'school',   head: 'Term starts',                 body: 'Family cars and estates do the talking.', days: 10,
+    effect: { family: 0.20, estate: 0.16, sports: -0.08 } },
+  { id: 'recall',   head: 'Recall on a popular family car', body: 'Buyers are nervous about anything with that badge.', days: 14,
+    effect: { family: -0.18, estate: -0.10 } }
+];
+
+/** Seasonal pull, by month index 0..11. */
+function season(segment, month) {
+  const winter = [0, 1, 10, 11].includes(month);
+  const summer = [4, 5, 6, 7].includes(month);
+  if (segment === 'suv') return winter ? 1.10 : summer ? 0.94 : 1;
+  if (segment === 'sports') return summer ? 1.18 : winter ? 0.84 : 1;
+  if (segment === 'van') return month === 0 || month === 8 ? 1.08 : 1;
+  if (segment === 'family') return month === 7 || month === 8 ? 1.09 : 1;
+  if (segment === 'ev') return winter ? 0.93 : 1.02;
+  return 1;
+}
+
+function newMarket() {
+  const index = {};
+  for (const id of SEGMENT_IDS) index[id] = 1;
+  return { index, events: [], mood: 1 };
+}
+
+/** One day of drift, plus whatever the news does. */
+function stepMarket(market, rng, day, month) {
+  for (const id of SEGMENT_IDS) {
+    const pull = (1 - market.index[id]) * 0.06;        // mean reversion
+    market.index[id] = clamp(market.index[id] + pull + gauss(rng) * 0.016, 0.62, 1.48);
+  }
+  market.events = market.events.filter(e => e.until > day);
+
+  let started = null;
+  if (rng() < 0.09 && market.events.length < 2) {
+    const e = EVENTS[Math.floor(rng() * EVENTS.length)];
+    if (!market.events.some(x => x.id === e.id)) {
+      started = { ...e, until: day + e.days, from: day };
+      market.events.push(started);
+    }
+  }
+  return started;
+}
+
+/** The multiplier a segment's prices carry today. */
+function demandFor(market, segment, month) {
+  let v = market.index[segment] * season(segment, month);
+  for (const e of market.events) v *= 1 + (e.effect[segment] || 0);
+  return clamp(v, 0.55, 1.75);
+}
+
+/** A readable summary for the market screen: biggest movers first. */
+function movers(market, month) {
+  return SEGMENT_IDS
+    .map(id => ({ id, v: demandFor(market, id, month) }))
+    .sort((a, b) => b.v - a.v);
+}
+
+/* ---- art.js ---- */
+// Drawing the cars.
+//
+// Every car in this game is drawn from its own data: the segment decides the
+// shape, the colour is the paint it was sold in, and the damage on the panels
+// is the damage the car actually has. There is not a single photograph or
+// stock icon in the app, and no two cars on the pitch look the same.
+//
+// Everything is in a 220 x 100 unit space with the ground at y = 86, and
+// scaled to whatever box it is drawn into.
+
+const W = 220, H = 100, GROUND = 86;
+
+/**
+ * The shape of each kind of car, in heights above the ground and distances
+ * along it. The numbers are the silhouette: a van is tall and square, a sports
+ * car is long-nosed and low, an estate runs its roof all the way to the tail.
+ * Everything else — paint, glass, damage — is painted onto this outline.
+ */
+const SHAPES = {
+  city:   { nose: 34, tail: 190, bonnet: 42, ws: 58,  rf: 70,  rr: 148, rs: 162, roof: 64, belt: 44, wheel: 17, front: 56, rear: 160, tailH: 50, rails: 0, spoiler: 0 },
+  family: { nose: 24, tail: 200, bonnet: 42, ws: 68,  rf: 84,  rr: 152, rs: 176, roof: 62, belt: 42, wheel: 18, front: 56, rear: 168, tailH: 46, rails: 0, spoiler: 0 },
+  estate: { nose: 24, tail: 204, bonnet: 42, ws: 68,  rf: 84,  rr: 188, rs: 200, roof: 62, belt: 42, wheel: 18, front: 56, rear: 170, tailH: 56, rails: 1, spoiler: 0 },
+  exec:   { nose: 20, tail: 208, bonnet: 40, ws: 84,  rf: 100, rr: 150, rs: 172, roof: 60, belt: 40, wheel: 19, front: 58, rear: 172, tailH: 36, rails: 0, spoiler: 0 },
+  suv:    { nose: 28, tail: 198, bonnet: 54, ws: 74,  rf: 90,  rr: 166, rs: 182, roof: 76, belt: 54, wheel: 23, front: 60, rear: 164, tailH: 60, rails: 1, spoiler: 0 },
+  sports: { nose: 16, tail: 202, bonnet: 34, ws: 92,  rf: 110, rr: 146, rs: 168, roof: 52, belt: 34, wheel: 20, front: 54, rear: 172, tailH: 32, rails: 0, spoiler: 1 },
+  van:    { nose: 26, tail: 206, bonnet: 48, ws: 56,  rf: 66,  rr: 198, rs: 204, roof: 84, belt: 50, wheel: 19, front: 58, rear: 170, tailH: 80, rails: 0, spoiler: 0 },
+  ev:     { nose: 22, tail: 202, bonnet: 40, ws: 58,  rf: 74,  rr: 162, rs: 182, roof: 62, belt: 42, wheel: 19, front: 56, rear: 168, tailH: 46, rails: 0, spoiler: 0 }
+};
+
+const y = v => GROUND - v;          // heights are measured up from the ground
+
+/** The body outline, as one closed path: bumper, bonnet, screen, roof, tail. */
+function bodyPath(c, s) {
+  c.beginPath();
+  c.moveTo(s.nose, y(12));
+  c.quadraticCurveTo(s.nose - 8, y(20), s.nose - 2, y(s.bonnet - 10));     // front bumper
+  c.quadraticCurveTo(s.nose + 2, y(s.bonnet), s.nose + 14, y(s.bonnet));   // bonnet leading edge
+  c.lineTo(s.ws - 6, y(s.bonnet + 1));                                     // along the bonnet
+  c.quadraticCurveTo(s.ws + 4, y(s.belt + 4), s.rf, y(s.roof));            // windscreen
+  c.lineTo(s.rr, y(s.roof));                                               // roof
+  c.quadraticCurveTo(s.rs - 2, y(s.roof - 4), s.rs, y(s.tailH));           // rear screen
+  c.lineTo(s.tail - 8, y(s.tailH));                                        // boot deck
+  c.quadraticCurveTo(s.tail + 2, y(s.tailH - 6), s.tail, y(20));           // rear panel
+  c.quadraticCurveTo(s.tail + 2, y(12), s.tail - 10, y(12));               // rear bumper
+  c.lineTo(s.nose, y(12));
+  c.closePath();
+}
+
+/** The glasshouse, kept inside the roof so it never pokes through it. */
+function glassPath(c, s) {
+  c.beginPath();
+  c.moveTo(s.ws + 4, y(s.belt + 3));
+  c.quadraticCurveTo(s.ws + 10, y(s.roof - 4), s.rf + 3, y(s.roof - 4));
+  c.lineTo(s.rr - 4, y(s.roof - 4));
+  c.quadraticCurveTo(s.rs - 7, y(s.roof - 6), s.rs - 9, y(s.belt + 3));
+  c.closePath();
+}
+
+/** The arches, cut into the body so the wheels sit in it rather than on it. */
+function arches(c, s) {
+  c.save();
+  bodyPath(c, s);
+  c.clip();
+  c.fillStyle = 'rgba(0,0,0,.72)';
+  for (const cx of [s.front, s.rear]) {
+    c.beginPath();
+    c.arc(cx, y(s.wheel - 2), s.wheel + 3.5, Math.PI, 0);
+    c.lineTo(cx + s.wheel + 3.5, y(0));
+    c.lineTo(cx - s.wheel - 3.5, y(0));
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+}
+
+function wheel(c, cx, r, dark, kerbed) {
+  c.fillStyle = '#15161A';
+  c.beginPath(); c.arc(cx, y(r - 2), r, 0, 7); c.fill();
+  c.fillStyle = dark ? '#2B2E36' : '#9AA2B1';
+  c.beginPath(); c.arc(cx, y(r - 2), r * 0.56, 0, 7); c.fill();
+  c.fillStyle = '#15161A';
+  c.beginPath(); c.arc(cx, y(r - 2), r * 0.18, 0, 7); c.fill();
+  // spokes
+  c.strokeStyle = '#15161A'; c.lineWidth = Math.max(1, r * 0.1);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2 + 0.4;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * r * 0.22, y(r - 2) + Math.sin(a) * r * 0.22);
+    c.lineTo(cx + Math.cos(a) * r * 0.52, y(r - 2) + Math.sin(a) * r * 0.52);
+    c.stroke();
+  }
+  if (kerbed) {
+    c.strokeStyle = '#D8D2C4'; c.lineWidth = Math.max(1, r * 0.12);
+    c.beginPath(); c.arc(cx, y(r - 2), r * 0.56, 0.5, 1.9); c.stroke();
+  }
+}
+
+/**
+ * Draw a car.
+ * @param faults ids that should be visible on the paint
+ * @param opts.valeted adds the polish; opts.shadow draws the ground shadow
+ */
+function drawCar(c, car, box, faults = [], opts = {}) {
+  const seg = car.model.seg;
+  const s = SHAPES[seg] || SHAPES.family;
+  const paint = car.colour.hex || '#B9BFC9';
+  const shade = car.colour.shade || '#868D99';
+  const dark = ['Black', 'Grey'].includes(car.colour.name);
+
+  const scale = Math.min(box.w / W, box.h / H);
+  c.save();
+  c.translate(box.x + (box.w - W * scale) / 2, box.y + (box.h - H * scale) / 2);
+  c.scale(scale, scale);
+
+  if (opts.shadow !== false) {
+    const g = c.createRadialGradient(W / 2, GROUND + 6, 4, W / 2, GROUND + 6, 96);
+    g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.ellipse(W / 2, GROUND + 7, 96, 9, 0, 0, 7); c.fill();
+  }
+
+  // body
+  bodyPath(c, s);
+  const grd = c.createLinearGradient(0, y(s.roof + 6), 0, y(6));
+  grd.addColorStop(0, paint);
+  grd.addColorStop(0.62, paint);
+  grd.addColorStop(1, shade);
+  c.fillStyle = grd;
+  c.fill();
+
+  // a mismatched panel is a different shade of the same colour, which is
+  // exactly what makes it so obvious in daylight
+  if (faults.includes('paint')) {
+    c.save(); bodyPath(c, s); c.clip();
+    c.fillStyle = dark ? 'rgba(120,124,134,.5)' : 'rgba(0,0,0,.16)';
+    c.fillRect(s.ws + 10, y(s.belt - 2), 44, 60);
+    c.restore();
+  }
+
+  // sill shadow
+  c.save(); bodyPath(c, s); c.clip();
+  c.fillStyle = 'rgba(0,0,0,.28)';
+  c.fillRect(0, y(14), W, 20);
+  // rust creeps up from the sills and the arches
+  if (faults.includes('rust')) {
+    c.fillStyle = 'rgba(126,66,30,.75)';
+    for (let i = 0; i < 26; i++) {
+      const x = 20 + Math.random() * (W - 50);
+      const yy = y(10 + Math.random() * 12);
+      c.beginPath(); c.ellipse(x, yy, 2 + Math.random() * 4, 1.5 + Math.random() * 2.5, 0, 0, 7); c.fill();
+    }
+  }
+  c.restore();
+
+  // glass
+  glassPath(c, s);
+  const gg = c.createLinearGradient(0, y(s.roof), 0, y(s.belt));
+  gg.addColorStop(0, 'rgba(146,172,196,.95)');
+  gg.addColorStop(1, 'rgba(40,52,68,.95)');
+  c.fillStyle = gg; c.fill();
+  // the pillar between the doors
+  const mid = (s.ws + s.rs) / 2;
+  c.strokeStyle = shade; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(mid, y(s.belt + 4)); c.lineTo(mid - 2, y(s.roof - 4)); c.stroke();
+
+  // door line and handles
+  c.strokeStyle = 'rgba(0,0,0,.30)'; c.lineWidth = 1.6;
+  c.beginPath(); c.moveTo(mid, y(s.belt + 2)); c.lineTo(mid - 2, y(18)); c.stroke();
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  c.fillRect(mid - 18, y(s.belt - 7), 12, 3);
+  c.fillRect(mid + 8, y(s.belt - 7), 12, 3);
+
+  // the details that say which kind of car this is
+  if (s.rails) {
+    c.fillStyle = 'rgba(20,22,26,.75)';
+    c.fillRect(s.rf + 6, y(s.roof + 4), s.rr - s.rf - 10, 3);
+  }
+  if (s.spoiler) {
+    c.fillStyle = shade;
+    c.fillRect(s.rs - 6, y(s.tailH + 7), 26, 4);
+    c.fillRect(s.rs + 14, y(s.tailH + 7), 4, 7);
+  }
+  if (car.model.seg === 'ev') {
+    c.fillStyle = 'rgba(255,255,255,.45)';
+    c.fillRect(s.nose + 20, y(s.bonnet - 16), 9, 7);
+  } else {
+    c.fillStyle = 'rgba(0,0,0,.38)';
+    c.fillRect(s.nose - 1, y(s.bonnet - 14), 12, 7);
+  }
+
+  // lights
+  c.fillStyle = '#F2E6C8';
+  c.beginPath(); c.ellipse(s.nose + 7, y(s.bonnet - 5), 8, 4.5, 0, 0, 7); c.fill();
+  c.fillStyle = '#C0392B';
+  c.fillRect(s.tail - 11, y(s.tailH - 10), 9, 7);
+
+  // bumpers
+  c.fillStyle = 'rgba(0,0,0,.35)';
+  c.fillRect(s.nose - 3, y(18), 12, 7);
+  c.fillRect(s.tail - 10, y(18), 12, 7);
+
+  // dents and scuffs sit on the panels where you would really get them
+  if (faults.includes('dent')) {
+    c.save(); bodyPath(c, s); c.clip();
+    const g2 = c.createRadialGradient(mid + 22, y(28), 2, mid + 22, y(28), 17);
+    g2.addColorStop(0, 'rgba(0,0,0,.45)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g2;
+    c.beginPath(); c.ellipse(mid + 22, y(28), 16, 11, 0, 0, 7); c.fill();
+    c.restore();
+  }
+  if (faults.includes('scuff')) {
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(s.tail - 16, y(21)); c.lineTo(s.tail - 4, y(25)); c.stroke();
+  }
+
+  // the polish
+  if (opts.valeted) {
+    c.save(); bodyPath(c, s); c.clip();
+    const sh = c.createLinearGradient(s.nose, y(s.bonnet), s.tail, y(s.belt + 10));
+    sh.addColorStop(0, 'rgba(255,255,255,0)');
+    sh.addColorStop(0.5, 'rgba(255,255,255,.22)');
+    sh.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sh; c.fillRect(0, y(s.belt + 10), W, 26);
+    c.restore();
+  }
+
+  arches(c, s);
+  wheel(c, s.front, s.wheel, dark, faults.includes('kerbed'));
+  wheel(c, s.rear, s.wheel, dark, faults.includes('kerbed'));
+
+  c.restore();
+}
+
+/** A marque badge: a drawn monogram, so each make has a mark of its own. */
+function drawBadge(c, marqueId, name, box) {
+  const hue = [...marqueId].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+  const r = Math.min(box.w, box.h) / 2;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  g.addColorStop(0, `hsl(${hue} 55% 46%)`);
+  g.addColorStop(1, `hsl(${(hue + 40) % 360} 60% 30%)`);
+  c.fillStyle = g;
+  c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, r * 0.09);
+  c.beginPath(); c.arc(cx, cy, r * 0.86, 0, 7); c.stroke();
+  c.fillStyle = '#fff';
+  c.font = `900 ${r * 1.05}px Inter, sans-serif`;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(name[0].toUpperCase(), cx, cy + r * 0.04);
+}
+
+/** Paints a car into a canvas element, sized by the element's own box. */
+function paintCar(cv, car, faults, opts = {}) {
+  const r = cv.getBoundingClientRect();
+  if (!r.width) return false;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(r.width * dpr);
+  cv.height = Math.round(r.height * dpr);
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, r.width, r.height);
+  drawCar(c, car, { x: 0, y: 0, w: r.width, h: r.height }, faults, opts);
+  return true;
+}
+
+/* ---- audio.js ---- */
+// Forecourt's sound. Synthesised, so the app ships no audio files.
+//
+// A dealership is not an arcade: the sounds are small and dry — a bid blip, a
+// gavel, notes counted, a door shutting on the day. Anything louder would be
+// lying about what the game is.
+
+let ctx = null, on = true;
+
+function unlock() {
+  if (!ctx) {
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; }
+  }
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+}
+const setEnabled = v => { on = v; };
+
+function tone(freq, dur, type = 'sine', gain = 0.12, slide = 0) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+function noise(dur, filterFreq, gain = 0.1) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime;
+  const n = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filterFreq; f.Q.value = 1.2;
+  const g = ctx.createGain(); g.gain.value = gain;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t);
+}
+
+/** Someone else has bid. */
+const bidAgainst = () => tone(330, 0.09, 'triangle', 0.07);
+/** You have bid. */
+const bidYours = () => { tone(520, 0.07, 'square', 0.06); tone(780, 0.09, 'triangle', 0.05); };
+/** The gavel. */
+function hammer(won) {
+  noise(0.09, 900, 0.16);
+  tone(won ? 180 : 140, 0.16, 'sine', 0.12, 0.55);
+  if (won) setTimeout(() => tone(620, 0.12, 'triangle', 0.08), 110);
+}
+/** Notes counted onto a desk. */
+function cash() {
+  [0, 70, 140].forEach((d, i) => setTimeout(() => noise(0.05, 2600 - i * 300, 0.07), d));
+  setTimeout(() => tone(660, 0.1, 'triangle', 0.07), 160);
+}
+/** A deal lost. */
+const walk = () => tone(220, 0.18, 'sine', 0.07, 0.6);
+/** The workshop. */
+const spanner = () => { noise(0.06, 1800, 0.08); setTimeout(() => noise(0.05, 1400, 0.06), 90); };
+/** Shutters down. */
+function shutter() {
+  noise(0.3, 420, 0.10);
+  tone(120, 0.26, 'sine', 0.07, 0.7);
+}
+/** Something good enough to look up from the desk for. */
+function chime() {
+  [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.07), i * 90));
+}
+/** A small tap for buttons that move money. */
+const tap = () => tone(440, 0.04, 'triangle', 0.04);
+
+/* ---- sim.js ---- */
+// Forecourt — the simulation.
+//
+// This file is the whole game. It touches no DOM, so the same code runs in the
+// browser and in tools/balance.mjs, which plays thousands of days to check the
+// economy is winnable without being a walkover. Anything the player can do is
+// a function here; the interface is only a way of calling them.
+
+
+
+
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'];
+
+/* ------------------------------------------------------------- the staff */
+const STAFF = {
+  appraiser: { name: 'Appraiser', wage: [0, 38, 72, 120],
+    blurb: ['Nobody. You guess.', 'Knows the common ones.', 'Been doing it twenty years.', 'Is never wrong, and knows it.'] },
+  mechanic:  { name: 'Mechanic',  wage: [0, 42, 85, 140],
+    blurb: ['Jobs go out to a garage.', 'One bay, one pair of hands.', 'Fast, and buys parts well.', 'Can fix anything, overnight.'] },
+  sales:     { name: 'Sales',     wage: [0, 40, 80, 135],
+    blurb: ['You do the talking.', 'Handles the easy ones.', 'Closes what you could not.', 'Could sell sand in a desert.'] },
+  detailer:  { name: 'Detailer',  wage: [0, 26, 52, 88],
+    blurb: ['A bucket and a sponge.', 'Makes them shine.', 'Machine polish, engine bay.', 'They look newer than new.'] }
+};
+
+/**
+ * The four things a dealer gets better at. Five tiers each, twenty in all,
+ * and every tier changes a number the player can watch move — there are no
+ * levels here that only unlock a badge.
+ */
+const SKILLS = {
+  eye:   { name: 'Eye', blurb: 'Valuations and what you spot on a walk-round',
+           tiers: ['You are guessing.', 'You spot the obvious.', 'You know the bad ones.',
+                   'You price it before you open the door.', 'You are rarely wrong.',
+                   'Other dealers ring you to ask.'] },
+  talk:  { name: 'Talk', blurb: 'What buyers will pay you and how long they stay',
+           tiers: ['You take what you are offered.', 'You hold your ground.',
+                   'You know when they are bluffing.', 'They talk themselves up.',
+                   'Nobody leaves without an offer.', 'You could sell it twice.'] },
+  nerve: { name: 'Nerve', blurb: 'What the bank lends you and what it charges',
+           tiers: ['The bank is nervous.', 'They know your name.', 'They know your numbers.',
+                   'They offer before you ask.', 'You set the rate.', 'The rate is a formality.'] },
+  trade: { name: 'Trade', blurb: 'Fees, workshop bills and how busy the pitch is',
+           tiers: ['You pay list for everything.', 'The hall knows you.',
+                   'Your garage does you a deal.', 'Parts arrive the same day.',
+                   'You are on the trade list.', 'Everyone owes you a favour.'] }
+};
+const SKILL_IDS = Object.keys(SKILLS);
+const MAX_TIER = 5;
+
+/** What the next level costs. Levels get dearer; the perks do not get weaker. */
+const xpForLevel = level => Math.round(240 * Math.pow(level, 1.42));
+
+/** Shorthand: the tier of one skill, 0..5. */
+const tier = (S, id) => (S.skill && S.skill[id]) || 0;
+
+/**
+ * Twenty-four of them. Each is something a dealer would actually brag about,
+ * and each pays — so chasing one is a real decision, not a trophy shelf.
+ */
+const BADGES = [
+  { id: 'first',    name: 'First one gone',     want: 'Sell a car',                      cash: 250,  test: S => S.stats.sold >= 1 },
+  { id: 'ten',      name: 'Ten up',             want: 'Sell ten cars',                   cash: 900,  test: S => S.stats.sold >= 10 },
+  { id: 'fifty',    name: 'Half a hundred',     want: 'Sell fifty cars',                 cash: 4500, test: S => S.stats.sold >= 50 },
+  { id: 'grand',    name: 'A grand a car',      want: 'Make £1,000 on one sale',         cash: 500,  test: S => S.best.profit >= 1000 },
+  { id: 'twoK',     name: 'Proper money',       want: 'Make £2,500 on one sale',         cash: 1500, test: S => S.best.profit >= 2500 },
+  { id: 'fiveK',    name: 'The one you tell',   want: 'Make £5,000 on one sale',         cash: 3500, test: S => S.best.profit >= 5000 },
+  { id: 'clean10',  name: 'Nothing hidden',     want: 'Ten sales, every fault declared', cash: 1200, test: S => S.stats.honest >= 10 },
+  { id: 'clean30',  name: 'Word gets round',    want: 'Thirty straight sales',           cash: 4000, test: S => S.stats.honest >= 30 },
+  { id: 'rep70',    name: 'Well thought of',    want: 'Reach 70 reputation',             cash: 1000, test: S => S.rep >= 70 },
+  { id: 'rep85',    name: 'The name to have',   want: 'Reach 85 reputation',             cash: 3000, test: S => S.rep >= 85 },
+  { id: 'noCome',   name: 'No comebacks',       want: 'Twenty sales, none returned',     cash: 2000, test: S => S.stats.sold >= 20 && !S.stats.comebacks },
+  { id: 'spanner',  name: 'Spanner work',       want: 'Put twenty cars through the bay', cash: 900,  test: S => S.stats.repairs >= 20 },
+  { id: 'eye',      name: 'Good eye',           want: 'Buy ten cars under the guide',    cash: 1100, test: S => S.stats.bargains >= 10 },
+  { id: 'steal',    name: 'A proper steal',     want: 'Buy one £2,000 under the guide',  cash: 1600, test: S => S.best.bargain >= 2000 },
+  { id: 'hall',     name: 'Hall regular',       want: 'Win thirty lots at auction',      cash: 1400, test: S => S.stats.won >= 30 },
+  { id: 'px',       name: 'Part-exchange',      want: 'Take a car in part-exchange',     cash: 400,  test: S => S.stats.px >= 1 },
+  { id: 'px10',     name: 'Two-way trade',      want: 'Take ten in part-exchange',       cash: 1800, test: S => S.stats.px >= 10 },
+  { id: 'fin',      name: 'On the drip',        want: 'Sell a car on finance',           cash: 400,  test: S => S.stats.finance >= 1 },
+  { id: 'fin15',    name: 'The finance house',  want: 'Fifteen sold on finance',         cash: 2200, test: S => S.stats.finance >= 15 },
+  { id: 'debtFree', name: 'Nothing owing',      want: 'Clear the floorplan after borrowing', cash: 800,
+    test: S => S.stats.borrowed > 0 && S.debt === 0 },
+  { id: 'tenCar',   name: 'Ten on the pitch',   want: 'Hold ten cars at once',           cash: 1500, test: S => S.stats.mostStock >= 10 },
+  { id: 'staff3',   name: 'A team',             want: 'Have three staff on',             cash: 1200,
+    test: S => S.staff.sales + S.staff.mechanic + S.staff.appraiser >= 3 },
+  { id: 'hundred',  name: 'Six figures',        want: 'Reach £100,000 net worth',        cash: 5000, test: S => netWorth(S) >= 100000 },
+  { id: 'level10',  name: 'Knows the trade',    want: 'Reach level 10',                  cash: 4000, test: S => S.level >= 10 }
+];
+
+/** The finance house takes the risk and pays you in full; you earn on the deal.
+ *  It also lets a buyer think in months instead of in cash, which is the point. */
+const FINANCE_COMMISSION = 0.055;
+const FINANCE_APR = 0.129;
+const FINANCE_TERM = 48;
+
+/** The monthly a buyer would be quoted, for a given deposit. */
+function monthly(price, deposit = 0, term = FINANCE_TERM, apr = FINANCE_APR) {
+  const principal = Math.max(0, price - deposit);
+  const r = apr / 12;
+  return Math.round(principal * r / (1 - Math.pow(1 + r, -term)));
+}
+
+const INSPECTION_FEE = 95;
+const VALET_FEE = [160, 120, 90, 70];
+const ADVERT_TIERS = [
+  { id: 'none',    name: 'Nothing',          cost: 0,  lift: 1.00 },
+  { id: 'local',   name: 'Local listings',   cost: 18, lift: 1.22 },
+  { id: 'national',name: 'National portal',  cost: 48, lift: 1.52 },
+  { id: 'push',    name: 'Portal + social',  cost: 95, lift: 1.80 }
+];
+
+const BASE_INTEREST = 0.00075;       // 27% a year: a floorplan, not a mortgage
+const MAX_DEBT_MULT = 1.8;           // against net worth
+/** Nerve buys a better rate and a longer rope. */
+const interestRate = S => BASE_INTEREST * (1 - 0.09 * tier(S, 'nerve'));
+const debtMultiple = S => MAX_DEBT_MULT + 0.22 * tier(S, 'nerve');
+
+const MILESTONES = [
+  { worth: 25000,  title: 'Out of the yard',   note: 'The arches are yours if you want them.' },
+  { worth: 80000,  title: 'A proper pitch',    note: 'The retail park will take you now.' },
+  { worth: 220000, title: 'On the high road',  note: 'People drive past and look.' },
+  { worth: 600000, title: 'Flagship',          note: 'Glass, coffee, a receptionist.' },
+  { worth: 1500000,title: 'The trade knows you', note: 'You are the one other dealers ring.' }
+];
+
+/* --------------------------------------------------------------- new game */
+function newGame(seed = Date.now() >>> 0) {
+  resetIds();
+  const rng = mulberry32(seed);
+  const state = {
+    seed, rngState: seed, day: 1,
+    date: { year: 2026, month: 0, dom: 6 },
+    cash: 9000, debt: 0, reputation: 56,
+    district: 'yard',
+    bays: 1,
+    staff: { appraiser: 0, mechanic: 0, sales: 0, detailer: 0 },
+    stock: [],
+    auction: [], listings: [], leads: [], comebacks: [],
+    market: newMarket(),
+    advert: 'none',
+    log: [],
+    news: [],
+    milestone: 0,
+    xp: 0, level: 1, points: 0,
+    skill: { eye: 0, talk: 0, nerve: 0, trade: 0 },
+    badges: [],
+    financeOn: false,
+    best: { profit: 0, bargain: 0 },
+    stats: { honest: 0, comebacks: 0, repairs: 0, bargains: 0, won: 0, px: 0, finance: 0,
+             borrowed: 0, mostStock: 0,
+             sold: 0, bought: 0, grossProfit: 0, recon: 0, interest: 0, overheads: 0,
+             bestSale: 0, worstSale: 0, comebacks: 0, daysPlayed: 0, honest: 0, hidden: 0 },
+    over: null
+  };
+  state.rng = rng;
+  refreshAuction(state);
+  refreshListings(state);
+  return state;
+}
+
+/**
+ * Bring a saved game back to life. Everything in the state is plain data
+ * except the generator, which cannot be serialised; a resumed game gets a
+ * fresh one keyed off the save, so the world is still deterministic from here
+ * even though it is not a continuation of the original stream.
+ */
+function resume(saved) {
+  const S = saved;
+  S.skill = S.skill || { eye: 0, talk: 0, nerve: 0, trade: 0 };
+  S.xp = S.xp || 0; S.level = S.level || 1; S.points = S.points || 0;
+  S.rng = mulberry32(((S.seed >>> 0) ^ (S.day * 2654435761)) >>> 0);
+  S.comebacks = S.comebacks || [];
+  S.news = S.news || [];
+  S.leads = S.leads || [];
+  for (const car of S.stock) { car.disclosed = car.disclosed || []; car.knownFaults = car.knownFaults || []; }
+  if (!S.auction || !S.auction.length) refreshAuction(S);
+  if (!S.listings || !S.listings.length) refreshListings(S);
+  return S;
+}
+
+/** The generator is kept on the state so a save can resume the same sequence. */
+function rngOf(S) {
+  if (!S.rng) S.rng = mulberry32(S.rngState >>> 0);
+  return S.rng;
+}
+
+const today = S => ({
+  year: S.date.year, month: S.date.month,
+  monthFraction: (S.date.month + S.date.dom / 30) / 12
+});
+
+const district = S => DISTRICTS.find(d => d.id === S.district);
+const slots = S => district(S).slots;
+const spareSlots = S => slots(S) - S.stock.length;
+const demand = (S, seg) => demandFor(S.market, seg, S.date.month);
+
+const retail = (S, car) => retailValue(car, today(S), demand(S, car.model.seg));
+const trade = (S, car) => tradeValue(car, today(S), demand(S, car.model.seg));
+
+/** Everything owed and owned, which is the only score that matters. */
+function netWorth(S) {
+  const stock = S.stock.reduce((a, c) => a + trade(S, c), 0);
+  return Math.round(S.cash + stock - S.debt);
+}
+
+const wages = S => Object.entries(S.staff)
+  .reduce((a, [k, lvl]) => a + STAFF[k].wage[lvl], 0);
+
+const dailyCost = S => wages(S) + district(S).rent * 1
+  + ADVERT_TIERS.find(a => a.id === S.advert).cost;
+
+/* ------------------------------------------------------------ the market */
+function refreshAuction(S) {
+  const rng = rngOf(S);
+  const t = today(S);
+  const size = 5 + Math.floor(rng() * 4);
+  const reach = Math.max(6000, netWorth(S) * 1.1);
+  S.auction = [];
+  for (let i = 0; i < size; i++) {
+    const car = makeCar(rng, t, { maxList: reach * 2.6 });
+    const tv = tradeValue(car, t, demand(S, car.model.seg));
+    // the hall knows roughly what it is worth, and sets a reserve under it
+    const reserve = round(tv * (0.62 + rng() * 0.16), 25);
+    S.auction.push({
+      car, reserve,
+      rivals: 1 + Math.floor(rng() * 4),
+      shown: obviousFaults(car, rng, S.staff.appraiser * 0.26 + tier(S, 'eye') * 0.12),
+      gone: false
+    });
+  }
+}
+
+function refreshListings(S) {
+  const rng = rngOf(S);
+  const t = today(S);
+  const size = 2 + Math.floor(rng() * 3);
+  S.listings = [];
+  for (let i = 0; i < size; i++) {
+    const car = makeCar(rng, t, { maxList: Math.max(9000, netWorth(S) * 2.4) });
+    const rv = retailValue(car, t, demand(S, car.model.seg));
+    // private sellers ask retail money and will come down, slowly
+    const ask = round(rv * (0.88 + rng() * 0.22), 25);
+    S.listings.push({
+      car, ask,
+      floor: round(rv * (0.70 + rng() * 0.10), 25),   // what they will really take
+      mood: 0.5 + rng() * 0.5,
+      shown: obviousFaults(car, rng, S.staff.appraiser * 0.26 + tier(S, 'eye') * 0.12),
+      seen: false, gone: false,
+      seller: weighted(rng, [
+        { name: 'Moving abroad', weight: 2, hurry: 0.8 },
+        { name: 'Had it from new', weight: 3, hurry: 0.25 },
+        { name: 'Bought something else', weight: 3, hurry: 0.55 },
+        { name: 'Deceased estate', weight: 1, hurry: 0.7 },
+        { name: 'Needs the money', weight: 2, hurry: 0.9 }
+      ])
+    });
+  }
+}
+
+/* ----------------------------------------------------------- the day loop */
+/** Start of day: bills, the market, the workshop, new metal to look at. */
+function startDay(S) {
+  const rng = rngOf(S);
+  const out = { bills: 0, news: null, finished: [], comebacks: [] };
+
+  // the calendar
+  S.date.dom++;
+  if (S.date.dom > 30) { S.date.dom = 1; S.date.month = (S.date.month + 1) % 12; if (S.date.month === 0) S.date.year++; }
+  S.day++;
+  S.stats.daysPlayed++;
+
+  // bills
+  const costs = dailyCost(S);
+  const interest = Math.round(S.debt * interestRate(S));
+  S.cash -= costs; S.debt += interest;
+  S.stats.overheads += costs; S.stats.interest += interest;
+  out.bills = costs + interest;
+
+  // the market moves
+  const ev = stepMarket(S.market, rng, S.day, S.date.month);
+  if (ev) { out.news = ev; S.news.unshift({ ...ev, day: S.day }); S.news = S.news.slice(0, 12); }
+
+  // the workshop
+  for (const car of S.stock) {
+    if (!car.repairing) continue;
+    car.repairing.daysLeft -= 1 + S.staff.mechanic * 0.45;
+    if (car.repairing.daysLeft <= 0) {
+      for (const id of car.repairing.faults) {
+        car.faults = car.faults.filter(f => f !== id);
+        car.knownFaults = car.knownFaults.filter(f => f !== id);
+      }
+      out.finished.push({ car, faults: car.repairing.faults });
+      car.repairing = null;
+    }
+  }
+
+  // yesterday's sales can come back to haunt you
+  S.comebacks = S.comebacks.filter(c => {
+    if (c.day > S.day) return true;
+    out.comebacks.push(c);
+    S.cash -= c.refund;
+    S.reputation = clamp(S.reputation - c.repHit, 0, 100);
+    S.stats.comebacks++;
+    log(S, `${c.title} came back. Refunded £${c.refund.toLocaleString()}.`, 'bad');
+    return false;
+  });
+
+  refreshAuction(S);
+  refreshListings(S);
+  S.leads = [];
+
+  if (S.cash < -2000) S.over = 'broke';
+  return out;
+}
+
+/* -------------------------------------------------------------- auctions */
+/**
+ * An auction is a clock, not a form. Rivals have their own idea of what the
+ * car is worth and drop out when the bidding passes it, so a cheap car is
+ * cheap because nobody else wanted it — which is usually a warning.
+ */
+function openLot(S, index) {
+  const lot = S.auction[index];
+  if (!lot || lot.gone) return null;
+  const rng = rngOf(S);
+  const tv = trade(S, lot.car);
+  const rivals = [];
+  for (let i = 0; i < lot.rivals; i++) {
+    // a rival values it off what it can see, not off the truth
+    const seenHit = lot.shown.reduce((a, id) => a * (1 - FAULT_BY_ID[id].hit), 1);
+    const max = tv / Math.max(0.5, seenHit) * (0.72 + rng() * 0.22) * seenHit;
+    rivals.push({ max: round(max, 25), nerve: 0.55 + rng() * 0.4 });
+  }
+  return {
+    index, lot, price: lot.reserve, rivals, step: Math.max(50, round(lot.reserve * 0.04, 25)),
+    lastBidder: 'hall', closed: false, won: false, ticks: 0
+  };
+}
+
+/** One beat of the clock. Returns true while the lot is still live. */
+function auctionTick(A, rng) {
+  if (A.closed) return false;
+  A.ticks++;
+  const live = A.rivals.filter(r => r.max > A.price + A.step);
+  if (!live.length || A.ticks > 40) {
+    A.closed = true;
+    A.won = A.lastBidder === 'you';
+    return false;
+  }
+  // one of them takes it on, with a pause that depends on their nerve
+  const r = live[Math.floor(rng() * live.length)];
+  if (rng() < 0.55 + 0.35 * r.nerve) {
+    A.price += A.step;
+    A.lastBidder = 'rival';
+  }
+  return true;
+}
+
+function auctionBid(A) {
+  if (A.closed) return;
+  A.price += A.step;
+  A.lastBidder = 'you';
+}
+
+/** Hammer: the player either owns it or does not. 8% to the auction house. */
+function auctionSettle(S, A) {
+  A.closed = true;
+  A.won = A.lastBidder === 'you';
+  if (!A.won) { S.auction[A.index].gone = true; return { won: false }; }
+  const fee = Math.round(A.price * (0.08 - 0.006 * tier(S, 'trade')));
+  const total = A.price + fee;
+  if (total > S.cash + borrowRoom(S)) return { won: false, reason: 'funds' };
+  if (spareSlots(S) < 1) return { won: false, reason: 'space' };
+  pay(S, total);
+  const car = A.lot.car;
+  // bought under the guide: that is the skill the game is about
+  const guide = trade(S, car);
+  S.stats.won++;
+  if (total < guide) {
+    S.stats.bargains++;
+    S.best.bargain = Math.max(S.best.bargain, guide - total);
+    addXp(S, (guide - total) / 40 + 12);
+  }
+  S.stats.mostStock = Math.max(S.stats.mostStock, S.stock.length + 1);
+  checkBadges(S);
+  car.bought = { price: total, day: S.day, channel: 'auction' };
+  car.knownFaults = [...A.lot.shown];
+  S.stock.push(car);
+  S.auction[A.index].gone = true;
+  S.stats.bought++;
+  log(S, `Bought ${carTitle(car)} at auction for £${total.toLocaleString()}.`, 'buy');
+  return { won: true, price: A.price, fee, total };
+}
+
+/* ------------------------------------------------------- private sellers */
+/** Going to look costs a day's attention; it also reveals the obvious faults. */
+function viewListing(S, index) {
+  const l = S.listings[index];
+  if (!l || l.gone) return null;
+  l.seen = true;
+  return l;
+}
+
+/**
+ * Haggling with a private seller. They have a floor, and pushing far under it
+ * ends the conversation — politely the first time, permanently the second.
+ */
+function offerPrivate(S, index, offer) {
+  const l = S.listings[index];
+  if (!l || l.gone) return { ok: false, reason: 'gone' };
+  const rng = rngOf(S);
+  l.rounds = (l.rounds || 0) + 1;
+
+  if (offer >= l.ask) return settlePrivate(S, l, index, offer);
+  const floor = Math.round(l.floor * (1 - 0.04 * l.seller.hurry));
+  if (offer >= floor) return settlePrivate(S, l, index, offer);
+
+  const gap = (floor - offer) / floor;
+  if (gap > 0.22 || l.rounds >= 3) {
+    l.gone = true;
+    return { ok: false, reason: 'walked', said: gap > 0.22
+      ? 'They laughed and put the keys back in their pocket.'
+      : 'They have had enough of this. The advert comes down.' };
+  }
+  const counter = round(Math.max(floor, (offer + l.ask) / 2 - l.ask * 0.03 * l.seller.hurry), 25);
+  l.ask = counter;
+  return { ok: false, reason: 'counter', counter,
+    said: rng() < 0.5 ? `“I could do ${money(counter)}.”` : `“${money(counter)} and it is yours.”` };
+}
+
+function settlePrivate(S, l, index, price) {
+  if (price > S.cash + borrowRoom(S)) return { ok: false, reason: 'funds' };
+  if (spareSlots(S) < 1) return { ok: false, reason: 'space' };
+  pay(S, price);
+  const car = l.car;
+  car.bought = { price, day: S.day, channel: 'private' };
+  car.knownFaults = [...l.shown];
+  S.stock.push(car);
+  l.gone = true;
+  S.stats.bought++;
+  log(S, `Bought ${carTitle(car)} privately for ${money(price)}.`, 'buy');
+  return { ok: true, price };
+}
+
+/* ------------------------------------------------------------- the lot */
+function inspectCar(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || car.inspected) return null;
+  if (S.cash < INSPECTION_FEE) return { ok: false, reason: 'funds' };
+  S.cash -= INSPECTION_FEE;
+  const found = inspect(car, rngOf(S), S.staff.appraiser / 3);
+  addXp(S, 8 + found.length * 6);
+  return { ok: true, found, fee: INSPECTION_FEE };
+}
+
+function startRepair(S, carId, faultIds) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || car.repairing) return { ok: false, reason: 'busy' };
+  const inShop = S.stock.filter(c => c.repairing).length;
+  if (inShop >= S.bays) return { ok: false, reason: 'bays' };
+  const cost = faultIds.reduce((a, id) => a + repairCost(car, id), 0);
+  const discount = 1 - S.staff.mechanic * 0.10 - 0.035 * tier(S, 'trade');
+  const bill = Math.round(cost * discount);
+  if (bill > S.cash + borrowRoom(S)) return { ok: false, reason: 'funds' };
+  pay(S, bill);
+  S.stats.recon += bill;
+  const days = faultIds.reduce((a, id) => a + repairDays(id), 0);
+  car.repairing = { faults: [...faultIds], daysLeft: days, total: days, bill };
+  log(S, `${carTitle(car)} into the workshop — ${money(bill)}.`, 'work');
+  return { ok: true, bill, days };
+}
+
+function valetCar(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || car.valeted) return { ok: false };
+  const fee = VALET_FEE[S.staff.detailer];
+  if (fee > S.cash) return { ok: false, reason: 'funds' };
+  S.cash -= fee;
+  car.valeted = true;
+  S.stats.recon += fee;
+  return { ok: true, fee };
+}
+
+/**
+ * Put everything the dealer knows into the advert. It costs money — buyers
+ * arrive having already knocked it off — and it is the only thing that makes
+ * a comeback impossible. Faults found later cannot be un-disclosed.
+ */
+function discloseAll(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car) return { ok: false };
+  car.disclosed = [...new Set([...car.disclosed, ...car.knownFaults])];
+  car.honestAd = true;
+  return { ok: true, listed: car.disclosed.length };
+}
+
+function listCar(S, carId, ask) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car) return { ok: false };
+  car.ask = Math.max(100, Math.round(ask));
+  if (!car.listedOn) car.listedOn = S.day;
+  return { ok: true };
+}
+
+const daysInStock = (S, car) => car.bought ? S.day - car.bought.day : 0;
+
+/**
+ * Condition as a percentage, counted only from what is known about the car.
+ * It is deliberately not the truth: an uninspected car with a dead gearbox
+ * reads as a good one, because that is exactly what it looks like on the
+ * forecourt. The label next to it says which it is.
+ */
+function condition(car, faults) {
+  const known = faults || car.knownFaults || [];
+  const hit = known.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+  return Math.max(5, Math.round(100 - hit * 170));
+}
+
+/**
+ * Selling it on to the trade. Always available, always a loss against retail,
+ * and the thing that stops a bad buy from becoming a dead end: a car nobody
+ * wants still costs rent and interest every day it stands there.
+ */
+function sellToTrade(S, carId) {
+  const car = S.stock.find(c => c.id === carId);
+  if (!car || car.repairing) return { ok: false, reason: 'busy' };
+  // the trade knows what it is looking at, so nothing is hidden from them
+  const seen = { ...car, knownFaults: car.faults };
+  const price = Math.round(tradeValue(seen, today(S), demand(S, car.model.seg)) * 0.92 / 25) * 25;
+  const cost = car.bought.price + (car.reconSpent || 0);
+  S.cash += price;
+  S.stock = S.stock.filter(c => c.id !== carId);
+  S.stats.sold++;
+  S.stats.grossProfit += price - cost;
+  log(S, `Traded out ${carTitle(car)} for ${money(price)} — ${price >= cost ? 'made' : 'lost'} ${money(Math.abs(price - cost))}.`,
+      price >= cost ? 'sell' : 'bad');
+  return { ok: true, price, profit: price - cost };
+}
+
+/* ---------------------------------------------------------------- buyers */
+/**
+ * How likely this car is to get an enquiry today.
+ *
+ * The three things that matter are the price against what it is worth, how
+ * much the market wants that kind of car, and whether anyone can see it.
+ */
+function leadChance(S, car) {
+  if (!car.ask || car.repairing) return 0;
+  const fair = retail(S, car);
+  const seg = SEGMENTS[car.model.seg];
+  const marque = MARQUES[car.model.m];
+
+  // 10% under fair is a flood; 20% over is a drought
+  const priceGap = (fair - car.ask) / fair;
+  const priceTerm = 1 / (1 + Math.exp(-priceGap * 9)) * 1.9;
+
+  const d = district(S);
+  const advert = ADVERT_TIERS.find(a => a.id === S.advert).lift;
+  const rep = 0.60 + (S.reputation / 100) * 0.80;
+  const look = car.valeted ? 1 + 0.10 + 0.035 * S.staff.detailer : 1;
+  const stale = clamp(1 - daysInStock(S, car) / 150, 0.55, 1);
+
+  const p = 0.26 * priceTerm * seg.demand * demand(S, car.model.seg)
+          * marque.appeal * d.footfall * advert * rep * look * stale
+          * (1 + S.staff.sales * 0.16) * (1 + 0.035 * tier(S, 'trade'));
+  return clamp(p, 0, 0.92);
+}
+
+/** End of day: who rang up, and about what. */
+/**
+ * Roughly two buyers in five turn up in something they want rid of, and they
+ * think it is worth more than it is — which is the whole negotiation.
+ */
+function maybePx(S, type, rng, buying) {
+  // you cannot take a car in if you have nowhere to stand it, and a dealer
+  // with no cash cannot be buying anyone's old car either
+  if (S.stock.length >= slots(S) || S.cash < 2500) return null;
+  if (type.id === 'trader' || rng() > 0.38) return null;
+  // People trade up, so what they are driving is worth less than what they came
+  // for. List price is a poor guide to that — a fifteen-year-old executive car
+  // listed at £50,000 is worth £1,200 now — so the car is drawn against what it
+  // is actually worth today, and redrawn until it fits.
+  const ceiling = Math.max(900, retail(S, buying) * (0.28 + rng() * 0.42));
+  let car = null, worth = 0;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const seg = SEGMENT_IDS[Math.floor(rng() * SEGMENT_IDS.length)];
+    const c = makeCar(rng, today(S), { segment: seg, older: true });
+    const w = trade(S, c);
+    if (!Number.isFinite(w)) continue;
+    if (!car || (w <= ceiling && w > worth) || (worth > ceiling && w < worth)) { car = c; worth = w; }
+    if (worth > 0 && worth <= ceiling) break;
+  }
+  if (!car || worth <= 0 || worth > ceiling * 1.35) return null;
+  return {
+    car,
+    worth,                                   // what it is actually worth to you
+    hopes: Math.round(worth * (1.12 + rng() * 0.26)),  // what they think it is worth
+    floor: Math.round(worth * (0.86 + rng() * 0.16))   // least they will take for it
+  };
+}
+
+function setFinance(S, on) { S.financeOn = !!on; }
+
+function endDay(S) {
+  const rng = rngOf(S);
+  const leads = [];
+  for (const car of S.stock) {
+    if (rng() < leadChance(S, car)) {
+      leads.push(makeLead(S, car, rng));
+    }
+  }
+  S.leads = leads;
+  return leads;
+}
+
+function makeLead(S, car, rng) {
+  const type = BUYERS[Math.floor(rng() * BUYERS.length)];
+  const fair = retail(S, car);
+  // What the advert admits is already in the price they came with: an honest
+  // listing attracts a buyer who has made their peace with the clutch.
+  const told = car.disclosed.reduce((a, id) => a * (1 - FAULT_BY_ID[id].hit * 0.60), 1);
+  const px = maybePx(S, type, rng, car);
+  const finance = S.financeOn && rng() < type.finance;
+  let ceiling = fair * type.pay * told * (1 + S.staff.sales * 0.02 + 0.016 * tier(S, 'talk'))
+                * (1 + gauss(rng) * 0.045);
+  // a monthly payment is a smaller number than a price, and buyers answer the
+  // number in front of them, so finance lifts what they will agree to
+  if (finance) ceiling *= 1.085;
+  // what they might find for themselves, which is everything else
+  const hidden = car.faults.filter(f => !car.disclosed.includes(f));
+  const willSpot = hidden.filter(id =>
+    rng() < type.nose * (0.35 + FAULT_BY_ID[id].hidden * 0.5));
+  return {
+    id: `${car.id}-${S.day}`,
+    carId: car.id, type, px, finance,
+    ceiling: round(ceiling, 25),
+    offer: round(Math.min(car.ask * (0.80 + rng() * 0.12), ceiling * 0.93), 25),
+    rounds: 0, patience: type.patience, spotted: willSpot, raised: false,
+    done: false, state: 'open'
+  };
+}
+
+/**
+ * The allowance is the dealer's to set. Offer under what they hope for and the
+ * deal cools; offer over what the car is worth and you have bought their
+ * problem. Returns how they take it.
+ */
+function offerPx(S, lead, allowance) {
+  if (!lead.px) return { ok: false };
+  const px = lead.px;
+  if (!Number.isFinite(allowance)) return { ok: false };
+  px.allowance = Math.max(0, Math.round(allowance));
+  const gap = (px.allowance - px.hopes) / Math.max(1, px.hopes);
+  px.agreed = px.allowance >= px.floor;
+  // the goodwill, or the lack of it, carries into what they will pay for yours
+  lead.ceiling = round(lead.ceiling * clamp(1 + gap * 0.55, 0.82, 1.16), 25);
+  return { ok: true, agreed: px.agreed, worth: px.worth,
+           said: px.agreed ? (gap > 0.04 ? '“That is more than I expected.”' : '“Go on then.”')
+                           : `“I was hoping for nearer ${money(px.hopes)}.”` };
+}
+
+/** The player counters. Returns what the buyer does about it. */
+/** What the buyer is really being asked to find, once their car is taken off. */
+const netAsk = (price, px) => price - (px && px.allowance ? px.allowance : 0);
+
+function counter(S, lead, price) {
+  const rng = rngOf(S);
+  const car = S.stock.find(c => c.id === lead.carId);
+  lead.rounds++;
+
+  // the moment they mention what they found
+  let ceiling = lead.ceiling;
+  if (lead.spotted.length && !lead.raised) {
+    lead.raised = true;
+    const hit = lead.spotted.reduce((a, id) => a + FAULT_BY_ID[id].hit, 0);
+    ceiling = lead.ceiling = round(lead.ceiling * (1 - hit * 1.25), 25);
+    return { outcome: 'found', faults: lead.spotted, ceiling,
+      said: `“I had a look underneath. ${FAULT_BY_ID[lead.spotted[0]].name}. That has to come off the price.”` };
+  }
+
+  if (price <= ceiling) {
+    // they still haggle a little if there is room, unless they are in a hurry
+    if (price < ceiling * 0.97 || rng() < 0.65 || lead.rounds >= lead.patience) {
+      return sell(S, lead, car, price);
+    }
+    const ask = round(price * 0.975, 25);
+    return { outcome: 'counter', price: ask, said: `“Meet me at ${money(ask)} and we are done.”` };
+  }
+
+  const over = (price - ceiling) / ceiling;
+  const walk = clamp(over * 2.6 + (lead.rounds - 1) * 0.12 - lead.type.patience * 0.045
+    - 0.022 * tier(S, 'talk'), 0.03, 0.95);
+  if (rng() < walk) {
+    lead.done = true; lead.state = 'walked';
+    return { outcome: 'walked', said: '“I will leave it, thanks.”' };
+  }
+  const offer = round(Math.min(ceiling, lead.offer + (price - lead.offer) * (0.25 + rng() * 0.3)), 25);
+  lead.offer = offer;
+  return { outcome: 'haggle', offer, said: `“${money(offer)} is my limit.”` };
+}
+
+function sell(S, lead, car, price) {
+  const bought = car.bought.price;
+  const recon = car.reconSpent || 0;
+  const px = lead.px && lead.px.agreed ? lead.px : null;
+  // they hand over the difference; their old car becomes stock at what you allowed
+  const taken = price - (px ? px.allowance : 0);
+  const commission = lead.finance ? Math.round(price * FINANCE_COMMISSION) : 0;
+  const profit = price - bought - recon + commission;
+  S.cash += taken + commission;
+  if (px) {
+    px.car.bought = { price: px.allowance, day: S.day };
+    px.car.reg = px.car.reg || '';
+    S.stock.push(px.car);
+    S.stats.px++;
+    S.stats.bought++;
+    log(S, `Took ${carTitle(px.car)} in part-exchange at ${money(px.allowance)}${
+      px.allowance < px.worth ? ` — worth about ${money(px.worth)}.` : '.'}`, 'buy');
+  }
+  if (commission) {
+    S.stats.finance++;
+    log(S, `Finance commission ${money(commission)}.`, 'good');
+  }
+  S.stock = S.stock.filter(c => c.id !== car.id);
+  S.stats.sold++;
+  S.stats.grossProfit += profit;
+  S.stats.bestSale = Math.max(S.stats.bestSale, profit);
+  S.stats.worstSale = Math.min(S.stats.worstSale, profit);
+  lead.done = true; lead.state = 'sold';
+
+  // What was not disclosed is a debt, not a saving — and not knowing is no
+  // defence, which is the whole argument for paying for an inspection.
+  const hidden = car.faults.filter(f => !car.disclosed.includes(f));
+  const serious = hidden.filter(id => ['serious', 'mechanical'].includes(FAULT_BY_ID[id].severity));
+  const rng = rngOf(S);
+  if (serious.length && rng() < 0.38 + 0.18 * serious.length) {
+    S.comebacks.push({
+      day: S.day + 3 + Math.floor(rng() * 11),
+      title: carTitle(car),
+      refund: Math.round(price * (0.35 + rng() * 0.35)),
+      repHit: 6 + serious.length * 4
+    });
+    S.stats.hidden++;
+  } else if (!hidden.length) {
+    S.reputation = clamp(S.reputation + 0.8, 0, 100);
+    S.stats.honest++;
+  }
+  if (profit > 0) S.reputation = clamp(S.reputation + 0.2, 0, 100);
+
+  S.best.profit = Math.max(S.best.profit, profit);
+  if (!hidden.length) S.stats.honest++;
+  addXp(S, Math.max(6, profit / 25) + (hidden.length ? 0 : 20));
+  checkBadges(S);
+  log(S, `Sold ${carTitle(car)} for ${money(price)} — ${profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(profit))}.`,
+      profit >= 0 ? 'sell' : 'bad');
+  return { outcome: 'sold', price, profit };
+}
+
+/** Telling a buyer about a fault before they find it. */
+function disclose(S, lead, faultId) {
+  const car = S.stock.find(c => c.id === lead.carId);
+  if (!car.knownFaults.includes(faultId)) car.knownFaults.push(faultId);
+  if (!car.disclosed.includes(faultId)) car.disclosed.push(faultId);
+  lead.spotted = lead.spotted.filter(id => id !== faultId);
+  const hit = FAULT_BY_ID[faultId].hit;
+  lead.ceiling = round(lead.ceiling * (1 - hit * 0.60), 25);  // honest costs less than caught
+  S.reputation = clamp(S.reputation + 0.6, 0, 100);
+  return { ceiling: lead.ceiling };
+}
+
+/* ----------------------------------------------------------- the money */
+const borrowRoom = S => Math.max(0, Math.round(netWorth(S) * debtMultiple(S) - S.debt));
+
+/** Spend cash first, then the floorplan. */
+function pay(S, amount) {
+  const fromCash = Math.min(S.cash, amount);
+  S.cash -= fromCash;
+  const rest = amount - fromCash;
+  if (rest > 0) S.debt += rest;
+}
+
+function repay(S, amount) {
+  const a = Math.min(amount, S.cash, S.debt);
+  S.cash -= a; S.debt -= a;
+  return a;
+}
+
+function borrow(S, amount) {
+  S.stats.borrowed += Math.max(0, amount);
+  const a = Math.min(amount, borrowRoom(S));
+  S.cash += a; S.debt += a;
+  return a;
+}
+
+/* ------------------------------------------------------------- upgrades */
+function moveTo(S, districtId) {
+  const d = DISTRICTS.find(x => x.id === districtId);
+  if (!d || d.cost > S.cash) return { ok: false };
+  S.cash -= d.cost;
+  S.district = districtId;
+  log(S, `Moved to ${d.name}.`, 'good');
+  return { ok: true };
+}
+
+const BAY_COST = [0, 6500, 18000, 42000];
+function addBay(S) {
+  const cost = BAY_COST[S.bays] || Infinity;
+  if (cost > S.cash) return { ok: false };
+  S.cash -= cost; S.bays++;
+  return { ok: true, cost };
+}
+
+function hire(S, role) {
+  const lvl = S.staff[role] + 1;
+  if (lvl > 3) return { ok: false };
+  const fee = STAFF[role].wage[lvl] * 12;     // two weeks up front
+  if (fee > S.cash) return { ok: false, reason: 'funds' };
+  S.cash -= fee;
+  S.staff[role] = lvl;
+  return { ok: true, fee };
+}
+
+/* --------------------------------------------------------------- helpers */
+const money = v => (v < 0 ? '-' : '') + '£' + Math.abs(Math.round(v)).toLocaleString();
+
+function log(S, text, kind = 'info') {
+  S.log.unshift({ day: S.day, text, kind });
+  S.log = S.log.slice(0, 120);
+}
+
+/** The estimate the player is shown instead of the truth. */
+function estimate(S, car, kind = 'retail') {
+  const v = kind === 'retail' ? retail(S, car) : trade(S, car);
+  const skill = Math.min(1, S.staff.appraiser / 3 * 0.65 + tier(S, 'eye') / MAX_TIER * 0.55);
+  return appraise(v, skill, gauss(rngOf(S)));
+}
+
+/**
+ * Experience comes from the things the game wants a player to do: buying under
+ * trade money, finding out what is wrong before selling, making a margin, and
+ * being straight about it. Not from pressing buttons.
+ */
+function addXp(S, amount, why) {
+  S.xp += Math.max(0, Math.round(amount));
+  let gained = 0;
+  while (S.xp >= xpForLevel(S.level)) {
+    S.xp -= xpForLevel(S.level);
+    S.level++; S.points++; gained++;
+  }
+  if (gained) log(S, `Level ${S.level} — ${gained} point${gained === 1 ? '' : 's'} to spend.`, 'good');
+  return gained;
+}
+
+function spendPoint(S, id) {
+  if (!S.points || tier(S, id) >= MAX_TIER) return { ok: false };
+  S.points--; S.skill[id]++;
+  log(S, `${SKILLS[id].name} is now ${S.skill[id]} — ${SKILLS[id].tiers[S.skill[id]]}`, 'good');
+  return { ok: true, tier: S.skill[id] };
+}
+
+/** Run after anything that could complete one. Returns what was just won. */
+function checkBadges(S) {
+  const won = [];
+  for (const b of BADGES) {
+    if (S.badges.includes(b.id)) continue;
+    let passed = false;
+    try { passed = b.test(S); } catch { passed = false; }
+    if (!passed) continue;
+    S.badges.push(b.id);
+    S.cash += b.cash;
+    addXp(S, 60);
+    log(S, `${b.name} — ${b.want.toLowerCase()}. ${money(b.cash)}.`, 'good');
+    won.push(b);
+  }
+  return won;
+}
+
+function checkMilestone(S) {
+  const w = netWorth(S);
+  while (S.milestone < MILESTONES.length && w >= MILESTONES[S.milestone].worth) {
+    const m = MILESTONES[S.milestone];
+    S.milestone++;
+    log(S, `${m.title} — ${m.note}`, 'good');
+    return m;
+  }
+  return null;
+}
+
+/* ---- module namespaces, rebuilt after flattening ---- */
+const Snd = { unlock, setEnabled, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
+const S = {
+  MONTHS, STAFF, INSPECTION_FEE, VALET_FEE, ADVERT_TIERS, BASE_INTEREST, MAX_DEBT_MULT,
+  SKILLS, SKILL_IDS, MAX_TIER, xpForLevel, tier, interestRate, debtMultiple, addXp, spendPoint,
+  BADGES, checkBadges, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, monthly, setFinance,
+  offerPx, netAsk,
+  MILESTONES, BAY_COST, newGame, resume, today, district, slots, spareSlots, demand,
+  retail, trade, netWorth, wages, dailyCost, startDay, openLot, auctionTick, auctionBid,
+  auctionSettle, viewListing, offerPrivate, inspectCar, startRepair, valetCar, listCar,
+  discloseAll, daysInStock, sellToTrade, condition, leadChance, endDay, counter, disclose,
+  borrowRoom, repay, borrow, moveTo, addBay, hire, money, log, estimate, checkMilestone
+};
+
+/* ---- app.js, scoped ---- */
+(() => {
+/* ---- app.js ---- */
+// Forecourt — the interface.
+//
+// Every number shown here comes from sim.js. Nothing is rounded for effect and
+// nothing is invented to make a screen look busier: if the player cannot act
+// on it, it is not on the screen.
+
+
+
+
+
+
+
+const $ = id => document.getElementById(id);
+const qsa = sel => [...document.querySelectorAll(sel)];
+const money = S.money;
+const KEY = 'goapps.forecourt.v1';
+
+let G = null;
+let view = { screen: 'lot', carId: null, leadId: null, buyTab: 'auction', auction: null, talk: [] };
+
+/* ------------------------------------------------------------ save/load */
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(G, (k, v) => k === 'rng' ? undefined : v));
+  } catch (e) { /* a full or private store is not worth a crash */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.stock) return null;
+    return s;
+  } catch (e) { return null; }
+}
+
+/* ---------------------------------------------------------------- toast */
+let toastTimer = null;
+function toast(text, kind = '') {
+  const el = $('toast');
+  el.textContent = text;
+  el.className = 'toast ' + kind;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+
+/* ----------------------------------------------------------- navigation */
+const NO_TABS = ['auction', 'deal', 'summary', 'leads'];
+function go(screen) {
+  view.screen = screen;
+  qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === screen));
+  $('tabs').classList.toggle('hidden', NO_TABS.includes(screen));
+  $('top').classList.toggle('hidden', screen === 'auction');
+  qsa('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === screen));
+  render();
+  const sc = document.querySelector(`.screen[data-screen="${screen}"] .scroll`);
+  if (sc) sc.scrollTop = 0;
+}
+
+function render() {
+  renderTop();
+  ({ lot: renderLot, buy: renderBuy, car: renderCar, leads: renderLeads,
+     deal: renderDeal, market: renderMarket, office: renderOffice,
+     summary: () => {} }[view.screen] || (() => {}))();
+  save();
+}
+
+/* ------------------------------------------------------------- top bar */
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function dateLine() {
+  const d = G.date;
+  return `${DAY_NAMES[(G.day + 0) % 7]} ${d.dom} ${S.MONTHS[d.month].slice(0, 3)}`;
+}
+function renderTop() {
+  const need = S.xpForLevel(G.level);
+  $('tLevel').textContent = G.level;
+  $('tXpBar').style.width = `${Math.min(100, G.xp / need * 100).toFixed(1)}%`;
+  $('tPoints').textContent = G.points ? `${G.points} to spend` : `${need - G.xp} xp`;
+  $('tPoints').classList.toggle('ready', G.points > 0);
+  const hot = movers(G.market, G.date.month)[0];
+  $('tMarket').innerHTML = `<i class="dot seg-${hot.id}"></i>${SEGMENTS[hot.id].name} +${
+    Math.round((hot.v - 1) * 100)}%`;
+  $('tDate').textContent = dateLine();
+  $('tDay').textContent = `Day ${G.day}`;
+  $('tCash').textContent = money(G.cash);
+  $('tWorth').textContent = money(S.netWorth(G));
+  $('top').querySelector('.t-money').classList.toggle('warn', G.cash < 500);
+}
+
+/** The band a condition figure falls in, which is all a colour should say. */
+const condClass = v => v >= 85 ? 'ok' : v >= 62 ? 'mid' : 'bad';
+
+/* ---------------------------------------------------------------- lot */
+function stockCard(car) {
+  const ask = car.ask;
+  const fair = S.retail(G, car);
+  const days = S.daysInStock(G, car);
+  const chips = [];
+
+  if (car.repairing) {
+    chips.push(`<span class="chip work">In the workshop · ${Math.ceil(car.repairing.daysLeft)}d</span>`);
+  } else if (!ask) {
+    chips.push('<span class="chip warn">Not priced</span>');
+  } else {
+    const gap = (ask - fair) / fair;
+    chips.push(gap > 0.08 ? '<span class="chip bad">Priced high</span>'
+             : gap < -0.06 ? '<span class="chip good">Priced to move</span>'
+             : '<span class="chip good">At the market</span>');
+  }
+  if (!car.inspected) chips.push('<span class="chip warn">Not inspected</span>');
+  const undisclosed = car.knownFaults.filter(f => !car.disclosed.includes(f));
+  if (undisclosed.length) chips.push(`<span class="chip bad">${undisclosed.length} not declared</span>`);
+  if (!car.valeted) chips.push('<span class="chip">Unvaleted</span>');
+  if (days > 30) chips.push(`<span class="chip bad">${days} days here</span>`);
+  else if (days > 0) chips.push(`<span class="chip">${days} day${days === 1 ? '' : 's'}</span>`);
+
+  const cost = car.bought.price + (car.reconSpent || 0);
+  const margin = ask ? ask - cost : null;
+
+  return `<button class="stock${undisclosed.length ? ' flag' : ''}" data-car="${car.id}">
+    <canvas class="car-art" data-art="${car.id}"></canvas>
+    <div class="stock-top">
+      <div>
+        <div class="stock-n">${carTitle(car)}</div>
+        <div class="stock-sub"><i class="dot seg-${car.model.seg}"></i>${car.year} · ${
+          car.miles.toLocaleString()} miles · ${segmentName(car)}</div>
+      </div>
+      <div class="stock-ask">
+        <b>${ask ? money(ask) : '—'}</b>
+        <span>${ask ? (margin >= 0 ? `+${money(margin)}` : money(margin)) : 'NO PRICE'}</span>
+      </div>
+    </div>
+    <div class="cond ${condClass(S.condition(car))}">
+      <span class="cond-t"><i style="width:${S.condition(car)}%"></i></span>
+      <span class="cond-v">${S.condition(car)}%</span>
+      <span class="cond-k">${car.inspected ? 'condition' : 'as it looks'}</span></div>
+    <div class="stock-row">${chips.join('')}</div>
+    ${car.repairing ? `<div class="meter"><i style="width:${
+        Math.round(Math.max(4, 100 * (1 - car.repairing.daysLeft / Math.max(car.repairing.total, 0.5))))
+      }%"></i></div>` : ''}
+  </button>`;
+}
+
+function renderLot() {
+  const d = S.district(G);
+  $('lotName').textContent = d.name;
+  $('lotSlots').textContent = `${G.stock.length} of ${d.slots} spaces used · rent ${money(d.rent)} a day`;
+  const list = $('stockList');
+  list.innerHTML = G.stock.map(stockCard).join('');
+  $('lotEmpty').hidden = G.stock.length > 0;
+  qsa('[data-car]').forEach(b => b.onclick = () => { view.carId = +b.dataset.car; go('car'); });
+  paintAll();
+
+  const unpriced = G.stock.filter(c => !c.ask && !c.repairing).length;
+  const forSale = G.stock.filter(c => c.ask && !c.repairing).length;
+  $('endSub').textContent = unpriced
+    ? `${unpriced} car${unpriced === 1 ? '' : 's'} still without a price`
+    : `${forSale} for sale · bills ${money(S.dailyCost(G))} tomorrow`;
+
+  const news = G.news.slice(0, 2);
+  $('newsCard').innerHTML = news.length
+    ? '<div class="card-h">In the news</div>' + news.map(n =>
+        `<div class="news"><b>${n.head}</b><span>${n.body}</span></div>`).join('')
+    : '<div class="card-h">Quiet out there</div><p class="hint-line" style="margin:8px 0 0">' +
+      'No news today. Demand drifts on its own.</p>';
+}
+
+/**
+ * Paints every car canvas on screen. The faults passed in are only the ones
+ * that would actually show on the paint, so a car with a dead clutch looks
+ * perfect — which is the entire problem with buying cars.
+ */
+function paintAll() {
+  requestAnimationFrame(() => {
+    qsa('[data-art]').forEach(cv => {
+      const raw = cv.dataset.art;
+      let car;
+      if (raw.startsWith('px:')) {
+        // the buyer's own car is not stock yet, so it is found on the enquiry
+        const id = +raw.slice(3);
+        car = (G.leads || []).map(l => l.px && l.px.car).find(c => c && c.id === id);
+      } else {
+        const id = +raw;
+        car = G.stock.find(c => c.id === id) || view.artCars?.[id];
+      }
+      if (!car) return;
+      const seen = cv.dataset.seen === 'all' ? car.faults : (car.knownFaults || []);
+      paintCar(cv, car, seen, { valeted: !!car.valeted });
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- buy */
+function faultChips(ids, extra = '') {
+  if (!ids.length) return `<span class="chip good">Nothing obvious${extra}</span>`;
+  return ids.map(id => {
+    const f = FAULT_BY_ID[id];
+    return `<span class="chip ${f.severity === 'serious' ? 'bad' : f.severity === 'cosmetic' ? '' : 'warn'}">${f.name}</span>`;
+  }).join('');
+}
+
+function renderBuy() {
+  $('buyRoom').textContent = `${S.spareSlots(G)} space${S.spareSlots(G) === 1 ? '' : 's'} · ${money(G.cash)}`;
+  qsa('[data-buytab]').forEach(b => {
+    b.classList.toggle('on', b.dataset.buytab === view.buyTab);
+    b.onclick = () => { view.buyTab = b.dataset.buytab; renderBuy(); };
+  });
+
+  const filterRow = (items) => {
+    const segs = [...new Set(items.map(x => x.car.model.seg))];
+    return `<div class="chips">
+      <button class="chip-f${view.seg ? '' : ' on'}" data-seg="">All</button>
+      ${segs.map(sg => `<button class="chip-f${view.seg === sg ? ' on' : ''}" data-seg="${sg}">
+        <i class="dot seg-${sg}"></i>${SEGMENTS[sg].name}</button>`).join('')}
+    </div>`;
+  };
+  const bindFilter = () => qsa('[data-seg]').forEach(b => b.onclick = () => {
+    view.seg = b.dataset.seg || null; renderBuy();
+  });
+
+  if (view.buyTab === 'auction') {
+    const all = G.auction.filter(l => !l.gone);
+    const lots = view.seg ? all.filter(l => l.car.model.seg === view.seg) : all;
+    $('buyList').innerHTML = (all.length ? filterRow(all) : '') + (lots.length ? lots.map(lot => {
+      const i = G.auction.indexOf(lot);
+      const est = S.estimate(G, lot.car, 'trade');
+      view.artCars = view.artCars || {};
+      view.artCars[lot.car.id] = lot.car;
+      return `<button class="buyrow" data-lot="${i}">
+        <canvas class="car-art small" data-art="${lot.car.id}"></canvas>
+        <div class="stock-top">
+          <div>
+            <div class="stock-n">${carTitle(lot.car)}</div>
+            <div class="stock-sub">${lot.car.miles.toLocaleString()} miles · ${
+              { full: 'full history', partial: 'part history', none: 'no history' }[lot.car.history]
+            }${lot.car.recorded ? ' · recorded damage' : ''}</div>
+          </div>
+          <div class="stock-ask"><b class="price-tag">${money(lot.reserve)}<small>RESERVE</small></b></div>
+        </div>
+        <div class="cond ${condClass(S.condition(lot.car, lot.shown))}">
+          <span class="cond-t"><i style="width:${S.condition(lot.car, lot.shown)}%"></i></span>
+          <span class="cond-v">${S.condition(lot.car, lot.shown)}%</span>
+          <span class="cond-k">as it looks</span></div>
+        <div class="stock-row">${faultChips(lot.shown, ' on the walk-round')}</div>
+        <div class="stock-sub" style="margin-top:9px">Trade guide ${money(est.low)}–${money(est.high)} · ${
+          lot.rivals} other bidder${lot.rivals === 1 ? '' : 's'}</div>
+      </button>`;
+    }).join('') : '<div class="empty"><b>Nothing in that class today.</b><p>Clear the filter, or come back tomorrow.</p></div>');
+    bindFilter();
+    qsa('[data-lot]').forEach(b => b.onclick = () => openAuction(+b.dataset.lot));
+    paintAll();
+    $('buyHint').textContent = 'Reserves are set under trade money. So is the reason they are cheap: '
+      + 'nobody in the hall has driven them either.';
+  } else {
+    const allAds = G.listings.filter(l => !l.gone);
+    const ads = view.seg ? allAds.filter(l => l.car.model.seg === view.seg) : allAds;
+    $('buyList').innerHTML = (allAds.length ? filterRow(allAds) : '') + (ads.length ? ads.map(l => {
+      const i = G.listings.indexOf(l);
+      const est = S.estimate(G, l.car, 'retail');
+      view.artCars = view.artCars || {};
+      view.artCars[l.car.id] = l.car;
+      return `<button class="buyrow" data-ad="${i}">
+        <canvas class="car-art small" data-art="${l.car.id}"></canvas>
+        <div class="stock-top">
+          <div>
+            <div class="stock-n">${carTitle(l.car)}</div>
+            <div class="stock-sub">${l.car.miles.toLocaleString()} miles · ${l.seller.name.toLowerCase()}</div>
+          </div>
+          <div class="stock-ask"><b class="price-tag">${money(l.ask)}<small>ASKING</small></b></div>
+        </div>
+        <div class="stock-row">${l.seen ? faultChips(l.shown) : '<span class="chip">Not seen it yet</span>'}</div>
+        <div class="stock-sub" style="margin-top:9px">Retail guide ${money(est.low)}–${money(est.high)}</div>
+      </button>`;
+    }).join('') : '<div class="empty"><b>No ads worth the drive.</b><p>Private sellers come and go. Look again tomorrow.</p></div>');
+    bindFilter();
+    qsa('[data-ad]').forEach(b => b.onclick = () => openAd(+b.dataset.ad));
+    paintAll();
+    $('buyHint').textContent = 'Private sellers want retail money and will come down — but only so far, '
+      + 'and only if you are polite about it.';
+  }
+}
+
+/* ------------------------------------------------------------- auction */
+let auTimer = null;
+function openAuction(index) {
+  if (S.spareSlots(G) < 1) { toast('No room on the pitch.', 'bad'); return; }
+  const A = S.openLot(G, index);
+  if (!A) return;
+  view.auction = A;
+  const est = S.estimate(G, A.lot.car, 'trade');
+  A.est = est;
+  $('auTitle').textContent = carTitle(A.lot.car);
+  $('auSub').textContent = `${A.lot.car.miles.toLocaleString()} miles · ${A.rivals.length} other bidder${
+    A.rivals.length === 1 ? '' : 's'} in the hall`;
+  $('auEst').innerHTML = `Your guide: <b>${money(est.low)} – ${money(est.high)}</b> trade`;
+  $('auFaults').innerHTML = faultChips(A.lot.shown);
+  view.artCars = view.artCars || {};
+  view.artCars[A.lot.car.id] = A.lot.car;
+  $('auArt').dataset.art = A.lot.car.id;
+  go('auction');
+  paintAll();
+  drawAuction();
+  clearInterval(auTimer);
+  auTimer = setInterval(() => {
+    const was = A.price;
+    const live = S.auctionTick(A, Math.random);
+    if (A.price !== was) Snd.bidAgainst();
+    drawAuction();
+    if (!live) finishAuction();
+  }, 850);
+}
+
+function drawAuction() {
+  const A = view.auction;
+  if (!A) return;
+  $('auPrice').textContent = money(A.price);
+  $('auWho').textContent = A.lastBidder === 'you' ? 'YOURS' : A.lastBidder === 'rival' ? 'AGAINST YOU' : 'RESERVE';
+  $('auPrice').parentElement.classList.toggle('yours', A.lastBidder === 'you');
+  $('auMeter').style.width = `${Math.min(100, (1 - A.ticks / 40) * 100)}%`;
+  $('auBidLabel').textContent = `BID ${money(A.price + A.step)}`;
+  $('auBid').disabled = A.closed || A.lastBidder === 'you';
+}
+
+function finishAuction() {
+  clearInterval(auTimer);
+  const A = view.auction;
+  const res = S.auctionSettle(G, A);
+  Snd.hammer(!!res.won);
+  view.auction = null;
+  if (res.won) {
+    toast(`Sold to you — ${money(res.total)} with the fee.`, 'good');
+    const car = G.stock[G.stock.length - 1];
+    car.reconSpent = 0;
+    view.carId = car.id;
+    go('car');
+  } else {
+    if (res.reason === 'funds') toast('You could not have paid for it.', 'bad');
+    else if (res.reason === 'space') toast('Nowhere to put it.', 'bad');
+    else toast('Gone to someone else.');
+    go('buy');
+  }
+  save();
+}
+
+/* ------------------------------------------------------- private seller */
+function openAd(index) {
+  const l = S.viewListing(G, index);
+  if (!l) return;
+  view.ad = index;
+  view.talk = [{ who: 'them', text: `“${l.seller.name}. I am asking ${money(l.ask)}.”` }];
+  view.carId = null;
+  renderAdScreen();
+  go('deal');
+}
+
+function renderAdScreen() {
+  const l = G.listings[view.ad];
+  const est = S.estimate(G, l.car, 'retail');
+  $('dealTitle').textContent = carTitle(l.car);
+  const offerBase = Math.round(l.ask * 0.85 / 25) * 25;
+  $('dealBody').innerHTML = `
+    <canvas class="car-art small" data-art="${l.car.id}"></canvas>
+    <div class="buyer">
+      <div class="buyer-ico">P</div>
+      <div><b>${l.seller.name}</b><span>${l.car.miles.toLocaleString()} miles · ${
+        { full: 'full history', partial: 'part history', none: 'no history' }[l.car.history]}</span></div>
+    </div>
+    <div class="stock-row">${faultChips(l.shown)}</div>
+    ${lead.px && !lead.px.agreed && !lead.done ? `
+      <div class="px-box">
+        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
+        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
+        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
+          ${G.staff.appraiser || S.tier(G, 'eye')
+            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
+            : 'You would want a proper look at it.'}</p>
+        <div class="price-set tight">
+          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
+                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
+          <div class="price-now small" id="pxNow"></div>
+        </div>
+        <button class="ghost wide" id="pxOffer">Offer that for it</button>
+      </div>` : ''}
+    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
+      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
+    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
+      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
+    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
+    <div class="card">
+      <div class="card-h">What it is worth</div>
+      <div class="row"><span class="row-n">Retail guide</span><span class="row-v">${money(est.low)} – ${money(est.high)}</span></div>
+      <div class="row"><span class="row-n">They are asking</span><span class="row-v">${money(l.ask)}</span></div>
+    </div>
+    <div class="price-set">
+      <input type="range" id="adRange" min="${Math.round(l.ask * 0.5)}" max="${l.ask}" step="25" value="${offerBase}">
+      <div class="price-now" id="adNow">${money(offerBase)}</div>
+    </div>
+    <button class="cta" id="adOffer"><span class="cta-main">MAKE THE OFFER</span></button>
+    <button class="ghost wide" id="adWalk">Walk away</button>`;
+
+  view.artCars = view.artCars || {};
+  view.artCars[l.car.id] = l.car;
+  paintAll();
+  $('adRange').oninput = e => { $('adNow').textContent = money(+e.target.value); };
+  $('adOffer').onclick = () => {
+    const offer = +$('adRange').value;
+    view.talk.push({ who: 'you', text: `“I could do ${money(offer)}.”` });
+    const res = S.offerPrivate(G, view.ad, offer);
+    if (res.ok) {
+      Snd.cash();
+      toast(`Bought for ${money(res.price)}.`, 'good');
+      const car = G.stock[G.stock.length - 1];
+      car.reconSpent = 0;
+      view.carId = car.id;
+      go('car');
+      return;
+    }
+    if (res.reason === 'counter') view.talk.push({ who: 'them', text: res.said });
+    else if (res.reason === 'walked') view.talk.push({ who: 'note', text: res.said });
+    else if (res.reason === 'funds') view.talk.push({ who: 'note', text: 'You cannot pay for it.' });
+    else if (res.reason === 'space') view.talk.push({ who: 'note', text: 'There is nowhere to put it.' });
+    renderAdScreen();
+  };
+  $('adWalk').onclick = () => go('buy');
+}
+
+/* --------------------------------------------------------------- car */
+function renderCar() {
+  const car = G.stock.find(c => c.id === view.carId);
+  if (!car) { go('lot'); return; }
+  $('carTitle').textContent = carName(car);
+
+  const fair = S.retail(G, car);
+  const cost = car.bought.price + (car.reconSpent || 0);
+  const known = car.knownFaults;
+  const undisclosed = known.filter(f => !car.disclosed.includes(f));
+  const bill = known.reduce((a, id) => a + repairCost(car, id), 0);
+  const inShop = G.stock.filter(c => c.repairing).length;
+
+  const facts = explain(car, S.today(G));
+  const ask = car.ask || Math.round(fair / 25) * 25;
+
+  $('carBody').innerHTML = `
+    <div class="hero-car">
+      <canvas class="car-art big" data-art="${car.id}"></canvas>
+      <div class="hero-badge"><canvas id="heroBadge"></canvas><span>${
+        MARQUES[car.model.m].name}</span></div>
+    </div>
+    <div class="spec">
+      <div><b>${car.year}</b><span>Year</span></div>
+      <div><b>${car.miles.toLocaleString()}</b><span>Miles</span></div>
+      <div><b>${car.trim.name} · ${car.colour.name}</b><span>Trim</span></div>
+      <div><b>${car.reg}</b><span>Plate</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">The money</div>
+      <div class="row"><span class="row-n">Paid<em>${car.bought.channel === 'auction' ? 'At auction, with the fee' : 'Private sale'}</em></span>
+        <span class="row-v">${money(car.bought.price)}</span></div>
+      <div class="row"><span class="row-n">Spent on it since</span><span class="row-v">${money(car.reconSpent || 0)}</span></div>
+      <div class="row"><span class="row-n">What it stands you at</span><span class="row-v">${money(cost)}</span></div>
+      <div class="row"><span class="row-n">Retail today<em>${segmentName(car)} demand ${
+        (S.demand(G, car.model.seg) * 100).toFixed(0)}%</em></span><span class="row-v">${money(fair)}</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">What is wrong with it</div>
+      ${car.inspected ? '' : `<p class="hint-line" style="margin:6px 0 12px">Only what was obvious on the
+        walk-round. An inspection finds the rest — and not knowing is no defence when it comes back.</p>`}
+      ${known.length ? known.map(id => {
+        const f = FAULT_BY_ID[id];
+        const told = car.disclosed.includes(id);
+        return `<div class="fault">
+          <span class="sev ${f.severity}"></span>
+          <span class="fault-n">${f.name}<em>${told ? 'In the advert' : 'Not declared'} · knocks ${
+            money(fair * f.hit)} off</em></span>
+          <span class="fault-c">${money(repairCost(car, id))}</span>
+          <input type="checkbox" data-fix="${id}" ${car.repairing ? 'disabled' : ''}>
+        </div>`;
+      }).join('') : '<p class="hint-line" style="margin:6px 0 0">Nothing found so far.</p>'}
+      ${car.repairing ? `<p class="hint-line" style="margin:12px 0 0">In the workshop — ${
+        Math.ceil(car.repairing.daysLeft)} day${Math.ceil(car.repairing.daysLeft) === 1 ? '' : 's'} left.</p>` : ''}
+      ${known.length && !car.repairing ? `<button class="mini go" id="doFix" style="margin-top:12px">
+        Repair the ticked ones</button>` : ''}
+    </div>
+
+    <div class="act-grid">
+      <button class="ghost" id="doInspect" ${car.inspected ? 'disabled' : ''}>${
+        car.inspected ? 'Inspected' : `Inspect · ${money(S.INSPECTION_FEE)}`}</button>
+      <button class="ghost" id="doValet" ${car.valeted ? 'disabled' : ''}>${
+        car.valeted ? 'Valeted' : `Valet · ${money(S.VALET_FEE[G.staff.detailer])}`}</button>
+    </div>
+
+    ${undisclosed.length ? `<button class="ghost wide" id="doDeclare">Declare ${
+      undisclosed.length === 1 ? 'it' : 'all of it'} in the advert</button>` : ''}
+
+    <div class="card">
+      <div class="card-h">Price it</div>
+      <div class="price-set">
+        <input type="range" id="askRange" min="${Math.round(fair * 0.55 / 25) * 25}"
+               max="${Math.round(fair * 1.45 / 25) * 25}" step="25" value="${ask}">
+        <div class="price-now" id="askNow">${money(ask)}</div>
+      </div>
+      <div class="price-note" id="askNote"></div>
+      <button class="cta small" id="doList"><span class="cta-main">${car.ask ? 'UPDATE THE PRICE' : 'PUT IT UP FOR SALE'}</span></button>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Paperwork</div>
+      ${facts.map(f => `<div class="row"><span class="row-n">${f.k}</span><span class="row-v">${f.v}</span></div>`).join('')}
+    </div>
+
+    <button class="ghost wide" id="doTrade" ${car.repairing ? 'disabled' : ''}>Sell it to the trade</button>
+    <p class="hint-line">A car that will not sell is costing you rent and interest.
+      The trade will always take it — at their price, with nothing hidden.</p>`;
+
+  const updateNote = () => {
+    const v = +$('askRange').value;
+    $('askNow').textContent = money(v);
+    const tmp = { ...car, ask: v };
+    const chance = S.leadChance(G, tmp);
+    const gap = (v - fair) / fair;
+    const margin = v - cost;
+    $('askNote').innerHTML = `${gap >= 0 ? '+' : ''}${(gap * 100).toFixed(0)}% against the market · about `
+      + `<b>${(chance * 100).toFixed(0)}%</b> chance of an enquiry a day · margin `
+      + `<b style="color:${margin >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(margin)}</b>`;
+  };
+  $('askRange').oninput = updateNote;
+  updateNote();
+  paintAll();
+  requestAnimationFrame(() => {
+    const bc = $('heroBadge');
+    if (!bc) return;
+    const r = bc.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    bc.width = Math.round(r.width * dpr); bc.height = Math.round(r.height * dpr);
+    const cx = bc.getContext('2d');
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawBadge(cx, car.model.m, MARQUES[car.model.m].name, { x: 0, y: 0, w: r.width, h: r.height });
+  });
+
+  $('doList').onclick = () => {
+    S.listCar(G, car.id, +$('askRange').value);
+    toast('Up for sale.', 'good');
+    go('lot');
+  };
+  $('doInspect').onclick = () => {
+    const r = S.inspectCar(G, car.id);
+    if (!r) return;
+    if (!r.ok) { toast('Not enough cash for that.', 'bad'); return; }
+    car.reconSpent = (car.reconSpent || 0) + r.fee;
+    toast(r.found.length ? `Found ${r.found.length} thing${r.found.length === 1 ? '' : 's'}.`
+                         : 'Clean as far as they can tell.', r.found.length ? '' : 'good');
+    renderCar();
+  };
+  $('doValet').onclick = () => {
+    const r = S.valetCar(G, car.id);
+    if (!r.ok) { toast('Not enough cash.', 'bad'); return; }
+    car.reconSpent = (car.reconSpent || 0) + r.fee;
+    toast('Looks a lot better.', 'good');
+    renderCar();
+  };
+  if ($('doDeclare')) $('doDeclare').onclick = () => {
+    S.discloseAll(G, car.id);
+    toast('Declared. Buyers will know before they come.', 'good');
+    renderCar();
+  };
+  $('doTrade').onclick = () => {
+    const seen = { ...car, knownFaults: car.faults };
+    const offer = Math.round(S.trade(G, seen) * 0.92 / 25) * 25;
+    const loss = offer - cost;
+    if (!confirm(`The trade will give you ${money(offer)}.\n`
+      + `${loss >= 0 ? 'That is a profit of ' : 'That is a loss of '}${money(Math.abs(loss))}.\n\nTake it?`)) return;
+    const r = S.sellToTrade(G, car.id);
+    if (r.ok) { Snd.cash(); toast(`Gone for ${money(r.price)}.`, r.profit >= 0 ? 'good' : 'bad'); }
+    go('lot');
+  };
+  if ($('doFix')) $('doFix').onclick = () => {
+    const ids = qsa('[data-fix]').filter(i => i.checked).map(i => i.dataset.fix);
+    if (!ids.length) { toast('Tick what you want doing.'); return; }
+    if (inShop >= G.bays) { toast(`All ${G.bays} bay${G.bays === 1 ? '' : 's'} are busy.`, 'bad'); return; }
+    const r = S.startRepair(G, car.id, ids);
+    if (!r.ok) { toast(r.reason === 'bays' ? 'No free bay.' : 'Not enough cash.', 'bad'); return; }
+    car.reconSpent = (car.reconSpent || 0) + r.bill;
+    car.repairing.started = car.repairing.daysLeft;
+    Snd.spanner();
+    toast(`In the workshop — ${money(r.bill)}, ${Math.ceil(r.days)} day${Math.ceil(r.days) === 1 ? '' : 's'}.`);
+    go('lot');
+  };
+}
+
+/* -------------------------------------------------------------- leads */
+function renderLeads() {
+  const open = G.leads.filter(l => !l.done);
+  $('leadCount').textContent = `${open.length} waiting`;
+  $('leadList').innerHTML = G.leads.length ? G.leads.map(l => {
+    const car = G.stock.find(c => c.id === l.carId);
+    if (!car) return '';
+    return `<button class="buyrow" data-lead="${l.id}" ${l.done ? 'disabled' : ''}>
+      <div class="stock-top">
+        <div>
+          <div class="stock-n">${l.type.name}</div>
+          <div class="stock-sub">${carTitle(car)}</div>
+        </div>
+        <div class="stock-ask"><b>${l.done ? (l.state === 'sold' ? 'SOLD' : 'GONE') : money(l.offer)}</b>
+          <span>${l.done ? '' : 'THEIR OFFER'}</span></div>
+      </div>
+      <div class="stock-row"><span class="chip">“${l.type.line}”</span></div>
+    </button>`;
+  }).join('') : '<div class="empty"><b>Nobody rang.</b><p>Either the prices are too strong, or nobody can see the cars. Both are fixable.</p></div>';
+  qsa('[data-lead]').forEach(b => b.onclick = () => {
+    view.leadId = b.dataset.lead;
+    view.talk = [];
+    go('deal');
+  });
+}
+
+/* --------------------------------------------------------------- deal */
+function renderDeal() {
+  if (view.ad != null && !view.leadId) { renderAdScreen(); return; }
+  const lead = G.leads.find(l => l.id === view.leadId);
+  if (!lead) { go('leads'); return; }
+  const car = G.stock.find(c => c.id === lead.carId);
+  if (!car) { go('leads'); return; }
+  const cost = car.bought.price + (car.reconSpent || 0);
+
+  if (!view.talk.length) {
+    view.talk = [
+      { who: 'them', text: `“${lead.type.line}”` },
+      { who: 'them', text: `“I will give you ${money(lead.offer)} for it.”` }
+    ];
+  }
+
+  $('dealTitle').textContent = carTitle(car);
+  const start = Math.max(lead.offer, Math.round((car.ask || cost * 1.2) / 25) * 25);
+
+  $('dealBody').innerHTML = `
+    <canvas class="car-art small" data-art="${car.id}"></canvas>
+    <div class="buyer">
+      <div class="buyer-ico">${lead.type.name[0]}</div>
+      <div><b>${lead.type.name}</b><span>Asking price ${money(car.ask)} · stands you at ${money(cost)}</span></div>
+    </div>
+    ${lead.px && !lead.px.agreed && !lead.done ? `
+      <div class="px-box">
+        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
+        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
+        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
+          ${G.staff.appraiser || S.tier(G, 'eye')
+            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
+            : 'You would want a proper look at it.'}</p>
+        <div class="price-set tight">
+          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
+                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
+          <div class="price-now small" id="pxNow"></div>
+        </div>
+        <button class="ghost wide" id="pxOffer">Offer that for it</button>
+      </div>` : ''}
+    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
+      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
+    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
+      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
+    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
+    ${lead.done ? `<button class="cta" id="dealBack"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
+    <div class="price-set">
+      <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
+             max="${Math.round((car.ask || cost * 1.4) * 1.1 / 25) * 25}" step="25" value="${start}">
+      <div class="price-now" id="dealNow">${money(start)}</div>
+    </div>
+    <div class="price-note" id="dealNote"></div>
+    <button class="cta" id="dealSay"><span class="cta-main">SAY THAT</span></button>
+    <button class="ghost wide" id="dealTake">Take their ${money(lead.offer)}</button>
+    ${lead.spotted.length ? `<button class="ghost wide" id="dealTell">Tell them about the ${
+      FAULT_BY_ID[lead.spotted[0]].name.toLowerCase()} first</button>` : ''}
+    <button class="ghost wide" id="dealLeave">Leave it for now</button>`}`;
+
+  if (lead.done) { $('dealBack').onclick = () => go('leads'); return; }
+
+  const note = () => {
+    const v = +$('dealRange').value;
+    $('dealNow').textContent = money(v);
+    const px = lead.px && lead.px.agreed ? lead.px : null;
+    const m = v - cost + (px ? px.worth - px.allowance : 0)
+              + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
+    $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(m)}</b>`
+      + (px ? ` <em>after their ${carTitle(px.car).split(' ').slice(1, 3).join(' ')}</em>` : '')
+      + (lead.finance && v - (px ? px.allowance : 0) > 0
+          ? ` <em>${money(S.monthly(v - (px ? px.allowance : 0), 0))} a month to them</em>`
+          : lead.finance ? ' <em>nothing left to finance</em>' : '');
+  };
+  $('dealRange').oninput = note;
+  note();
+
+  const say = price => {
+    view.talk.push({ who: 'you', text: `“${money(price)}.”` });
+    const res = S.counter(G, lead, price);
+    if (res.outcome === 'sold') {
+      Snd.cash();
+      view.talk.push({ who: 'note', text: `Sold for ${money(res.price)} — ${
+        res.profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(res.profit))}.` });
+      toast(`Sold. ${res.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(res.profit))}.`,
+            res.profit >= 0 ? 'good' : 'bad');
+    } else if (res.outcome === 'walked') {
+      Snd.walk();
+      view.talk.push({ who: 'them', text: res.said });
+      view.talk.push({ who: 'note', text: 'They have gone.' });
+    } else if (res.outcome === 'found') {
+      view.talk.push({ who: 'them', text: res.said });
+    } else {
+      view.talk.push({ who: 'them', text: res.said });
+    }
+    renderDeal();
+  };
+
+  paintAll();
+  if ($('pxRange')) {
+    const pxNote = () => $('pxNow').textContent = money(+$('pxRange').value);
+    $('pxRange').oninput = pxNote; pxNote();
+    $('pxOffer').onclick = () => {
+      const r = S.offerPx(G, lead, +$('pxRange').value);
+      view.talk.push({ who: 'you', text: `“I can do you ${money(+$('pxRange').value)} for yours.”` });
+      view.talk.push({ who: 'them', text: r.said });
+      if (r.agreed) Snd.chime();
+      renderDeal();
+    };
+  }
+  $('dealSay').onclick = () => say(+$('dealRange').value);
+  $('dealTake').onclick = () => say(lead.offer);
+  $('dealLeave').onclick = () => go('leads');
+  if ($('dealTell')) $('dealTell').onclick = () => {
+    const id = lead.spotted[0];
+    S.disclose(G, lead, id);
+    view.talk.push({ who: 'you', text: `“Before you ask — the ${FAULT_BY_ID[id].name.toLowerCase()}. It is in the price.”` });
+    view.talk.push({ who: 'note', text: 'Telling them costs less than being caught.' });
+    renderDeal();
+  };
+}
+
+/* ------------------------------------------------------------- market */
+function renderMarket() {
+  const list = movers(G.market, G.date.month);
+  $('marketBars').innerHTML = '<div class="card-h">What people want</div>' + list.map(m => {
+    const pct = Math.round((m.v - 1) * 100);
+    const w = Math.min(48, Math.abs(m.v - 1) * 160);
+    return `<div class="mbar">
+      <span class="mbar-n">${SEGMENTS[m.id].name}</span>
+      <span class="mbar-t"><i class="${pct >= 0 ? 'up' : 'down'}" style="${
+        pct >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></i><span class="mid-line"></span></span>
+      <span class="mbar-v" style="color:${pct >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${pct >= 0 ? '+' : ''}${pct}%</span>
+    </div>`;
+  }).join('');
+
+  $('marketNews').innerHTML = '<div class="card-h">The news</div>' + (G.news.length
+    ? G.news.slice(0, 6).map(n => `<div class="news"><b>${n.head}</b><span>${n.body} · day ${n.day}</span></div>`).join('')
+    : '<p class="hint-line" style="margin:8px 0 0">Nothing has happened yet.</p>');
+}
+
+/* ------------------------------------------------------------- office */
+function renderOffice() {
+  const worth = S.netWorth(G);
+  const stockValue = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
+  $('finance').innerHTML = `<div class="card-h">The books</div>
+    <div class="row"><span class="row-n">Cash</span><span class="row-v">${money(G.cash)}</span></div>
+    <div class="row"><span class="row-n">Stock at trade</span><span class="row-v">${money(stockValue)}</span></div>
+    <div class="row"><span class="row-n">Floorplan<em>${(S.interestRate(G) * 36500).toFixed(0)}% a year, charged daily</em></span>
+      <span class="row-v neg">${money(-G.debt)}</span></div>
+    <div class="row"><span class="row-n">Net worth</span><span class="row-v ${worth >= 0 ? 'pos' : 'neg'}">${money(worth)}</span></div>
+    <div class="row"><span class="row-n">Reputation<em>${
+      G.reputation > 70 ? 'People ask for you by name' : G.reputation > 45 ? 'Nothing against you' : 'Word has got round'
+    }</em></span><span class="row-v">${Math.round(G.reputation)}</span></div>
+    <div class="row">
+      <span class="row-n">Borrow or repay<em>Room to borrow ${money(S.borrowRoom(G))}</em></span>
+      <span><button class="mini" id="borrow5">Borrow 5k</button> <button class="mini" id="repayAll">Repay</button></span>
+    </div>`;
+  $('borrow5').onclick = () => { const a = S.borrow(G, 5000); toast(a ? `Borrowed ${money(a)}.` : 'No room to borrow.', a ? '' : 'bad'); render(); };
+  $('repayAll').onclick = () => { const a = S.repay(G, G.cash); toast(a ? `Repaid ${money(a)}.` : 'Nothing to repay.'); render(); };
+
+  const here = S.district(G);
+  const next = DISTRICTS[DISTRICTS.indexOf(here) + 1];
+  $('premises').innerHTML = `<div class="card-h">Premises</div>
+    <div class="row"><span class="row-n">${here.name}<em>${here.slots} spaces · ${money(here.rent)} a day · footfall ${
+      Math.round(here.footfall * 100)}%</em></span><span class="row-v"></span></div>
+    ${next ? `<div class="row"><span class="row-n">${next.name}<em>${next.slots} spaces · ${money(next.rent)} a day</em></span>
+      <span><button class="mini ${G.cash >= next.cost ? 'go' : ''}" id="moveNext" ${G.cash < next.cost ? 'disabled' : ''}>${money(next.cost)}</button></span></div>`
+      : '<p class="hint-line" style="margin:8px 0 0">There is nowhere bigger to go.</p>'}
+    <div class="row"><span class="row-n">Workshop<em>${G.bays} bay${G.bays === 1 ? '' : 's'}</em></span>
+      <span>${S.BAY_COST[G.bays] ? `<button class="mini ${G.cash >= S.BAY_COST[G.bays] ? 'go' : ''}" id="addBay" ${
+        G.cash < S.BAY_COST[G.bays] ? 'disabled' : ''}>${money(S.BAY_COST[G.bays])}</button>` : 'Full'}</span></div>`;
+  if ($('moveNext')) $('moveNext').onclick = () => { S.moveTo(G, next.id); toast(`Moved to ${next.name}.`, 'good'); render(); };
+  if ($('addBay')) $('addBay').onclick = () => { const r = S.addBay(G); if (r.ok) toast('Another bay.', 'good'); render(); };
+
+  $('staffCard').innerHTML = '<div class="card-h">Staff</div>' + Object.entries(S.STAFF).map(([role, def]) => {
+    const lvl = G.staff[role];
+    const fee = def.wage[lvl + 1] ? def.wage[lvl + 1] * 12 : null;
+    return `<div class="row">
+      <span class="row-n">${def.name}<em>${def.blurb[lvl]}${lvl ? ` · ${money(def.wage[lvl])} a day` : ''}</em></span>
+      <span>${fee ? `<button class="mini ${G.cash >= fee ? 'go' : ''}" data-hire="${role}" ${
+        G.cash < fee ? 'disabled' : ''}>${money(fee)}</button>` : 'Best there is'}</span></div>`;
+  }).join('') + `<p class="hint-line" style="margin:10px 0 0">Two weeks up front, then the daily wage.
+    A quiet lot cannot carry them.</p>`;
+  qsa('[data-hire]').forEach(b => b.onclick = () => {
+    const r = S.hire(G, b.dataset.hire);
+    toast(r.ok ? 'Taken on.' : 'Not enough cash.', r.ok ? 'good' : 'bad');
+    render();
+  });
+
+  $('advertCard').innerHTML = '<div class="card-h">Advertising</div>' + S.ADVERT_TIERS.map(t =>
+    `<div class="row"><span class="row-n">${t.name}<em>${t.cost ? money(t.cost) + ' a day' : 'Word of mouth'} · enquiries ×${t.lift.toFixed(2)}</em></span>
+      <span><button class="mini ${G.advert === t.id ? 'go' : ''}" data-ad-tier="${t.id}">${G.advert === t.id ? 'On' : 'Pick'}</button></span></div>`
+  ).join('');
+  qsa('[data-ad-tier]').forEach(b => b.onclick = () => { G.advert = b.dataset.adTier; render(); });
+
+  $('skillCard').innerHTML = `<div class="card-h">What you are good at${
+    G.points ? ` · <b style="color:var(--accent)">${G.points} point${G.points === 1 ? '' : 's'}</b>` : ''}</div>`
+    + S.SKILL_IDS.map(id => {
+      const t = S.tier(G, id);
+      const def = S.SKILLS[id];
+      return `<div class="row">
+        <span class="row-n">${def.name}
+          <em>${def.tiers[t]}</em>
+          <span class="pips">${[...Array(S.MAX_TIER)].map((_, i) =>
+            `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span></span>
+        <span>${t >= S.MAX_TIER ? '<span class="row-v">Maxed</span>'
+          : `<button class="mini ${G.points ? 'go' : ''}" data-skill="${id}" ${
+              G.points ? '' : 'disabled'}>+1</button>`}</span></div>`;
+    }).join('')
+    + `<p class="hint-line" style="margin:10px 0 0">Points come from buying under the guide,
+       finding out what is wrong before you sell, and selling straight.</p>`;
+  qsa('[data-skill]').forEach(b => b.onclick = () => {
+    const r = S.spendPoint(G, b.dataset.skill);
+    if (r.ok) { Snd.chime(); toast(`${S.SKILLS[b.dataset.skill].name} ${r.tier}.`, 'good'); }
+    render();
+  });
+
+  const got = G.badges.length;
+  $('badgeCard').innerHTML = `<div class="card-h">What you have done · ${got}/${S.BADGES.length}</div>`
+    + `<div class="badges">${S.BADGES.map(b => {
+        const has = G.badges.includes(b.id);
+        return `<div class="badge ${has ? 'on' : ''}">
+          <b>${b.name}</b><span>${b.want}</span><em>${money(b.cash)}</em></div>`;
+      }).join('')}</div>`;
+
+  $('finCard').innerHTML = `<div class="card-h">Finance</div>
+    <div class="row"><span class="row-n">Offer finance on the pitch
+      <em>${S.FINANCE_APR * 100}% over ${S.FINANCE_TERM} months. The house pays you in full
+      and you keep ${Math.round(S.FINANCE_COMMISSION * 100)}% of the price.</em></span>
+      <button class="mini ${G.financeOn ? 'go' : ''}" id="finToggle">${G.financeOn ? 'On' : 'Off'}</button></div>
+    <p class="hint-line" style="margin:10px 0 0">About half of ordinary buyers will not
+      look at a car they cannot pay for monthly. Trade and cash buyers never use it.</p>`;
+  $('finToggle').onclick = () => {
+    S.setFinance(G, !G.financeOn);
+    toast(G.financeOn ? 'Finance is on.' : 'Finance is off.', 'good');
+    render();
+  };
+
+  $('settings').innerHTML = '<div class="card-h">Settings</div>'
+    + `<label class="row"><span class="row-n">Sound</span>
+         <input type="checkbox" id="setSound" ${G.sound === false ? '' : 'checked'}></label>`
+    + `<div class="row"><span class="row-n">How it works<em>The four things that matter</em></span>
+         <span><button class="mini" id="seeIntro">Read it again</button></span></div>`;
+  $('setSound').onchange = e => { G.sound = e.target.checked; Snd.setEnabled(e.target.checked); save(); };
+  $('seeIntro').onclick = () => showIntro();
+
+  $('ledger').innerHTML = '<div class="card-h">Since you started</div>' + [
+    ['Cars bought', G.stats.bought],
+    ['Cars sold', G.stats.sold],
+    ['Gross profit', money(G.stats.grossProfit)],
+    ['Spent getting them ready', money(G.stats.recon)],
+    ['Rent, wages, adverts', money(G.stats.overheads)],
+    ['Interest', money(G.stats.interest)],
+    ['Cars that came back', G.stats.comebacks],
+    ['Best single sale', money(G.stats.bestSale)]
+  ].map(([k, v]) => `<div class="row"><span class="row-n">${k}</span><span class="row-v">${v}</span></div>`).join('');
+}
+
+/* ------------------------------------------------------------ day end */
+function finishDay() {
+  const unpriced = G.stock.filter(c => !c.ask && !c.repairing);
+  if (unpriced.length) {
+    toast(`${unpriced.length} car${unpriced.length === 1 ? '' : 's'} still has no price.`, 'bad');
+  }
+  const leads = S.endDay(G);
+  if (leads.length) { go('leads'); return; }
+  closeUp();
+}
+
+function closeUp() {
+  Snd.shutter();
+  const before = S.netWorth(G);
+  const stockBefore = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
+  const out = S.startDay(G);
+  const after = S.netWorth(G);
+  const stockAfter = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
+  const m = S.checkMilestone(G);
+  if (m) setTimeout(() => Snd.chime(), 420);
+
+  $('sumDate').textContent = `${dateLine()} · day ${G.day}`;
+  $('sumWorth').textContent = money(after);
+  const delta = after - before;
+  $('sumDelta').textContent = `${delta >= 0 ? '+' : ''}${money(delta)} overnight`;
+
+  // The overnight figure is mostly the stock moving, so say so rather than
+  // leaving the player to wonder where the money went.
+  const reval = Math.round(stockAfter - stockBefore
+    + out.finished.reduce((a, f) => a + 0, 0));
+  const rows = [
+    ['Rent, wages and adverts', money(-(S.dailyCost(G)))],
+    ['Interest on the floorplan', money(-Math.round(G.debt * S.interestRate(G)))],
+    ...(Math.abs(reval) > 1 ? [['What the stock is worth this morning',
+      `${reval >= 0 ? '+' : ''}${money(reval)}`]] : []),
+    ...out.finished.map(f => [`Out of the workshop: ${carTitle(f.car)}`, `${f.faults.length} job${f.faults.length === 1 ? '' : 's'} done`]),
+    ...out.comebacks.map(c => [`Came back: ${c.title}`, money(-c.refund)])
+  ];
+  $('sumBars').innerHTML = rows.map(([k, v]) =>
+    `<div class="bar-t"><span>${k}</span><span>${v}</span></div>`).join('');
+
+  $('sumNews').innerHTML = out.news
+    ? `<div class="card-h">${out.news.head}</div><p class="hint-line" style="margin:8px 0 0">${out.news.body}</p>`
+    : m ? `<div class="card-h">${m.title}</div><p class="hint-line" style="margin:8px 0 0">${m.note}</p>`
+    : `<div class="card-h">Nothing much happened</div><p class="hint-line" style="margin:8px 0 0">${
+        G.stock.length ? 'The cars are where you left them.' : 'An empty pitch earns nothing.'}</p>`;
+
+  go('summary');
+  if (G.over === 'broke') {
+    toast('The bank has had enough. Start again from the office.', 'bad');
+  }
+  save();
+}
+
+/* --------------------------------------------------------------- intro */
+const INTRO = [
+  { h: 'You buy cars, you sell cars',
+    p: ['The whole business is the gap between what the trade pays and what the public pays — '
+      + 'and that gap is about <b>a quarter of the price</b> before anything goes wrong.',
+        'Everything else in here is about keeping that quarter.'] },
+  { h: 'Cheap is a warning, not a bargain',
+    p: ['Auction cars are cheap because nobody in the hall has driven them either. '
+      + 'A walk-round shows the dents. It does not show the gearbox.',
+        'An <b>inspection costs £95</b> and is the best money you will spend all week.'] },
+  { h: 'Fix it, or say it',
+    p: ['A fault you repair comes off your margin once. A fault you <b>declare</b> comes off the price, '
+      + 'but the car is sold and done with.',
+        'A fault you hide can come back — with a refund and a reputation you will not get back quickly.'] },
+  { h: 'Price against the market, not against hope',
+    p: ['The price slider shows the chance of an enquiry a day. Ask ten per cent over and the phone stops.',
+        'Every day a car sits there it costs you rent, interest and a little bit of its value.'] }
+];
+let introAt = 0;
+function showIntro() {
+  introAt = 0;
+  $('intro').hidden = false;
+  drawIntro();
+}
+function drawIntro() {
+  const s = INTRO[introAt];
+  $('introStep').innerHTML = `<h3>${s.h}</h3>${s.p.map(p => `<p>${p}</p>`).join('')}`;
+  $('introDots').innerHTML = INTRO.map((_, i) => `<i class="${i === introAt ? 'on' : ''}"></i>`).join('');
+  $('introNext').querySelector('.cta-main').textContent = introAt === INTRO.length - 1 ? 'START' : 'NEXT';
+}
+$('introNext').onclick = () => {
+  Snd.unlock(); Snd.tap();
+  if (introAt < INTRO.length - 1) { introAt++; drawIntro(); }
+  else { $('intro').hidden = true; G.seenIntro = true; save(); }
+};
+$('introSkip').onclick = () => { $('intro').hidden = true; G.seenIntro = true; save(); };
+
+/* ---------------------------------------------------------------- bind */
+qsa('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+$('toOffice').onclick = () => go('office');
+$('endDay').onclick = finishDay;
+$('leadsDone').onclick = closeUp;
+$('sumNext').onclick = () => go('lot');
+$('auBid').onclick = () => { S.auctionBid(view.auction); Snd.bidYours(); drawAuction(); };
+$('auOut').onclick = () => {
+  // Walking away has to mean walking away: without this, a player who was the
+  // last bidder would "let it go" and still own the car.
+  clearInterval(auTimer);
+  view.auction.lastBidder = 'out';
+  view.auction.closed = true;
+  finishAuction();
+};
+$('resetData').onclick = () => {
+  if (confirm('Sell up and start again from the old yard?')) {
+    localStorage.removeItem(KEY);
+    G = S.newGame();
+    go('lot');
+  }
+};
+
+/* --------------------------------------------------------------- start */
+const saved = load();
+G = saved ? S.resume(saved) : S.newGame();
+Snd.setEnabled(G.sound !== false);
+go('lot');
+if (!G.seenIntro) showIntro();
+window.addEventListener('pointerdown', () => Snd.unlock(), { once: true });
+window.__game = { get G() { return G; }, S, go, finishDay, closeUp, view };
+// the screenshot script plays the game for real, and needs the same two
+// modules the interface uses to decide what is worth repairing
+window.__fcData = { FAULT_BY_ID };
+window.__fcVal = { repairCost };
+
+})();
+
+</script>
+</body>
+</html>

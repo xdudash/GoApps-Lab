@@ -45,6 +45,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
   await page.evaluate(async () => {
     const { G, S } = window.__game;
     const rng = Math.random;
+    S.setFinance(G, true);
     for (let day = 0; day < 15; day++) {
       // buy while there is room, under trade money
       for (let i = 0; i < G.auction.length && S.spareSlots(G) > 0 && G.cash > 2500; i++) {
@@ -86,6 +87,8 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
       for (const lead of S.endDay(G)) {
         const car = G.stock.find(c => c.id === lead.carId);
         if (!car) continue;
+        // take their car in at nine tenths of what you think it is worth
+        if (lead.px) S.offerPx(G, lead, Math.round(S.estimate(G, lead.px.car, 'trade').mid * 0.90));
         let price = car.ask;
         for (let r = 0; r < 5 && !lead.done; r++) {
           const out = S.counter(G, lead, price);
@@ -99,6 +102,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
       }
       S.startDay(G);
       S.checkMilestone(G);
+      S.checkBadges(G);
     }
     window.__game.go('lot');
   });
@@ -116,6 +120,21 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
   await page.evaluate(() => window.__game.go('office'));
   await page.waitForTimeout(600);
   await shot('7-office');
+
+  // --- what you are good at, and what you have done
+  await page.evaluate(() => {
+    const el = document.getElementById('skillCard');
+    if (el) el.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(500);
+  await shot('8-skills');
+
+  await page.evaluate(() => {
+    const el = document.getElementById('badgeCard');
+    if (el) el.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(500);
+  await shot('9-badges');
 
   // --- a live auction, caught mid-bid
   await page.evaluate(() => window.__game.go('buy'));
@@ -142,12 +161,37 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
   await shot('4-car');
 
   // --- an enquiry, with the buyer in the middle of haggling
+  // Prefer somebody trading their own car in: that shot shows both halves of a
+  // deal at once. Fall back to a plain haggle if none turns up.
   await page.evaluate(() => {
     const { G, S } = window.__game;
-    let guard = 0;
-    while (!G.leads.length && guard++ < 200) S.endDay(G);
-    if (G.leads.length) {
-      window.__game.view.leadId = G.leads[0].id;
+    let lead = null, guard = 0;
+    while (!lead && guard++ < 200) {
+      // keep buying, or the pitch empties and nobody rings at all
+      for (let i = 0; i < G.auction.length && S.spareSlots(G) > 1 && G.cash > 4000; i++) {
+        const A = S.openLot(G, i);
+        if (!A) continue;
+        const cap = S.estimate(G, A.lot.car, 'trade').mid * 0.76;
+        let g2 = 0;
+        while (!A.closed && g2++ < 60) {
+          if (A.lastBidder !== 'you' && A.price + A.step <= cap) S.auctionBid(A);
+          else if (A.lastBidder !== 'you') break;
+          S.auctionTick(A, Math.random);
+        }
+        S.auctionSettle(G, A);
+      }
+      G.stock.forEach(c => {
+        if (c.repairing) return;
+        if (!c.inspected && G.cash > 600) S.inspectCar(G, c.id);
+        S.discloseAll(G, c.id);
+        S.listCar(G, c.id, S.retail(G, c) * 1.03);
+      });
+      const leads = S.endDay(G);
+      lead = leads.find(l => l.px) || (guard > 150 ? leads[0] : null);
+      if (!lead) { S.startDay(G); S.checkBadges(G); }
+    }
+    if (lead) {
+      window.__game.view.leadId = lead.id;
       window.__game.view.talk = [];
       window.__game.go('deal');
     }
@@ -157,8 +201,9 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8788/forecourt/web/';
     const r = document.getElementById('dealRange');
     if (r) { r.value = Math.round(+r.value * 0.985); r.dispatchEvent(new Event('input')); }
   });
-  await page.click('#dealSay').catch(() => {});
-  await page.waitForTimeout(700);
+  const hasPx = await page.locator('#pxOffer').count();
+  if (hasPx) { await page.click('#pxOffer').catch(() => {}); await page.waitForTimeout(600); }
+  else { await page.click('#dealSay').catch(() => {}); await page.waitForTimeout(700); }
   await shot('5-deal');
 
   console.log(errors.length ? 'ERRORS: ' + [...new Set(errors)].join(' | ') : 'no console errors');

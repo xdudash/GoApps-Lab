@@ -40,9 +40,11 @@ shot raw-4-car.png       "Ninety-five pounds well spent" "An inspection finds wh
 shot raw-5-deal.png      "Fix it, declare it, or hope"  "Hiding it is free — until it comes back"  6.9-5.png
 shot raw-6-market.png    "A market that moves"          "And always says why"                      6.9-6.png
 shot raw-7-office.png    "From a back yard to a showroom" "Net worth is the only score"            6.9-7.png
+shot raw-8-skills.png    "Get better at the job"        "Twenty tiers, every one of them a number" 6.9-8.png
+shot raw-9-badges.png    "Twenty-four things to go after" "And every one of them pays"             6.9-9.png
 
 echo "6.5 inch (1242x2688):"
-for i in 1 2 3 4 5 6 7; do
+for i in 1 2 3 4 5 6 7 8 9; do
   convert 6.9-$i.png -resize 1242x2688! 6.5-$i.png
   echo "  6.5-$i.png"
 done

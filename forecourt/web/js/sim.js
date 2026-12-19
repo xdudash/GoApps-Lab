@@ -5,7 +5,7 @@
 // economy is winnable without being a walkover. Anything the player can do is
 // a function here; the interface is only a way of calling them.
 
-import { SEGMENTS, MARQUES, DISTRICTS, BUYERS, FAULT_BY_ID } from './data.js';
+import { SEGMENTS, SEGMENT_IDS, MARQUES, DISTRICTS, BUYERS, FAULT_BY_ID } from './data.js';
 import { makeCar, inspect, obviousFaults, carTitle, resetIds } from './cars.js';
 import { newMarket, stepMarket, demandFor } from './market.js';
 import { retailValue, tradeValue, repairCost, repairDays, appraise } from './valuation.js';
@@ -26,6 +26,83 @@ export const STAFF = {
     blurb: ['A bucket and a sponge.', 'Makes them shine.', 'Machine polish, engine bay.', 'They look newer than new.'] }
 };
 
+/**
+ * The four things a dealer gets better at. Five tiers each, twenty in all,
+ * and every tier changes a number the player can watch move — there are no
+ * levels here that only unlock a badge.
+ */
+export const SKILLS = {
+  eye:   { name: 'Eye', blurb: 'Valuations and what you spot on a walk-round',
+           tiers: ['You are guessing.', 'You spot the obvious.', 'You know the bad ones.',
+                   'You price it before you open the door.', 'You are rarely wrong.',
+                   'Other dealers ring you to ask.'] },
+  talk:  { name: 'Talk', blurb: 'What buyers will pay you and how long they stay',
+           tiers: ['You take what you are offered.', 'You hold your ground.',
+                   'You know when they are bluffing.', 'They talk themselves up.',
+                   'Nobody leaves without an offer.', 'You could sell it twice.'] },
+  nerve: { name: 'Nerve', blurb: 'What the bank lends you and what it charges',
+           tiers: ['The bank is nervous.', 'They know your name.', 'They know your numbers.',
+                   'They offer before you ask.', 'You set the rate.', 'The rate is a formality.'] },
+  trade: { name: 'Trade', blurb: 'Fees, workshop bills and how busy the pitch is',
+           tiers: ['You pay list for everything.', 'The hall knows you.',
+                   'Your garage does you a deal.', 'Parts arrive the same day.',
+                   'You are on the trade list.', 'Everyone owes you a favour.'] }
+};
+export const SKILL_IDS = Object.keys(SKILLS);
+export const MAX_TIER = 5;
+
+/** What the next level costs. Levels get dearer; the perks do not get weaker. */
+export const xpForLevel = level => Math.round(240 * Math.pow(level, 1.42));
+
+/** Shorthand: the tier of one skill, 0..5. */
+export const tier = (S, id) => (S.skill && S.skill[id]) || 0;
+
+/**
+ * Twenty-four of them. Each is something a dealer would actually brag about,
+ * and each pays — so chasing one is a real decision, not a trophy shelf.
+ */
+export const BADGES = [
+  { id: 'first',    name: 'First one gone',     want: 'Sell a car',                      cash: 250,  test: S => S.stats.sold >= 1 },
+  { id: 'ten',      name: 'Ten up',             want: 'Sell ten cars',                   cash: 900,  test: S => S.stats.sold >= 10 },
+  { id: 'fifty',    name: 'Half a hundred',     want: 'Sell fifty cars',                 cash: 4500, test: S => S.stats.sold >= 50 },
+  { id: 'grand',    name: 'A grand a car',      want: 'Make £1,000 on one sale',         cash: 500,  test: S => S.best.profit >= 1000 },
+  { id: 'twoK',     name: 'Proper money',       want: 'Make £2,500 on one sale',         cash: 1500, test: S => S.best.profit >= 2500 },
+  { id: 'fiveK',    name: 'The one you tell',   want: 'Make £5,000 on one sale',         cash: 3500, test: S => S.best.profit >= 5000 },
+  { id: 'clean10',  name: 'Nothing hidden',     want: 'Ten sales, every fault declared', cash: 1200, test: S => S.stats.honest >= 10 },
+  { id: 'clean30',  name: 'Word gets round',    want: 'Thirty straight sales',           cash: 4000, test: S => S.stats.honest >= 30 },
+  { id: 'rep70',    name: 'Well thought of',    want: 'Reach 70 reputation',             cash: 1000, test: S => S.rep >= 70 },
+  { id: 'rep85',    name: 'The name to have',   want: 'Reach 85 reputation',             cash: 3000, test: S => S.rep >= 85 },
+  { id: 'noCome',   name: 'No comebacks',       want: 'Twenty sales, none returned',     cash: 2000, test: S => S.stats.sold >= 20 && !S.stats.comebacks },
+  { id: 'spanner',  name: 'Spanner work',       want: 'Put twenty cars through the bay', cash: 900,  test: S => S.stats.repairs >= 20 },
+  { id: 'eye',      name: 'Good eye',           want: 'Buy ten cars under the guide',    cash: 1100, test: S => S.stats.bargains >= 10 },
+  { id: 'steal',    name: 'A proper steal',     want: 'Buy one £2,000 under the guide',  cash: 1600, test: S => S.best.bargain >= 2000 },
+  { id: 'hall',     name: 'Hall regular',       want: 'Win thirty lots at auction',      cash: 1400, test: S => S.stats.won >= 30 },
+  { id: 'px',       name: 'Part-exchange',      want: 'Take a car in part-exchange',     cash: 400,  test: S => S.stats.px >= 1 },
+  { id: 'px10',     name: 'Two-way trade',      want: 'Take ten in part-exchange',       cash: 1800, test: S => S.stats.px >= 10 },
+  { id: 'fin',      name: 'On the drip',        want: 'Sell a car on finance',           cash: 400,  test: S => S.stats.finance >= 1 },
+  { id: 'fin15',    name: 'The finance house',  want: 'Fifteen sold on finance',         cash: 2200, test: S => S.stats.finance >= 15 },
+  { id: 'debtFree', name: 'Nothing owing',      want: 'Clear the floorplan after borrowing', cash: 800,
+    test: S => S.stats.borrowed > 0 && S.debt === 0 },
+  { id: 'tenCar',   name: 'Ten on the pitch',   want: 'Hold ten cars at once',           cash: 1500, test: S => S.stats.mostStock >= 10 },
+  { id: 'staff3',   name: 'A team',             want: 'Have three staff on',             cash: 1200,
+    test: S => S.staff.sales + S.staff.mechanic + S.staff.appraiser >= 3 },
+  { id: 'hundred',  name: 'Six figures',        want: 'Reach £100,000 net worth',        cash: 5000, test: S => netWorth(S) >= 100000 },
+  { id: 'level10',  name: 'Knows the trade',    want: 'Reach level 10',                  cash: 4000, test: S => S.level >= 10 }
+];
+
+/** The finance house takes the risk and pays you in full; you earn on the deal.
+ *  It also lets a buyer think in months instead of in cash, which is the point. */
+export const FINANCE_COMMISSION = 0.055;
+export const FINANCE_APR = 0.129;
+export const FINANCE_TERM = 48;
+
+/** The monthly a buyer would be quoted, for a given deposit. */
+export function monthly(price, deposit = 0, term = FINANCE_TERM, apr = FINANCE_APR) {
+  const principal = Math.max(0, price - deposit);
+  const r = apr / 12;
+  return Math.round(principal * r / (1 - Math.pow(1 + r, -term)));
+}
+
 export const INSPECTION_FEE = 95;
 export const VALET_FEE = [160, 120, 90, 70];
 export const ADVERT_TIERS = [
@@ -35,8 +112,11 @@ export const ADVERT_TIERS = [
   { id: 'push',    name: 'Portal + social',  cost: 95, lift: 1.80 }
 ];
 
-export const DAILY_INTEREST = 0.00075;      // 31% a year: a floorplan, not a mortgage
+export const BASE_INTEREST = 0.00075;       // 27% a year: a floorplan, not a mortgage
 export const MAX_DEBT_MULT = 1.8;           // against net worth
+/** Nerve buys a better rate and a longer rope. */
+export const interestRate = S => BASE_INTEREST * (1 - 0.09 * tier(S, 'nerve'));
+export const debtMultiple = S => MAX_DEBT_MULT + 0.22 * tier(S, 'nerve');
 
 export const MILESTONES = [
   { worth: 25000,  title: 'Out of the yard',   note: 'The arches are yours if you want them.' },
@@ -64,7 +144,14 @@ export function newGame(seed = Date.now() >>> 0) {
     log: [],
     news: [],
     milestone: 0,
-    stats: { sold: 0, bought: 0, grossProfit: 0, recon: 0, interest: 0, overheads: 0,
+    xp: 0, level: 1, points: 0,
+    skill: { eye: 0, talk: 0, nerve: 0, trade: 0 },
+    badges: [],
+    financeOn: false,
+    best: { profit: 0, bargain: 0 },
+    stats: { honest: 0, comebacks: 0, repairs: 0, bargains: 0, won: 0, px: 0, finance: 0,
+             borrowed: 0, mostStock: 0,
+             sold: 0, bought: 0, grossProfit: 0, recon: 0, interest: 0, overheads: 0,
              bestSale: 0, worstSale: 0, comebacks: 0, daysPlayed: 0, honest: 0, hidden: 0 },
     over: null
   };
@@ -82,6 +169,8 @@ export function newGame(seed = Date.now() >>> 0) {
  */
 export function resume(saved) {
   const S = saved;
+  S.skill = S.skill || { eye: 0, talk: 0, nerve: 0, trade: 0 };
+  S.xp = S.xp || 0; S.level = S.level || 1; S.points = S.points || 0;
   S.rng = mulberry32(((S.seed >>> 0) ^ (S.day * 2654435761)) >>> 0);
   S.comebacks = S.comebacks || [];
   S.news = S.news || [];
@@ -138,7 +227,7 @@ function refreshAuction(S) {
     S.auction.push({
       car, reserve,
       rivals: 1 + Math.floor(rng() * 4),
-      shown: obviousFaults(car, rng, S.staff.appraiser * 0.33),
+      shown: obviousFaults(car, rng, S.staff.appraiser * 0.26 + tier(S, 'eye') * 0.12),
       gone: false
     });
   }
@@ -158,7 +247,7 @@ function refreshListings(S) {
       car, ask,
       floor: round(rv * (0.70 + rng() * 0.10), 25),   // what they will really take
       mood: 0.5 + rng() * 0.5,
-      shown: obviousFaults(car, rng, S.staff.appraiser * 0.33),
+      shown: obviousFaults(car, rng, S.staff.appraiser * 0.26 + tier(S, 'eye') * 0.12),
       seen: false, gone: false,
       seller: weighted(rng, [
         { name: 'Moving abroad', weight: 2, hurry: 0.8 },
@@ -185,7 +274,7 @@ export function startDay(S) {
 
   // bills
   const costs = dailyCost(S);
-  const interest = Math.round(S.debt * DAILY_INTEREST);
+  const interest = Math.round(S.debt * interestRate(S));
   S.cash -= costs; S.debt += interest;
   S.stats.overheads += costs; S.stats.interest += interest;
   out.bills = costs + interest;
@@ -281,12 +370,22 @@ export function auctionSettle(S, A) {
   A.closed = true;
   A.won = A.lastBidder === 'you';
   if (!A.won) { S.auction[A.index].gone = true; return { won: false }; }
-  const fee = Math.round(A.price * 0.08);
+  const fee = Math.round(A.price * (0.08 - 0.006 * tier(S, 'trade')));
   const total = A.price + fee;
   if (total > S.cash + borrowRoom(S)) return { won: false, reason: 'funds' };
   if (spareSlots(S) < 1) return { won: false, reason: 'space' };
   pay(S, total);
   const car = A.lot.car;
+  // bought under the guide: that is the skill the game is about
+  const guide = trade(S, car);
+  S.stats.won++;
+  if (total < guide) {
+    S.stats.bargains++;
+    S.best.bargain = Math.max(S.best.bargain, guide - total);
+    addXp(S, (guide - total) / 40 + 12);
+  }
+  S.stats.mostStock = Math.max(S.stats.mostStock, S.stock.length + 1);
+  checkBadges(S);
   car.bought = { price: total, day: S.day, channel: 'auction' };
   car.knownFaults = [...A.lot.shown];
   S.stock.push(car);
@@ -353,6 +452,7 @@ export function inspectCar(S, carId) {
   if (S.cash < INSPECTION_FEE) return { ok: false, reason: 'funds' };
   S.cash -= INSPECTION_FEE;
   const found = inspect(car, rngOf(S), S.staff.appraiser / 3);
+  addXp(S, 8 + found.length * 6);
   return { ok: true, found, fee: INSPECTION_FEE };
 }
 
@@ -362,7 +462,7 @@ export function startRepair(S, carId, faultIds) {
   const inShop = S.stock.filter(c => c.repairing).length;
   if (inShop >= S.bays) return { ok: false, reason: 'bays' };
   const cost = faultIds.reduce((a, id) => a + repairCost(car, id), 0);
-  const discount = 1 - S.staff.mechanic * 0.10;
+  const discount = 1 - S.staff.mechanic * 0.10 - 0.035 * tier(S, 'trade');
   const bill = Math.round(cost * discount);
   if (bill > S.cash + borrowRoom(S)) return { ok: false, reason: 'funds' };
   pay(S, bill);
@@ -465,11 +565,45 @@ export function leadChance(S, car) {
 
   const p = 0.26 * priceTerm * seg.demand * demand(S, car.model.seg)
           * marque.appeal * d.footfall * advert * rep * look * stale
-          * (1 + S.staff.sales * 0.16);
+          * (1 + S.staff.sales * 0.16) * (1 + 0.035 * tier(S, 'trade'));
   return clamp(p, 0, 0.92);
 }
 
 /** End of day: who rang up, and about what. */
+/**
+ * Roughly two buyers in five turn up in something they want rid of, and they
+ * think it is worth more than it is — which is the whole negotiation.
+ */
+function maybePx(S, type, rng, buying) {
+  // you cannot take a car in if you have nowhere to stand it, and a dealer
+  // with no cash cannot be buying anyone's old car either
+  if (S.stock.length >= slots(S) || S.cash < 2500) return null;
+  if (type.id === 'trader' || rng() > 0.38) return null;
+  // People trade up, so what they are driving is worth less than what they came
+  // for. List price is a poor guide to that — a fifteen-year-old executive car
+  // listed at £50,000 is worth £1,200 now — so the car is drawn against what it
+  // is actually worth today, and redrawn until it fits.
+  const ceiling = Math.max(900, retail(S, buying) * (0.28 + rng() * 0.42));
+  let car = null, worth = 0;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const seg = SEGMENT_IDS[Math.floor(rng() * SEGMENT_IDS.length)];
+    const c = makeCar(rng, today(S), { segment: seg, older: true });
+    const w = trade(S, c);
+    if (!Number.isFinite(w)) continue;
+    if (!car || (w <= ceiling && w > worth) || (worth > ceiling && w < worth)) { car = c; worth = w; }
+    if (worth > 0 && worth <= ceiling) break;
+  }
+  if (!car || worth <= 0 || worth > ceiling * 1.35) return null;
+  return {
+    car,
+    worth,                                   // what it is actually worth to you
+    hopes: Math.round(worth * (1.12 + rng() * 0.26)),  // what they think it is worth
+    floor: Math.round(worth * (0.86 + rng() * 0.16))   // least they will take for it
+  };
+}
+
+export function setFinance(S, on) { S.financeOn = !!on; }
+
 export function endDay(S) {
   const rng = rngOf(S);
   const leads = [];
@@ -488,15 +622,20 @@ function makeLead(S, car, rng) {
   // What the advert admits is already in the price they came with: an honest
   // listing attracts a buyer who has made their peace with the clutch.
   const told = car.disclosed.reduce((a, id) => a * (1 - FAULT_BY_ID[id].hit * 0.60), 1);
-  const ceiling = fair * type.pay * told * (1 + S.staff.sales * 0.02)
-                  * (1 + gauss(rng) * 0.045);
+  const px = maybePx(S, type, rng, car);
+  const finance = S.financeOn && rng() < type.finance;
+  let ceiling = fair * type.pay * told * (1 + S.staff.sales * 0.02 + 0.016 * tier(S, 'talk'))
+                * (1 + gauss(rng) * 0.045);
+  // a monthly payment is a smaller number than a price, and buyers answer the
+  // number in front of them, so finance lifts what they will agree to
+  if (finance) ceiling *= 1.085;
   // what they might find for themselves, which is everything else
   const hidden = car.faults.filter(f => !car.disclosed.includes(f));
   const willSpot = hidden.filter(id =>
     rng() < type.nose * (0.35 + FAULT_BY_ID[id].hidden * 0.5));
   return {
     id: `${car.id}-${S.day}`,
-    carId: car.id, type,
+    carId: car.id, type, px, finance,
     ceiling: round(ceiling, 25),
     offer: round(Math.min(car.ask * (0.80 + rng() * 0.12), ceiling * 0.93), 25),
     rounds: 0, patience: type.patience, spotted: willSpot, raised: false,
@@ -504,7 +643,29 @@ function makeLead(S, car, rng) {
   };
 }
 
+/**
+ * The allowance is the dealer's to set. Offer under what they hope for and the
+ * deal cools; offer over what the car is worth and you have bought their
+ * problem. Returns how they take it.
+ */
+export function offerPx(S, lead, allowance) {
+  if (!lead.px) return { ok: false };
+  const px = lead.px;
+  if (!Number.isFinite(allowance)) return { ok: false };
+  px.allowance = Math.max(0, Math.round(allowance));
+  const gap = (px.allowance - px.hopes) / Math.max(1, px.hopes);
+  px.agreed = px.allowance >= px.floor;
+  // the goodwill, or the lack of it, carries into what they will pay for yours
+  lead.ceiling = round(lead.ceiling * clamp(1 + gap * 0.55, 0.82, 1.16), 25);
+  return { ok: true, agreed: px.agreed, worth: px.worth,
+           said: px.agreed ? (gap > 0.04 ? '“That is more than I expected.”' : '“Go on then.”')
+                           : `“I was hoping for nearer ${money(px.hopes)}.”` };
+}
+
 /** The player counters. Returns what the buyer does about it. */
+/** What the buyer is really being asked to find, once their car is taken off. */
+export const netAsk = (price, px) => price - (px && px.allowance ? px.allowance : 0);
+
 export function counter(S, lead, price) {
   const rng = rngOf(S);
   const car = S.stock.find(c => c.id === lead.carId);
@@ -530,7 +691,8 @@ export function counter(S, lead, price) {
   }
 
   const over = (price - ceiling) / ceiling;
-  const walk = clamp(over * 2.6 + (lead.rounds - 1) * 0.12 - lead.type.patience * 0.045, 0.03, 0.95);
+  const walk = clamp(over * 2.6 + (lead.rounds - 1) * 0.12 - lead.type.patience * 0.045
+    - 0.022 * tier(S, 'talk'), 0.03, 0.95);
   if (rng() < walk) {
     lead.done = true; lead.state = 'walked';
     return { outcome: 'walked', said: '“I will leave it, thanks.”' };
@@ -543,8 +705,25 @@ export function counter(S, lead, price) {
 function sell(S, lead, car, price) {
   const bought = car.bought.price;
   const recon = car.reconSpent || 0;
-  const profit = price - bought - recon;
-  S.cash += price;
+  const px = lead.px && lead.px.agreed ? lead.px : null;
+  // they hand over the difference; their old car becomes stock at what you allowed
+  const taken = price - (px ? px.allowance : 0);
+  const commission = lead.finance ? Math.round(price * FINANCE_COMMISSION) : 0;
+  const profit = price - bought - recon + commission;
+  S.cash += taken + commission;
+  if (px) {
+    px.car.bought = { price: px.allowance, day: S.day };
+    px.car.reg = px.car.reg || '';
+    S.stock.push(px.car);
+    S.stats.px++;
+    S.stats.bought++;
+    log(S, `Took ${carTitle(px.car)} in part-exchange at ${money(px.allowance)}${
+      px.allowance < px.worth ? ` — worth about ${money(px.worth)}.` : '.'}`, 'buy');
+  }
+  if (commission) {
+    S.stats.finance++;
+    log(S, `Finance commission ${money(commission)}.`, 'good');
+  }
   S.stock = S.stock.filter(c => c.id !== car.id);
   S.stats.sold++;
   S.stats.grossProfit += profit;
@@ -571,6 +750,10 @@ function sell(S, lead, car, price) {
   }
   if (profit > 0) S.reputation = clamp(S.reputation + 0.2, 0, 100);
 
+  S.best.profit = Math.max(S.best.profit, profit);
+  if (!hidden.length) S.stats.honest++;
+  addXp(S, Math.max(6, profit / 25) + (hidden.length ? 0 : 20));
+  checkBadges(S);
   log(S, `Sold ${carTitle(car)} for ${money(price)} — ${profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(profit))}.`,
       profit >= 0 ? 'sell' : 'bad');
   return { outcome: 'sold', price, profit };
@@ -589,7 +772,7 @@ export function disclose(S, lead, faultId) {
 }
 
 /* ----------------------------------------------------------- the money */
-export const borrowRoom = S => Math.max(0, Math.round(netWorth(S) * MAX_DEBT_MULT - S.debt));
+export const borrowRoom = S => Math.max(0, Math.round(netWorth(S) * debtMultiple(S) - S.debt));
 
 /** Spend cash first, then the floorplan. */
 function pay(S, amount) {
@@ -606,6 +789,7 @@ export function repay(S, amount) {
 }
 
 export function borrow(S, amount) {
+  S.stats.borrowed += Math.max(0, amount);
   const a = Math.min(amount, borrowRoom(S));
   S.cash += a; S.debt += a;
   return a;
@@ -650,7 +834,48 @@ export function log(S, text, kind = 'info') {
 /** The estimate the player is shown instead of the truth. */
 export function estimate(S, car, kind = 'retail') {
   const v = kind === 'retail' ? retail(S, car) : trade(S, car);
-  return appraise(v, S.staff.appraiser / 3, gauss(rngOf(S)));
+  const skill = Math.min(1, S.staff.appraiser / 3 * 0.65 + tier(S, 'eye') / MAX_TIER * 0.55);
+  return appraise(v, skill, gauss(rngOf(S)));
+}
+
+/**
+ * Experience comes from the things the game wants a player to do: buying under
+ * trade money, finding out what is wrong before selling, making a margin, and
+ * being straight about it. Not from pressing buttons.
+ */
+export function addXp(S, amount, why) {
+  S.xp += Math.max(0, Math.round(amount));
+  let gained = 0;
+  while (S.xp >= xpForLevel(S.level)) {
+    S.xp -= xpForLevel(S.level);
+    S.level++; S.points++; gained++;
+  }
+  if (gained) log(S, `Level ${S.level} — ${gained} point${gained === 1 ? '' : 's'} to spend.`, 'good');
+  return gained;
+}
+
+export function spendPoint(S, id) {
+  if (!S.points || tier(S, id) >= MAX_TIER) return { ok: false };
+  S.points--; S.skill[id]++;
+  log(S, `${SKILLS[id].name} is now ${S.skill[id]} — ${SKILLS[id].tiers[S.skill[id]]}`, 'good');
+  return { ok: true, tier: S.skill[id] };
+}
+
+/** Run after anything that could complete one. Returns what was just won. */
+export function checkBadges(S) {
+  const won = [];
+  for (const b of BADGES) {
+    if (S.badges.includes(b.id)) continue;
+    let passed = false;
+    try { passed = b.test(S); } catch { passed = false; }
+    if (!passed) continue;
+    S.badges.push(b.id);
+    S.cash += b.cash;
+    addXp(S, 60);
+    log(S, `${b.name} — ${b.want.toLowerCase()}. ${money(b.cash)}.`, 'good');
+    won.push(b);
+  }
+  return won;
 }
 
 export function checkMilestone(S) {

@@ -75,6 +75,11 @@ function dateLine() {
   return `${DAY_NAMES[(G.day + 0) % 7]} ${d.dom} ${S.MONTHS[d.month].slice(0, 3)}`;
 }
 function renderTop() {
+  const need = S.xpForLevel(G.level);
+  $('tLevel').textContent = G.level;
+  $('tXpBar').style.width = `${Math.min(100, G.xp / need * 100).toFixed(1)}%`;
+  $('tPoints').textContent = G.points ? `${G.points} to spend` : `${need - G.xp} xp`;
+  $('tPoints').classList.toggle('ready', G.points > 0);
   const hot = movers(G.market, G.date.month)[0];
   $('tMarket').innerHTML = `<i class="dot seg-${hot.id}"></i>${SEGMENTS[hot.id].name} +${
     Math.round((hot.v - 1) * 100)}%`;
@@ -171,8 +176,16 @@ function renderLot() {
 function paintAll() {
   requestAnimationFrame(() => {
     qsa('[data-art]').forEach(cv => {
-      const id = +cv.dataset.art;
-      const car = G.stock.find(c => c.id === id) || view.artCars?.[id];
+      const raw = cv.dataset.art;
+      let car;
+      if (raw.startsWith('px:')) {
+        // the buyer's own car is not stock yet, so it is found on the enquiry
+        const id = +raw.slice(3);
+        car = (G.leads || []).map(l => l.px && l.px.car).find(c => c && c.id === id);
+      } else {
+        const id = +raw;
+        car = G.stock.find(c => c.id === id) || view.artCars?.[id];
+      }
       if (!car) return;
       const seen = cv.dataset.seen === 'all' ? car.faults : (car.knownFaults || []);
       paintCar(cv, car, seen, { valeted: !!car.valeted });
@@ -356,6 +369,25 @@ function renderAdScreen() {
         { full: 'full history', partial: 'part history', none: 'no history' }[l.car.history]}</span></div>
     </div>
     <div class="stock-row">${faultChips(l.shown)}</div>
+    ${lead.px && !lead.px.agreed && !lead.done ? `
+      <div class="px-box">
+        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
+        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
+        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
+          ${G.staff.appraiser || S.tier(G, 'eye')
+            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
+            : 'You would want a proper look at it.'}</p>
+        <div class="price-set tight">
+          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
+                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
+          <div class="price-now small" id="pxNow"></div>
+        </div>
+        <button class="ghost wide" id="pxOffer">Offer that for it</button>
+      </div>` : ''}
+    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
+      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
+    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
+      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
     <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
     <div class="card">
       <div class="card-h">What it is worth</div>
@@ -611,6 +643,25 @@ function renderDeal() {
       <div class="buyer-ico">${lead.type.name[0]}</div>
       <div><b>${lead.type.name}</b><span>Asking price ${money(car.ask)} · stands you at ${money(cost)}</span></div>
     </div>
+    ${lead.px && !lead.px.agreed && !lead.done ? `
+      <div class="px-box">
+        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
+        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
+        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
+          ${G.staff.appraiser || S.tier(G, 'eye')
+            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
+            : 'You would want a proper look at it.'}</p>
+        <div class="price-set tight">
+          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
+                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
+          <div class="price-now small" id="pxNow"></div>
+        </div>
+        <button class="ghost wide" id="pxOffer">Offer that for it</button>
+      </div>` : ''}
+    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
+      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
+    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
+      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
     <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
     ${lead.done ? `<button class="cta" id="dealBack"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
     <div class="price-set">
@@ -630,8 +681,14 @@ function renderDeal() {
   const note = () => {
     const v = +$('dealRange').value;
     $('dealNow').textContent = money(v);
-    const m = v - cost;
-    $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(m)}</b>`;
+    const px = lead.px && lead.px.agreed ? lead.px : null;
+    const m = v - cost + (px ? px.worth - px.allowance : 0)
+              + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
+    $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(m)}</b>`
+      + (px ? ` <em>after their ${carTitle(px.car).split(' ').slice(1, 3).join(' ')}</em>` : '')
+      + (lead.finance && v - (px ? px.allowance : 0) > 0
+          ? ` <em>${money(S.monthly(v - (px ? px.allowance : 0), 0))} a month to them</em>`
+          : lead.finance ? ' <em>nothing left to finance</em>' : '');
   };
   $('dealRange').oninput = note;
   note();
@@ -658,6 +715,17 @@ function renderDeal() {
   };
 
   paintAll();
+  if ($('pxRange')) {
+    const pxNote = () => $('pxNow').textContent = money(+$('pxRange').value);
+    $('pxRange').oninput = pxNote; pxNote();
+    $('pxOffer').onclick = () => {
+      const r = S.offerPx(G, lead, +$('pxRange').value);
+      view.talk.push({ who: 'you', text: `“I can do you ${money(+$('pxRange').value)} for yours.”` });
+      view.talk.push({ who: 'them', text: r.said });
+      if (r.agreed) Snd.chime();
+      renderDeal();
+    };
+  }
   $('dealSay').onclick = () => say(+$('dealRange').value);
   $('dealTake').onclick = () => say(lead.offer);
   $('dealLeave').onclick = () => go('leads');
@@ -696,7 +764,7 @@ function renderOffice() {
   $('finance').innerHTML = `<div class="card-h">The books</div>
     <div class="row"><span class="row-n">Cash</span><span class="row-v">${money(G.cash)}</span></div>
     <div class="row"><span class="row-n">Stock at trade</span><span class="row-v">${money(stockValue)}</span></div>
-    <div class="row"><span class="row-n">Floorplan<em>${(S.DAILY_INTEREST * 36500).toFixed(0)}% a year, charged daily</em></span>
+    <div class="row"><span class="row-n">Floorplan<em>${(S.interestRate(G) * 36500).toFixed(0)}% a year, charged daily</em></span>
       <span class="row-v neg">${money(-G.debt)}</span></div>
     <div class="row"><span class="row-n">Net worth</span><span class="row-v ${worth >= 0 ? 'pos' : 'neg'}">${money(worth)}</span></div>
     <div class="row"><span class="row-n">Reputation<em>${
@@ -743,6 +811,49 @@ function renderOffice() {
       <span><button class="mini ${G.advert === t.id ? 'go' : ''}" data-ad-tier="${t.id}">${G.advert === t.id ? 'On' : 'Pick'}</button></span></div>`
   ).join('');
   qsa('[data-ad-tier]').forEach(b => b.onclick = () => { G.advert = b.dataset.adTier; render(); });
+
+  $('skillCard').innerHTML = `<div class="card-h">What you are good at${
+    G.points ? ` · <b style="color:var(--accent)">${G.points} point${G.points === 1 ? '' : 's'}</b>` : ''}</div>`
+    + S.SKILL_IDS.map(id => {
+      const t = S.tier(G, id);
+      const def = S.SKILLS[id];
+      return `<div class="row">
+        <span class="row-n">${def.name}
+          <em>${def.tiers[t]}</em>
+          <span class="pips">${[...Array(S.MAX_TIER)].map((_, i) =>
+            `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span></span>
+        <span>${t >= S.MAX_TIER ? '<span class="row-v">Maxed</span>'
+          : `<button class="mini ${G.points ? 'go' : ''}" data-skill="${id}" ${
+              G.points ? '' : 'disabled'}>+1</button>`}</span></div>`;
+    }).join('')
+    + `<p class="hint-line" style="margin:10px 0 0">Points come from buying under the guide,
+       finding out what is wrong before you sell, and selling straight.</p>`;
+  qsa('[data-skill]').forEach(b => b.onclick = () => {
+    const r = S.spendPoint(G, b.dataset.skill);
+    if (r.ok) { Snd.chime(); toast(`${S.SKILLS[b.dataset.skill].name} ${r.tier}.`, 'good'); }
+    render();
+  });
+
+  const got = G.badges.length;
+  $('badgeCard').innerHTML = `<div class="card-h">What you have done · ${got}/${S.BADGES.length}</div>`
+    + `<div class="badges">${S.BADGES.map(b => {
+        const has = G.badges.includes(b.id);
+        return `<div class="badge ${has ? 'on' : ''}">
+          <b>${b.name}</b><span>${b.want}</span><em>${money(b.cash)}</em></div>`;
+      }).join('')}</div>`;
+
+  $('finCard').innerHTML = `<div class="card-h">Finance</div>
+    <div class="row"><span class="row-n">Offer finance on the pitch
+      <em>${S.FINANCE_APR * 100}% over ${S.FINANCE_TERM} months. The house pays you in full
+      and you keep ${Math.round(S.FINANCE_COMMISSION * 100)}% of the price.</em></span>
+      <button class="mini ${G.financeOn ? 'go' : ''}" id="finToggle">${G.financeOn ? 'On' : 'Off'}</button></div>
+    <p class="hint-line" style="margin:10px 0 0">About half of ordinary buyers will not
+      look at a car they cannot pay for monthly. Trade and cash buyers never use it.</p>`;
+  $('finToggle').onclick = () => {
+    S.setFinance(G, !G.financeOn);
+    toast(G.financeOn ? 'Finance is on.' : 'Finance is off.', 'good');
+    render();
+  };
 
   $('settings').innerHTML = '<div class="card-h">Settings</div>'
     + `<label class="row"><span class="row-n">Sound</span>
@@ -796,7 +907,7 @@ function closeUp() {
     + out.finished.reduce((a, f) => a + 0, 0));
   const rows = [
     ['Rent, wages and adverts', money(-(S.dailyCost(G)))],
-    ['Interest on the floorplan', money(-Math.round(G.debt * S.DAILY_INTEREST))],
+    ['Interest on the floorplan', money(-Math.round(G.debt * S.interestRate(G)))],
     ...(Math.abs(reval) > 1 ? [['What the stock is worth this morning',
       `${reval >= 0 ? '+' : ''}${money(reval)}`]] : []),
     ...out.finished.map(f => [`Out of the workshop: ${carTitle(f.car)}`, `${f.faults.length} job${f.faults.length === 1 ? '' : 's'} done`]),

@@ -96,3 +96,42 @@ Set the team, run on a device, play three days, then Archive → Distribute.
    the trade really makes its money.
 3. A second site that runs itself badly without a manager.
 4. Localisation — but the writing is the product here, so not by machine.
+
+## Where the balance stands
+
+180 days, 30 runs each, four strategies played by machine. `quiet` is the
+control: it plays exactly like `sensible` but never declares a fault.
+
+| strategy | median worth | worst | sold | comebacks | busted | level | badges |
+|---|---|---|---|---|---|---|---|
+| **sensible** — straight, uses finance and takes part-exchanges at 0.90 | **£150,351** | £23,497 | 94 | 3 | 1/30 | 8 | 17 |
+| sharp — straight but mean, allows 0.78 | £70,328 | £31,960 | 30 | 7 | 0/30 | 5 | 10 |
+| careless — overpays, allows 1.14 | £60,504 | £9,438 | 24 | 6 | 5/30 | 4 | 8 |
+| quiet — hides every fault, no finance, no part-exchange | £21,777 | −£6,361 | 46 | 12 | 14/30 | 5 | 9 |
+
+Being straight is not a tax: it wins by more than twice the next best, and it is
+also the safest. Hiding faults busts one run in two.
+
+## What is in it
+
+Nine modules, no runtime code shared with any other game in this repo, and no
+image assets — every car on screen is drawn by `art.js` from its segment,
+colour and condition.
+
+- An auction with live rivals, reserves and a buyer's fee
+- Private sellers who come down slowly
+- A workshop with bays, real bills and real days
+- Twenty-two faults across three lists: what is true, what you know, what you told them
+- Eight buyer types who haggle, spot things, walk, and come back
+- Part-exchange and 48-month finance
+- Four skills, five tiers each, every tier moving a number
+- Twenty-four achievements that pay
+- Five districts, staff, a floorplan, and a market that moves by month
+
+## Shipping
+
+- `web/` — the game, as ES modules
+- `build/index.html` — the same game as one 173 KB file, which is what gets
+  published; nothing can fail to load because there is nothing else to load
+- `ios/` — an Xcode shell serving the build over a custom URL scheme
+- `store/` — listing, ASO and seven screenshots in two iPhone sizes

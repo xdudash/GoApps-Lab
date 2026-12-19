@@ -31,6 +31,23 @@ car dealer,dealership,tycoon,auction,business,trade,used cars,garage,management,
 
 ## Description
 
+**On the pitch**
+- A live auction hall: reserves, rival bidders, a buyer's fee, and the walk-away
+- Private sellers who start at retail money and come down slowly
+- Twenty-two faults, a workshop with bays, and bills that take real days
+- Eight kinds of buyer who haggle, spot things, walk out, and come back
+
+**In the deal**
+- Part-exchange: value their car, set the allowance, live with what you took in
+- Finance over 48 months — it widens who can buy and pays you commission
+- Tell them what is wrong and it costs you less than being caught
+
+**Over a career**
+- Four skills with five tiers each, and every tier moves a number
+- Twenty-four achievements, every one of them paying real money
+- Five pitches to grow into, staff to hire, a floorplan to service
+- A market that moves by month, with news that explains why
+
 ```
 A car dealer makes money in the gap between what the trade pays and what the
 public pays. It is about a quarter of the price — and every single thing in

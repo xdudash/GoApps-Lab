@@ -3,11 +3,11 @@
 
 
 :root{
-  --bg:#1A120C; --bg2:#1A1F4D; --bg3:#2A1E52;
+  --bg:#1A120C; --bg2:#1A1F4D; --bg3:#2A1E14;
   --surf:rgba(255,255,255,.055); --surf2:rgba(255,255,255,.10);
   --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.26);
-  --ink:#FFFFFF; --muted:#A9B4DC;
-  --accent:#FF9A4D; --accent2:#7FD1C4; --good:#FF9A4D; --bad:#FF6B8B;
+  --ink:#FFF6EE; --muted:#B6A48F;
+  --accent:#FF9A4D; --accent2:#7FD1C4; --good:#7FD1C4; --bad:#FF6B8B;
   --r:22px;
   --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;
   --tab:calc(70px + env(safe-area-inset-bottom));
@@ -23,9 +23,9 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased;
   overscroll-behavior:none;touch-action:manipulation;
   background:
-    radial-gradient(120% 70% at 12% 0%, #2B2A6E 0%, rgba(43,42,110,0) 58%),
-    radial-gradient(100% 60% at 92% 10%, #3A2063 0%, rgba(58,32,99,0) 55%),
-    linear-gradient(180deg,#241A12 0%,#1A120C 46%,#120C08 100%)}
+    radial-gradient(130% 80% at 50% -10%, #4A2D13 0%, rgba(74,45,19,0) 62%),
+    radial-gradient(90% 50% at 88% 8%, #2E2A1C 0%, rgba(46,42,28,0) 60%),
+    linear-gradient(180deg,#241A12 0%,#19120C 46%,#100B07 100%)}
 
 #app{position:relative;height:100svh;width:100%;max-width:560px;margin:0 auto;overflow:hidden}
 
@@ -55,9 +55,9 @@ body{font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased
 
 .logo{width:24px;height:24px;border-radius:50%;flex:none;
   background:
-    radial-gradient(circle at 34% 30%, #6FE3FF 0 26%, rgba(0,0,0,0) 27%),
+    radial-gradient(circle at 34% 30%, #FFC08A 0 26%, rgba(0,0,0,0) 27%),
     radial-gradient(circle at 66% 62%, #FF9A4D 0 22%, rgba(0,0,0,0) 23%),
-    linear-gradient(145deg,#7FD1C4,#2A6BD4);
+    linear-gradient(145deg,#7FD1C4,#C2742A);
   box-shadow:0 4px 14px rgba(79,209,255,.4)}
 
 .streak{font-size:12.5px;font-weight:700;color:var(--accent);
@@ -621,7 +621,7 @@ button.card{display:block;width:100%;text-align:left}
 
 /* ---------------------------------------------------------------- toast */
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 88px);
-  z-index:60;background:#2A1C12;border:1px solid var(--line2);color:var(--ink);
+  z-index:60;background:#2A1E14;border:1px solid var(--line2);color:var(--ink);
   padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:700;max-width:86vw;text-align:center;
   box-shadow:0 14px 34px rgba(0,0,0,.5)}
 .toast.good{border-color:rgba(127,209,196,.6)}
@@ -645,7 +645,7 @@ button.card{display:block;width:100%;text-align:left}
 .screen .scroll{padding-top:66px}
 .screen[data-screen="auction"] .scroll,
 .screen.plain .scroll{padding-top:0}
-.tabs{background:rgba(26,18,12,.93)}
+.tabs{background:rgba(25,18,12,.94)}
 
 /* ---------------------------------------------------------------- intro */
 .intro{position:absolute;inset:0;z-index:70;display:grid;place-items:center;padding:24px;
@@ -686,7 +686,7 @@ button.card{display:block;width:100%;text-align:left}
 
 .dot{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:6px;vertical-align:1px}
 .seg-city{background:#7FD1C4}.seg-family{background:#FF9A4D}.seg-estate{background:#C9A227}
-.seg-exec{background:#9B8CFF}.seg-suv{background:#5BA3F5}.seg-sports{background:#FF6B8B}
+.seg-exec{background:#C9A9FF}.seg-suv{background:#5BA3F5}.seg-sports{background:#FF6B8B}
 .seg-van{background:#9AA2B1}.seg-ev{background:#59D98B}
 
 .chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 12px;-webkit-overflow-scrolling:touch}
@@ -698,3 +698,40 @@ button.card{display:block;width:100%;text-align:left}
 
 .t-pill{display:inline-flex;align-items:center;margin-top:5px;font-size:10.5px;font-weight:800;
   letter-spacing:.3px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+
+/* ------------------------------------------------------------- the level */
+.t-level{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:74px}
+.t-level b{font-size:15px;font-weight:900;line-height:1}
+.t-level b::before{content:'LV ';font-size:9px;font-weight:800;letter-spacing:.8px;color:var(--muted)}
+.t-xp{display:block;width:62px;height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.t-xp i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.t-level em{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.5px;color:var(--muted);
+  text-transform:uppercase}
+.t-level em.ready{color:var(--accent)}
+
+.pips{display:inline-flex;gap:4px;margin-top:6px}
+.pips i{width:16px;height:4px;border-radius:99px;background:rgba(255,255,255,.14)}
+.pips i.on{background:var(--accent)}
+
+/* --------------------------------------------- part-exchange and finance */
+.px-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
+  border-radius:18px;padding:14px;margin:12px 0}
+.px-h{font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--muted);text-transform:uppercase}
+.car-art.tiny{width:100%;height:76px;margin:6px 0 2px}
+.px-hope{margin:4px 0 10px;font-size:13px;line-height:1.5;color:var(--ink)}
+.price-set.tight{margin:0 0 8px}
+.price-now.small{font-size:20px}
+.px-done{background:rgba(127,209,196,.12);border:1px solid rgba(127,209,196,.3);color:var(--good);
+  border-radius:14px;padding:10px 13px;margin:10px 0;font-size:13px;font-weight:700}
+.px-done.fin{background:rgba(255,160,70,.1);border-color:rgba(255,160,70,.3);color:var(--accent)}
+.price-note em{font-style:normal;color:var(--muted);font-weight:700;font-size:12px}
+
+/* ------------------------------------------------------------- the shelf */
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.badge{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:14px;
+  padding:10px 11px;opacity:.5}
+.badge.on{opacity:1;background:rgba(255,160,70,.1);border-color:rgba(255,160,70,.28)}
+.badge b{display:block;font-size:12.5px;font-weight:800;line-height:1.25}
+.badge span{display:block;font-size:10.5px;color:var(--muted);line-height:1.35;margin-top:3px}
+.badge em{display:block;font-style:normal;font-size:11px;font-weight:800;color:var(--accent);margin-top:5px}
+.badge.on em::after{content:' ✓'}

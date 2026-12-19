@@ -173,14 +173,14 @@ export const FAULT_BY_ID = Object.fromEntries(FAULTS.map(f => [f.id, f]));
  * talk     — how hard they push on the first offer
  */
 export const BUYERS = [
-  { id: 'family',   name: 'Young family',   pay: 1.04, patience: 3, nose: 0.45, talk: 0.90, line: 'Needs to be safe, and it needs to be today.' },
-  { id: 'bargain',  name: 'Bargain hunter', pay: 0.96, patience: 5, nose: 0.60, talk: 0.72, line: 'I have seen three others this week.' },
-  { id: 'enthusiast', name: 'Enthusiast',   pay: 1.12, patience: 2, nose: 0.85, talk: 0.95, line: 'I know these cars. I know what they go wrong with.' },
-  { id: 'firsttime', name: 'First car',     pay: 1.07, patience: 2, nose: 0.20, talk: 0.97, line: 'My dad said to ask about the service history.' },
-  { id: 'trader',   name: 'Trade buyer',    pay: 0.86, patience: 4, nose: 0.90, talk: 0.62, line: 'Trade price or I am wasting both our time.' },
-  { id: 'business', name: 'Business buyer', pay: 1.09, patience: 2, nose: 0.40, talk: 0.93, line: 'If the paperwork is clean I will take it now.' },
-  { id: 'cash',     name: 'Cash buyer',     pay: 0.99, patience: 3, nose: 0.50, talk: 0.80, line: 'Cash, today, no finance nonsense.' },
-  { id: 'tyre',     name: 'Tyre kicker',    pay: 0.90, patience: 6, nose: 0.55, talk: 0.68, line: 'Just looking, really.' }
+  { id: 'family',   name: 'Young family',   finance: 0.52, pay: 1.04, patience: 3, nose: 0.45, talk: 0.90, line: 'Needs to be safe, and it needs to be today.' },
+  { id: 'bargain',  name: 'Bargain hunter', finance: 0.44, pay: 0.96, patience: 5, nose: 0.60, talk: 0.72, line: 'I have seen three others this week.' },
+  { id: 'enthusiast', name: 'Enthusiast',   finance: 0.22, pay: 1.12, patience: 2, nose: 0.85, talk: 0.95, line: 'I know these cars. I know what they go wrong with.' },
+  { id: 'firsttime', name: 'First car',     finance: 0.68, pay: 1.07, patience: 2, nose: 0.20, talk: 0.97, line: 'My dad said to ask about the service history.' },
+  { id: 'trader',   name: 'Trade buyer',    finance: 0.0, pay: 0.86, patience: 4, nose: 0.90, talk: 0.62, line: 'Trade price or I am wasting both our time.' },
+  { id: 'business', name: 'Business buyer', finance: 0.4, pay: 1.09, patience: 2, nose: 0.40, talk: 0.93, line: 'If the paperwork is clean I will take it now.' },
+  { id: 'cash',     name: 'Cash buyer',     finance: 0.0, pay: 0.99, patience: 3, nose: 0.50, talk: 0.80, line: 'Cash, today, no finance nonsense.' },
+  { id: 'tyre',     name: 'Tyre kicker',    finance: 0.3, pay: 0.90, patience: 6, nose: 0.55, talk: 0.68, line: 'Just looking, really.' }
 ];
 
 /* ------------------------------------------------------------ city names */
