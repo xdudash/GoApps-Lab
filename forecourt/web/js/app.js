@@ -387,6 +387,7 @@ function carService(c) {
   if ($('fixAll')) $('fixAll').onclick = () => {
     const r = S.startRepair(G, c.id, c.knownFaults);
     if (!r.ok) {
+      if (r.reason === 'nothing') return toast(r.need, '');
       if (r.reason === 'noBay') return sheet(`<h3>No workshop here</h3>
         <p class="sheet-sub">${esc(r.need)}</p>
         <button class="cta" id="goBiz"><span class="cta-main">LOOK AT PITCHES</span></button>

@@ -466,6 +466,12 @@ export function acceptArrival(S, item) {
 export function startRepair(S, carId, ids) {
   const car = S.stock.find(c => c.id === carId);
   if (!car || car.repairing) return { ok: false };
+  // No jobs means no repair. Without this the bill is zero and the finish time
+  // is Math.max() of nothing, which is -Infinity: the car goes into the bay,
+  // comes straight back out, and the log says "£0, -Infinity min".
+  const jobs = (ids || []).filter(id => FAULT_BY_ID[id] && car.faults.includes(id));
+  if (!jobs.length) return { ok: false, reason: 'nothing', need: 'There is nothing to put right.' };
+  ids = jobs;
   if (bays(S) === 0) {
     return { ok: false, reason: 'noBay',
       need: 'There is no workshop here. Move to a bigger pitch, or buy a ramp in the ProShop.' };
