@@ -9,8 +9,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     /// Matches the page background, so the gap during the first paint and the
     /// area behind a rubber-band scroll are the same colour as the app.
-    private let backdrop = UIColor(red: 0x12 / 255.0, green: 0x0C / 255.0,
-                                   blue: 0x08 / 255.0, alpha: 1)
+    /// The same colour as the page's own background, so there is no flash of a
+    /// different shade while the web view is coming up, and nothing dark
+    /// showing under the safe areas.
+    private let backdrop = UIColor(red: 0xF2 / 255.0, green: 0xF1 / 255.0,
+                                   blue: 0xED / 255.0, alpha: 1)
 
     override func loadView() {
         let config = WKWebViewConfiguration()
@@ -51,7 +54,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         webView.load(URLRequest(url: AppSchemeHandler.start))
     }
 
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 

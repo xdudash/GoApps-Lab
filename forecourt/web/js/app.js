@@ -99,7 +99,9 @@ function renderTop() {
   $('tCash').textContent = money(G.cash);
   $('tCash').style.color = G.cash < 0 ? 'var(--bad)' : '';
   $('tClock').textContent = C.fullLine(G.clock);
-  $('tClock').className = 'chip' + (C.isOpen(G.clock) ? ' good' : '');
+  const resting = S.restingUntil(G);
+  $('tClock').className = 'chip' + (resting ? ' bad' : C.isOpen(G.clock) ? ' good' : '');
+  if (resting) $('tClock').textContent = `${C.fullLine(G.clock)} · shut`;
   $('tRep').textContent = `${G.rep.toFixed(1)}/100`;
   $('tRep').className = 'chip ' + (G.rep >= 65 ? 'good' : G.rep < 35 ? 'bad' : 'ghost-chip');
   const forSale = G.stock.filter(c => c.ask && !c.repairing).length;
@@ -1366,6 +1368,13 @@ function renderProfile() {
       <p class="hint-line" style="margin:8px 0 0">Everything you do is
         ${(C.sharpness(G) * 100).toFixed(0)}% as sharp as it would be on a good day.
         A night puts some of it back.</p>
+      ${S.restingUntil(G) ? `<div style="margin-top:10px;background:var(--bad-soft);
+        border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;color:var(--bad)">
+        The gate is shut for ${S.restingUntil(G)} more day${S.restingUntil(G) === 1 ? '' : 's'}.
+        You could not face opening it.</div>`
+      : G.burnDays >= 3 ? `<div style="margin-top:10px;background:var(--warn-soft);
+        border-radius:12px;padding:11px 13px;font-size:13px;font-weight:700;color:var(--warn)">
+        ${G.burnDays} days running at this. Shorten the day before it shortens it for you.</div>` : ''}
     </div>
 
     <div class="card">

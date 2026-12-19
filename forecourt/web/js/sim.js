@@ -90,6 +90,7 @@ export function newGame(seed = Date.now() & 0xffffffff) {
     pitch: 0, staff: {}, owns: {}, financeOn: false,
     stock: [], incoming: [], carbay: [], leads: [], threads: [],
     property: [], badges: [], steps: [], tasks: null, taskMonth: -1,
+    burnDays: 0, restUntil: null,
     market: newMarket(),
     log: [], news: [],
     stats: { sold: 0, bought: 0, grossProfit: 0, recon: 0, interest: 0, overheads: 0,
@@ -201,9 +202,23 @@ function makeListing(S, rng) {
   const city = CITIES[1 + Math.floor(Math.pow(rng(), 0.7) * (CITIES.length - 1))];
   const distanceDiscount = 1 - Math.min(0.13, city.km / 7000);
   const rv = retail(S, car);
-  // what they are asking: a hopeful seller starts near retail, a motivated one
-  // starts under trade money and wants it gone this week
-  const ask = round(rv * (0.72 + seller.firm * 0.34) * distanceDiscount
+  /*
+   * What they are asking.
+   *
+   * A private seller does not ask dealer retail, and the whole trade exists
+   * because of the gap: retail carries a warranty, a prepared car and a
+   * forecourt to stand it on, none of which a man selling his own car off a
+   * driveway is offering. Asks run from about 60% of retail from somebody who
+   * needs it gone this week to about 86% from a small trader who knows the
+   * number.
+   *
+   * This was set near retail at first, and the mid-game absorbed it because a
+   * twenty-thousand-pound car can carry a hundred pounds of prep. The opening
+   * could not: a new player's first car cost more than it sold for in six runs
+   * out of eight, which teaches them the game is rigged rather than that they
+   * paid too much.
+   */
+  const ask = round(rv * (0.645 + seller.firm * 0.255) * distanceDiscount
                        * (0.94 + rng() * 0.14), 25);
   // what the advert admits to. An honest seller lists the faults; a chancer
   // lists nothing and lets you find out.
@@ -311,6 +326,7 @@ export function offer(S, l, amount) {
   }
   if (amount >= floor) {
     l.deal = { price: amount, saved: l.ask - amount };
+    if (l.ask - amount > 0) firstStep(S, 'haggle');
     return { outcome: 'agreed', price: amount,
              said: l.ask - amount > l.ask * 0.1
                ? '\u201cYou drive a hard bargain. Go on then.\u201d'
@@ -620,6 +636,11 @@ export function standingCost(S, car) {
 /** What it has cost you so far, standing there. */
 export const soFar = (S, car) => standingCost(S, car).total * daysInStock(S, car);
 
+/** Whether the gate is shut because you could not face opening it. */
+export const restingUntil = S =>
+  S.restUntil && C.stamp(S.clock) < S.restUntil
+    ? Math.ceil((S.restUntil - C.stamp(S.clock)) / 24) : 0;
+
 /* ========================================================================
    The people who come to buy
    ======================================================================== */
@@ -630,9 +651,14 @@ export function enquiryRate(S) {
   if (!forSale) return 0;
   const photo = S.stock.filter(c => c.ask && c.photos).length / Math.max(1, forSale);
   const clean = S.stock.filter(c => c.ask && c.valeted).length / Math.max(1, forSale);
-  // About one enquiry per car per four days on an ordinary pitch, before
+  // A forecourt with one car on it still has people walking past it, so the
+  // rate is not simply per-car. Without this floor a new player buys their
+  // first car and then has nothing to do for a fortnight of game time while
+  // they press Skip, which is the worst possible first half-hour.
+  const reach = forSale + Math.max(0, 2.4 - forSale * 0.55);
+  // About one enquiry per car per four days on an established pitch, before
   // reputation, advertising and whether the thing has been photographed.
-  const base = 0.026 * forSale
+  const base = 0.026 * reach
     * K.value(S, 'advert')
     * (1 + photo * K.value(S, 'photo'))
     * (1 + clean * K.value(S, 'detail') * 1.6)
@@ -1058,8 +1084,8 @@ export function tick(S, hours) {
     const crossed = C.advance(S.clock, step);
     left -= step;
 
-    // --- you, wearing out
-    if (openBefore) {
+    // --- you, wearing out, unless you are not there at all
+    if (openBefore && !(S.restUntil && C.stamp(S.clock) < S.restUntil)) {
       S.stress = clamp(S.stress + C.STRESS_PER_HOUR * step, 0, 100);
       S.energy = clamp(S.energy - C.ENERGY_PER_HOUR * step, 0, 100);
       S.stats.hoursWorked += step;
@@ -1070,7 +1096,8 @@ export function tick(S, hours) {
     }
 
     // --- people coming to look, but only while the gate is open
-    if (openBefore) {
+    const shut = S.restUntil && C.stamp(S.clock) < S.restUntil;
+    if (openBefore && !shut) {
       const rate = enquiryRate(S) * step;
       const rng = rngOf(S);
       if (rng() < rate) {
@@ -1134,6 +1161,28 @@ export function tick(S, hours) {
     // --- the day turning over
     if (crossed.days) {
       const rng = rngOf(S);
+
+      /*
+       * Burning out costs days, not just sharpness.
+       *
+       * With only a judgement penalty, running the gate from six in the
+       * morning to eleven at night was the best strategy in the game: a
+       * seventeen-hour day bought enough extra volume to pay for every bad
+       * decision it caused. That is not true of anybody who has actually done
+       * it. Weeks at full stress and you cannot face the place, and a day the
+       * gate does not open is a day nothing is sold.
+       */
+      if (S.stress > 88) S.burnDays = (S.burnDays || 0) + 1; else S.burnDays = 0;
+      if (S.burnDays >= 5 && !S.restUntil && rng() < 0.22) {
+        const days = 2 + Math.floor(rng() * 3);
+        S.restUntil = now + days * 24;
+        S.stress = clamp(S.stress - 34, 0, 100);
+        S.burnDays = 0;
+        S.stats.restDays = (S.stats.restDays || 0) + days;
+        note(S, `You cannot face it. The gate stays shut for ${days} days.`, 'bad');
+        events.push({ kind: 'burnout', days });
+      }
+      if (S.restUntil && now >= S.restUntil) S.restUntil = null;
       stepMarket(S.market, rng, Math.round(now / 24), S.clock.month);
       S.news = S.market.news || S.news;
       // interest on the floorplan, daily, because that is how a floorplan works
@@ -1359,6 +1408,7 @@ function settleTasks(S) {
 export const FIRST_STEPS = [
   { id: 'look',     text: 'Open CarBay and look at a car',  tab: 'browser',  cash: 200, rep: 0.3 },
   { id: 'research', text: 'Work out what one is worth',     tab: 'browser',  cash: 300, rep: 0.3 },
+  { id: 'haggle',   text: 'Agree a price under the advert', tab: 'browser',  cash: 400, rep: 0.3 },
   { id: 'buy',      text: 'Buy your first car',             tab: 'browser',  cash: 500, rep: 0.6 },
   { id: 'take',     text: 'Take delivery of it',            tab: 'vehicles', cash: 300, rep: 0.3 },
   { id: 'ready',    text: 'Get it ready: inspect or valet', tab: 'vehicles', cash: 300, rep: 0.3 },
