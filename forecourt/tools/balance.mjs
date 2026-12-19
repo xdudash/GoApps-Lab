@@ -162,6 +162,12 @@ function run(seed, st) {
     maybeBuy(G, st);
     maybeTrain(G, st);
 
+    // Move up when the money is comfortably there. Without this the harness
+    // never leaves the old yard, which has no workshop, so `repair: true`
+    // quietly did nothing and two different strategies played identically.
+    const next = S.PITCHES[G.pitch + 1];
+    if (next && G.cash > next.cost + 24000 && S.spareSlots(G) < 2) S.movePitch(G, G.pitch + 1);
+
     // borrow if there is nothing on the pitch and no money to put there
     if (G.stock.length + G.incoming.length < 2 && G.cash < 9000) {
       const room = S.borrowRoom(G);
@@ -173,7 +179,15 @@ function run(seed, st) {
   }
 
   const levels = Object.values(G.skills).reduce((a, n) => a + n, 0);
+  const trained = K.SKILLS.reduce((a, sk) => {
+    let t = 0;
+    for (let l = 0; l < (G.skills[sk.id] || 0); l++) t += K.levelCost(sk, l);
+    return a + t;
+  }, 0);
   return {
+    trained,
+    built: Math.round(S.netWorth(G) + trained),
+    refunds: Math.round(G.stats.refunded || 0),
     worth: Math.round(S.netWorth(G)),
     sold: G.stats.sold, bought: G.stats.bought,
     gross: G.stats.grossProfit, recon: G.stats.recon,
@@ -194,7 +208,7 @@ const median = xs => {
 const pad = (v, n) => String(v).padStart(n);
 
 console.log(`${DAYS} days x ${RUNS} runs per strategy\n`);
-console.log('strategy   median worth     worst      best  sold  cmbk  busted  lvls  bdg   rep  stress  hrs');
+console.log('strategy   median worth     built     worst  sold  gross   refunds  cmbk  busted  lvls   rep  hrs');
 
 const table = {};
 for (const [name, st] of Object.entries(STRATEGIES)) {
@@ -205,19 +219,21 @@ for (const [name, st] of Object.entries(STRATEGIES)) {
   console.log(
     name.padEnd(10),
     pad('£' + median(worths).toLocaleString('en-GB'), 12),
+    pad('£' + median(rs.map(r => r.built)).toLocaleString('en-GB'), 9),
     pad('£' + Math.min(...worths).toLocaleString('en-GB'), 9),
-    pad('£' + Math.max(...worths).toLocaleString('en-GB'), 9),
     pad(median(rs.map(r => r.sold)), 5),
+    pad('£' + Math.round(median(rs.map(r => r.gross)) / 1000) + 'k', 6),
+    pad('£' + Math.round(median(rs.map(r => r.refunds)) / 1000) + 'k', 8),
     pad(rs.reduce((a, r) => a + r.comebacks, 0), 5),
     pad(`${rs.reduce((a, r) => a + r.busted, 0)}/${RUNS}`, 7),
     pad(median(rs.map(r => r.levels)), 5),
-    pad(median(rs.map(r => r.badges)), 4),
     pad(median(rs.map(r => r.rep)), 5),
-    pad(median(rs.map(r => r.stress)), 7),
     pad(median(rs.map(r => r.hours)), 5)
   );
 }
 
-const sens = median(table.sensible.map(r => r.worth));
-const quiet = median(table.quiet.map(r => r.worth));
+const sens = median(table.sensible.map(r => r.built));
+const quiet = median(table.quiet.map(r => r.built));
+console.log(`\n"built" is net worth plus what went into training, because money`);
+console.log(`turned into capability has left the books but not the business.`);
 console.log(`\nStraight dealing is worth ${(sens / Math.max(1, quiet)).toFixed(2)}x hiding faults.`);

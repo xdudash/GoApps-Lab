@@ -2857,7 +2857,12 @@ function enquiryRate(S) {
     * K.value(S, 'advert')
     * (1 + photo * K.value(S, 'photo'))
     * (1 + clean * K.value(S, 'detail') * 1.6)
-    * (0.62 + 0.76 * S.rep / 100)
+    // Reputation is the whole of a used-car dealer's business, so it has to be
+    // worth having: a name nobody trusts gets a quarter of the footfall, and a
+    // good one gets a third more than an unknown. At a gentler slope a dealer
+    // with nothing left of their name still did most of the trade, which is
+    // not true and made lying nearly free.
+    * (0.25 + 1.05 * S.rep / 100)
     * (S.staff.sales ? 1.22 : 1)
     * K.value(S, 'mgmt');
   // Deliberately not multiplied by how worn out you are. People walk onto a
@@ -3120,6 +3125,7 @@ function tick(S, hours) {
         const refund = Math.round(p.price * (0.35 + rng() * 0.35));
         S.cash -= refund;
         S.stats.comebacks++;
+        S.stats.refunded = (S.stats.refunded || 0) + refund;
         S.rep = clamp(S.rep - (2.4 + 1.4 * p.n) * K.value(S, 'rep'), 0, 100);
         note(S, `${p.who} is back about the ${p.car}. ${money(refund)} back and your name with it.`, 'bad');
         events.push({ kind: 'comeback', refund, who: p.who, car: p.car });

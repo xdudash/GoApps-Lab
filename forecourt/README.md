@@ -56,5 +56,10 @@ of those would have been visible by playing it.
 Being straight has to be the better strategy, and the numbers have to say so
 rather than the text. The harness keeps a control — a strategy identical to the
 honest one in every line but whether it declares a fault — and the honest one
-currently wins by 1.86×, with none of the downside. If that ever inverts, the
-game is telling players to lie, and it is wrong.
+currently wins by 2.22×. If that ever inverts, the game is telling players to
+lie, and it is wrong.
+
+Watch what the harness is measuring, as well as what it says. Judged on net
+worth alone this looked inverted for a while, because the harness spends spare
+cash on training and the strategy earning most therefore held least at the end.
+Money turned into capability has left the books, not the business.

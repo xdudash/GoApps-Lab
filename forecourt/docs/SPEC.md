@@ -72,7 +72,7 @@ Enquiries per hour, while open:
      × Advertising
      × (1 + photographed share × Photography)
      × (1 + valeted share × Detailing × 1.6)
-     × (0.62 + 0.76 × reputation / 100)
+     × (0.25 + 1.05 × reputation / 100)
      × (sales staff ? 1.22 : 1)
      × Business Management
 ```

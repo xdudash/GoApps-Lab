@@ -75,23 +75,30 @@ the game that was shut:
 
 ## Where the balance stands
 
-150 days, 25 runs per strategy, played by machine through the same code the
+180 days, 30 runs per strategy, played by machine through the same code the
 screen runs. `quiet` is the control: identical to `sensible` in every line but
 whether it declares a fault.
 
-| strategy | median worth | worst | sold | comebacks | busted |
+| strategy | built | net worth | gross profit | refunds paid | reputation |
 |---|---|---|---|---|---|
-| **sensible** — straight, prepares stock, uses finance and part-exchange | **£25,401** | £8,331 | 73 | 22 | 0/25 |
-| sharp — buys well, prices high, spends nothing | £26,382 | £8,757 | 24 | 8 | 0/25 |
-| careless — overpays, never looks first | £18,030 | £8,779 | 106 | 57 | 0/25 |
-| quiet — the same as sensible, but tells them nothing | £13,629 | −£10,433 | 65 | 311 | 1/25 |
-| grinder — sensible, but open 06:00 to 23:00 | £11,604 | −£649 | 90 | 29 | 0/25 |
+| **sensible** — straight, prepares stock, trains, moves up | **£193,451** | £27,880 | £121,000 | £1,000 | 100 |
+| grinder — the same, but open 06:00 to 23:00 | £170,060 | £19,138 | £96,000 | £4,000 | 100 |
+| careless — overpays, never looks first | £120,905 | £19,985 | £46,000 | £4,000 | 100 |
+| sharp — buys well, prices high, trains little | £99,874 | £29,727 | £42,000 | £0 | 88 |
+| quiet — the same as sensible, but tells them nothing | £87,007 | £21,913 | £51,000 | £26,000 | 1 |
 
-Being straight is worth **1.86×** hiding faults, and it carries none of the
-downside: the honest run never went below £8,331, the quiet one went to
-−£10,433 and went bust. Two playstyles sit at the top — turn stock quickly, or
-buy well and hold out — which is the intent. Overpaying and burning out both
-lose.
+**Straight dealing is worth 2.22×**, and the mechanism is visible in the
+columns rather than asserted: the honest dealer turns over £121,000 of gross
+profit against £51,000, and pays £1,000 in refunds against £26,000. A name
+worth nothing gets a quarter of the footfall.
+
+`built` is net worth plus what went into training. Judging on net worth alone
+got this exactly backwards for a while: the harness spends spare cash on
+skills, so the strategy earning the most *measured* worst, because the money
+had left the books. It had not left the business.
+
+Two playstyles sit near the top — turn stock quickly, or buy well and hold out
+— which is the intent. Overpaying, burning out and lying all lose.
 
 ## Three bugs the harness found that nobody would have seen
 
