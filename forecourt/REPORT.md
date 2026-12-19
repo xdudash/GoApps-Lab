@@ -117,28 +117,30 @@ the game that was shut:
 screen runs. `quiet` is the control: identical to `sensible` in every line but
 whether it declares a fault.
 
-| strategy | built | net worth | gross profit | refunds paid | reputation |
-|---|---|---|---|---|---|
-| **sensible** — straight, prepares stock, trains, moves up | **£193,451** | £27,880 | £121,000 | £1,000 | 100 |
-| grinder — the same, but open 06:00 to 23:00 | £170,060 | £19,138 | £96,000 | £4,000 | 100 |
-| careless — overpays, never looks first | £120,905 | £19,985 | £46,000 | £4,000 | 100 |
-| sharp — buys well, prices high, trains little | £99,874 | £29,727 | £42,000 | £0 | 88 |
-| quiet — the same as sensible, but tells them nothing | £87,007 | £21,913 | £51,000 | £26,000 | 1 |
+| strategy | built | gross profit | refunds paid | reputation |
+|---|---|---|---|---|
+| **sensible** — straight, prepares, checks the register, answers honestly | **£240,729** | £161,000 | £3,000 | 100 |
+| grinder — the same, but open 06:00 to 23:00 | £232,230 | £143,000 | £2,000 | 100 |
+| sharp — buys well, prices high, spends nothing getting ready | £156,147 | £85,000 | £0 | 98 |
+| careless — caves to every objection, overpays | £97,040 | £19,000 | £4,000 | 85 |
+| quiet — the same as sensible, but bluffs and hides a wound-back clock | £55,459 | £31,000 | £30,000 | 0 |
 
-**Straight dealing is worth 2.22×**, and the mechanism is visible in the
-columns rather than asserted: the honest dealer turns over £121,000 of gross
-profit against £51,000, and pays £1,000 in refunds against £26,000. A name
-worth nothing gets a quarter of the footfall.
+**Straight dealing is worth 4.34×**, up from 1.86× before the paperwork and the
+objections existed — and nothing was weighted to make it so. An honest answer
+to an objection raises what the buyer will pay and a bluff lowers it, because
+the game checks the answer against the car. Fifty pounds at the register walks
+the honest dealer away from the clocked car that the other one buys and hands
+the money back for later.
 
 `built` is net worth plus what went into training. Judging on net worth alone
-got this exactly backwards for a while: the harness spends spare cash on
-skills, so the strategy earning the most *measured* worst, because the money
-had left the books. It had not left the business.
+got this backwards for a while: the harness spends spare cash on skills, so the
+strategy earning the most measured worst, because the money had left the books.
+It had not left the business.
 
-Two playstyles sit near the top — turn stock quickly, or buy well and hold out
-— which is the intent. Overpaying, burning out and lying all lose.
+Two playstyles sit near the top — turn stock quickly, or buy well and hold out.
+Caving to every objection, burning out and lying all lose.
 
-## Three bugs the harness found that nobody would have seen
+## Four bugs the harness found that nobody would have seen
 
 **Every repair lost money.** A slipping clutch restored £626 of value and cost
 £1,420 to put right. The workshop, the bays, the mechanic and the whole
@@ -152,6 +154,13 @@ pound — worth doing, not free money.
 **Stress was counted three times**, including against footfall, so a
 seventeen-hour day produced exactly as many enquiries as a ten-hour one and the
 working-hours setting had nothing to decide.
+
+**The documents broke every price in the game.** Attaching a car's paperwork as
+`car.history` overwrote the one-word field — "full", "partial", "none" — that
+the valuation reads, so `retailValue` returned NaN, every asking price was NaN,
+and nothing could be listed for sale at all. The paperwork is `car.docs` now.
+The bundler's same-name check caught three more collisions of the same kind
+before they could do the same thing.
 
 ## What ships
 
