@@ -10,155 +10,74 @@
 <body>
 <div id="app">
 
-  <!-- ============================== TOP BAR ============================ -->
+  <!-- ===================== the bar that is always there ==================== -->
   <header class="top" id="top">
-    <div class="t-date"><b id="tDate">Mon 6 Jan</b><span id="tDay">Day 1</span>
-      <span class="t-pill" id="tMarket"></span></div>
-    <div class="t-level"><b id="tLevel">1</b><span class="t-xp"><i id="tXpBar"></i></span>
-      <em id="tPoints"></em></div>
-    <div class="t-money">
-      <div class="t-cash"><b id="tCash">£9,000</b><span>cash</span></div>
-      <div class="t-worth"><b id="tWorth">£9,000</b><span>net worth</span></div>
+    <div class="top-row">
+      <div class="brand">
+        <b id="tBrand">Forecourt</b>
+        <span id="tWhere">The old yard</span>
+      </div>
+      <div class="bank">
+        <b id="tCash">£24,000</b>
+        <span>bank account</span>
+      </div>
+    </div>
+    <div class="top-row sub">
+      <span class="chip" id="tClock">Mon 1 Jan · 08:00</span>
+      <span class="chip" id="tRep">50.0/100</span>
+      <span class="chip ghost-chip" id="tStock">0 cars</span>
+      <button class="skip" id="tSkip">Skip<i></i></button>
     </div>
   </header>
 
-  <!-- ================================ LOT ============================== -->
-  <section class="screen" data-screen="lot">
-    <div class="scroll">
-      <div class="lot-head">
-        <div><b id="lotName">The old yard</b><span id="lotSlots">0 of 3 spaces used</span></div>
-        <button class="pill ghost" id="toOffice">Office</button>
-      </div>
-      <div id="stockList"></div>
-      <div id="lotEmpty" class="empty">
-        <b>Nothing on the pitch.</b>
-        <p>An empty forecourt costs the same as a full one. Go and buy something.</p>
-      </div>
-      <button class="cta" id="endDay"><span class="cta-main">FINISH THE DAY</span><span class="cta-sub" id="endSub">Lock up and see who rang</span></button>
-      <div class="card" id="newsCard"></div>
-    </div>
-  </section>
+  <!-- ============================== the screens =========================== -->
+  <main id="screens">
 
-  <!-- ================================ BUY ============================== -->
-  <section class="screen" data-screen="buy">
-    <div class="scroll">
-      <header class="bar"><button class="back" data-go="lot">‹</button>
-        <div class="bar-title">Buying</div><span class="bar-note" id="buyRoom"></span></header>
-      <div class="seg" id="buyTabs">
-        <button data-buytab="auction" class="on">Auction</button>
-        <button data-buytab="private">Private ads</button>
-      </div>
-      <div id="buyList"></div>
-      <p class="hint-line" id="buyHint"></p>
-    </div>
-  </section>
+    <section class="screen" id="s-phone"><div class="scroll" id="phoneBody"></div></section>
+    <section class="screen" id="s-vehicles"><div class="scroll" id="vehiclesBody"></div></section>
+    <section class="screen" id="s-business"><div class="scroll" id="businessBody"></div></section>
+    <section class="screen" id="s-hr"><div class="scroll" id="hrBody"></div></section>
+    <section class="screen" id="s-skills"><div class="scroll" id="skillsBody"></div></section>
+    <section class="screen" id="s-browser"><div class="scroll" id="browserBody"></div></section>
+    <section class="screen" id="s-shop"><div class="scroll" id="shopBody"></div></section>
+    <section class="screen" id="s-profile"><div class="scroll" id="profileBody"></div></section>
 
-  <!-- ============================== AUCTION ============================ -->
-  <section class="screen plain" data-screen="auction">
-    <div class="auction">
-      <canvas class="car-art big" id="auArt" data-art=""></canvas>
-      <div class="au-head">
-        <div class="au-title" id="auTitle"></div>
-        <div class="au-sub" id="auSub"></div>
-      </div>
-      <div class="au-price"><span id="auPrice">£0</span><em id="auWho">reserve</em></div>
-      <div class="au-meter"><i id="auMeter"></i></div>
-      <div class="au-est" id="auEst"></div>
-      <div class="au-faults" id="auFaults"></div>
-      <div class="au-actions">
-        <button class="cta" id="auBid"><span class="cta-main" id="auBidLabel">BID</span></button>
-        <button class="ghost wide" id="auOut">Let it go</button>
-      </div>
-    </div>
-  </section>
+    <!-- pushed screens, which have a back button instead of a tab -->
+    <section class="screen deep" id="s-listing"><div class="scroll" id="listingBody"></div></section>
+    <section class="screen deep" id="s-car"><div class="scroll" id="carBody"></div></section>
+    <section class="screen deep" id="s-deal"><div class="scroll" id="dealBody"></div></section>
+    <section class="screen deep" id="s-arrival"><div class="scroll" id="arrivalBody"></div></section>
+  </main>
 
-  <!-- ================================ CAR ============================== -->
-  <section class="screen" data-screen="car">
-    <div class="scroll">
-      <header class="bar"><button class="back" data-go="lot">‹</button>
-        <div class="bar-title" id="carTitle"></div><span></span></header>
-      <div id="carBody"></div>
-    </div>
-  </section>
-
-  <!-- =============================== LEADS ============================= -->
-  <section class="screen" data-screen="leads">
-    <div class="scroll">
-      <header class="bar"><span></span><div class="bar-title">Enquiries</div><span class="bar-note" id="leadCount"></span></header>
-      <div id="leadList"></div>
-      <button class="cta" id="leadsDone"><span class="cta-main">CLOSE UP</span><span class="cta-sub">End the day</span></button>
-    </div>
-  </section>
-
-  <!-- ============================ NEGOTIATION ========================== -->
-  <section class="screen" data-screen="deal">
-    <div class="scroll">
-      <header class="bar"><button class="back" data-go="leads">‹</button>
-        <div class="bar-title" id="dealTitle"></div><span></span></header>
-      <div id="dealBody"></div>
-    </div>
-  </section>
-
-  <!-- ============================== MARKET ============================= -->
-  <section class="screen" data-screen="market">
-    <div class="scroll">
-      <header class="bar"><span></span><div class="bar-title">The market</div><span></span></header>
-      <div class="card" id="marketBars"></div>
-      <div class="card" id="marketNews"></div>
-      <p class="hint-line">Demand moves every day and the news moves it faster.
-        Buy what nobody wants yet; sell what everybody wants today.</p>
-    </div>
-  </section>
-
-  <!-- ============================== OFFICE ============================= -->
-  <section class="screen" data-screen="office">
-    <div class="scroll">
-      <header class="bar"><button class="back" data-go="lot">‹</button>
-        <div class="bar-title">Office</div><span></span></header>
-      <div class="card" id="finance"></div>
-      <div class="card" id="skillCard"></div>
-      <div class="card" id="finCard"></div>
-      <div class="card" id="badgeCard"></div>
-      <div class="card" id="premises"></div>
-      <div class="card" id="staffCard"></div>
-      <div class="card" id="advertCard"></div>
-      <div class="card" id="settings"></div>
-      <div class="card" id="ledger"></div>
-      <button class="ghost wide danger" id="resetData">Start again</button>
-    </div>
-  </section>
-
-  <!-- ============================= DAY END ============================= -->
-  <section class="screen" data-screen="summary">
-    <div class="scroll center">
-      <div class="res-kicker" id="sumDate"></div>
-      <div class="res-score" id="sumWorth">£0</div>
-      <div class="res-badge" id="sumDelta"></div>
-      <div class="bars" id="sumBars"></div>
-      <div class="card" id="sumNews"></div>
-      <button class="cta" id="sumNext"><span class="cta-main">NEXT DAY</span></button>
-    </div>
-  </section>
-
-  <!-- ============================== TABS =============================== -->
+  <!-- =============================== the tabs ============================= -->
   <nav class="tabs" id="tabs">
-    <button data-tab="lot"><i class="t-lot"></i><span>Lot</span></button>
-    <button data-tab="buy"><i class="t-buy"></i><span>Buy</span></button>
-    <button data-tab="market"><i class="t-market"></i><span>Market</span></button>
-    <button data-tab="office"><i class="t-office"></i><span>Office</span></button>
+    <button data-tab="phone"><i class="ic ic-phone"></i><span>Phone</span><em class="dot" id="dPhone"></em></button>
+    <button data-tab="vehicles"><i class="ic ic-car"></i><span>Vehicles</span><em class="dot" id="dVehicles"></em></button>
+    <button data-tab="business"><i class="ic ic-biz"></i><span>Business</span></button>
+    <button data-tab="hr"><i class="ic ic-hr"></i><span>HR</span></button>
+    <button data-tab="skills"><i class="ic ic-star"></i><span>Skills</span><em class="dot" id="dSkills"></em></button>
+    <button data-tab="browser"><i class="ic ic-web"></i><span>Browser</span></button>
+    <button data-tab="shop"><i class="ic ic-shop"></i><span>Shop</span></button>
+    <button data-tab="profile"><i class="ic ic-me"></i><span>Profile</span><em class="dot" id="dProfile"></em></button>
   </nav>
 
+  <!-- ============================ bits and pieces ========================= -->
   <div class="toast" id="toast" hidden></div>
 
-  <!-- ============================== INTRO ============================= -->
-  <div class="intro" id="intro" hidden>
+  <div class="sheet-wrap" id="sheetWrap" hidden>
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <div class="intro" id="intro">
     <div class="intro-box">
-      <div class="intro-step" id="introStep"></div>
-      <div class="intro-dots" id="introDots"></div>
-      <button class="cta" id="introNext"><span class="cta-main">GOT IT</span></button>
+      <h2 id="introH">You buy cars, you sell cars</h2>
+      <div id="introBody"></div>
+      <div class="dots" id="introDots"></div>
+      <button class="cta" id="introNext"><span class="cta-main">NEXT</span></button>
       <button class="ghost wide" id="introSkip">Skip</button>
     </div>
   </div>
+
 </div>
 <script type="module" src="js/app.js"></script>
 </body>

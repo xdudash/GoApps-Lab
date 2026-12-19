@@ -81,13 +81,29 @@ export function tradeValue(car, today, demand = 1) {
 }
 
 /** What one fault costs to put right on this particular car. */
+/**
+ * What a job costs a dealer.
+ *
+ * A fault's `cost` is the retail quote a member of the public would be given.
+ * A dealer does not pay that: parts come at trade, labour is an hour of
+ * somebody who is already on the premises, and nobody is paying a main agent
+ * to diagnose it. That discount is the whole reason buying a car with a
+ * slipping clutch is a trade and not a mistake — the public knock three
+ * figures off for it and the dealer puts it right for less than that.
+ *
+ * Keeping this honest matters: if a repair ever costs more than the fault
+ * suppresses, the workshop, the bays, the mechanic and the Workshop skill all
+ * become decorations, and the only winning move is to sell everything dirty.
+ */
+export const TRADE_DISCOUNT_ON_WORK = 0.36;
+
 export function repairCost(car, faultId) {
   const fault = FAULT_BY_ID[faultId];
   const seg = SEGMENTS[car.model.seg];
   const marque = MARQUES[car.model.m];
   const parts = fault.cost * 0.62 * marque.parts;
   const labour = fault.cost * 0.38 * seg.labour;
-  return round(parts + labour, 10);
+  return round((parts + labour) * TRADE_DISCOUNT_ON_WORK, 10);
 }
 
 export const repairDays = faultId => FAULT_BY_ID[faultId].days;

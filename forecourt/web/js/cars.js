@@ -8,6 +8,7 @@
 import { MODELS, MARQUES, SEGMENTS, FAULTS, TRIMS, COLOURS } from './data.js';
 import { gauss, weighted, clamp, round } from './rng.js';
 import { expectedMiles } from './valuation.js';
+import { fitKit } from './kit.js';
 
 let nextId = 1;
 export const resetIds = () => { nextId = 1; };
@@ -97,6 +98,11 @@ export function makeCar(rng, today, opts = {}) {
     knownFaults: [],        // what the dealer has found out
     disclosed: [],          // what the dealer has told buyers — not the same thing
     inspected: false,
+    // what is actually fitted to this one, which is most of why two of the same
+    // model on the same pitch are not the same car
+    kit: fitKit(rng, year, trim.mult, model.list),
+    photos: 0,                 // how many you have taken of it
+    checked: false,            // whether the register has been run
     reg: plate(rng, year),
     bought: null,           // { price, day, channel }
     ask: null,

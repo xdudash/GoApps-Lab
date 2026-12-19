@@ -1,10 +1,16 @@
-// Builds the game as one self-contained index.html.
-//
-// The modules are the real source of truth; this only concatenates them in
-// dependency order and strips the import/export keywords, so the published
-// page makes no sub-requests at all. A page that fetches eight scripts and a
-// stylesheet has eight chances to come up blank on someone else's connection;
-// a single file has none.
+/* Builds the game as one self-contained index.html.
+
+   The modules under web/js are the source of truth; this concatenates them in
+   dependency order and strips the import/export keywords, so the published
+   page makes no sub-requests at all. A page that fetches a dozen scripts and a
+   stylesheet has a dozen chances to come up blank on somebody else's
+   connection; a single file has none.
+
+   Namespace objects (`import * as S from './sim.js'`) are rebuilt from the
+   exports each module actually declares, read out of the source. An earlier
+   version of this file kept that list by hand, which went stale the moment a
+   function was added and failed at runtime rather than at build time.
+*/
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,66 +19,91 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.join(here, '..', 'web');
 
-// dependency order, deepest first
-const ORDER = ['rng.js', 'data.js', 'valuation.js', 'cars.js', 'market.js',
-               'art.js', 'audio.js', 'sim.js', 'app.js'];
+/** Deepest first: a module may only use what is already above it. */
+const ORDER = ['rng.js', 'data.js', 'kit.js', 'spec.js', 'valuation.js', 'cars.js',
+               'market.js', 'world.js', 'clock.js', 'skills.js', 'art.js', 'audio.js',
+               'sim.js', 'app.js'];
 
-/** Turns a module into plain script: no imports, no export keywords. */
+/** Which namespace object each module is imported as, where it is. */
+const NAMESPACE = {
+  'sim.js': 'S', 'skills.js': 'K', 'clock.js': 'C', 'audio.js': 'Snd'
+};
+
+/**
+ * Everything a module exports, however it says so, as the pair of names that
+ * matters: what the outside calls it, and what it is called in here. They
+ * differ for `export { C as clock }`, and writing a bare `clock` into the
+ * namespace object would reference a variable that does not exist.
+ */
+function exportsOf(src) {
+  const pairs = new Map();
+  for (const m of src.matchAll(/^export\s+(?:async\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm))
+    pairs.set(m[1], m[1]);
+  for (const block of src.matchAll(/^\s*export\s*\{([^}]*)\}/gm)) {
+    for (const piece of block[1].split(',')) {
+      const bits = piece.trim().split(/\s+as\s+/).map(x => x.trim());
+      if (!bits[0]) continue;
+      pairs.set(bits[1] || bits[0], bits[0]);
+    }
+  }
+  return [...pairs].filter(([outside]) => outside);
+}
+
+/** What a module declares at the top level, to catch two modules clashing. */
+const declaredIn = src =>
+  [...src.matchAll(/^(?:export\s+)?(?:async\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)]
+    .map(m => m[1]);
+
+/** Turn a module into plain script: no imports, no export keywords. */
 function flatten(src, name) {
-  let out = src
-    // import ... from './x.js';  and  import './x.js';
+  const out = src
     .replace(/^\s*import\s+[^;]*?from\s*['"][^'"]+['"];?\s*$/gm, '')
     .replace(/^\s*import\s*['"][^'"]+['"];?\s*$/gm, '')
-    // export const/let/function/class  ->  const/let/function/class
     .replace(/^export\s+(const|let|var|function|async function|class)\b/gm, '$1')
-    // export { a, b };
     .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '');
-  // a module namespace import (import * as Snd) becomes a plain object below
   return `/* ---- ${name} ---- */\n${out.trim()}\n`;
 }
 
-const parts = ORDER.map(f => flatten(fs.readFileSync(path.join(web, 'js', f), 'utf8'), f));
+const sources = Object.fromEntries(
+  ORDER.map(f => [f, fs.readFileSync(path.join(web, 'js', f), 'utf8')]));
+const parts = ORDER.map(f => flatten(sources[f], f));
+const lib = ORDER.slice(0, -1);
 
-/** Top-level declarations, so a clash between two modules fails the build
- *  rather than the page. */
-const declared = src => [...src.matchAll(/^(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+/* Two modules declaring the same top-level name would silently shadow each
+   other once flattened into one scope, so the build stops instead. */
 const seen = new Map();
-parts.slice(0, -1).forEach((src, i) => {
-  for (const name of declared(src)) {
+lib.forEach(f => {
+  for (const name of declaredIn(sources[f])) {
     if (seen.has(name)) {
-      throw new Error(`"${name}" is declared in both ${seen.get(name)} and ${ORDER[i]}. `
-        + 'Rename one of them: the bundle puts the library modules in one scope.');
+      throw new Error(`"${name}" is declared in both ${seen.get(name)} and ${f}. `
+        + 'Rename one: the bundle puts every library module in one scope.');
     }
-    seen.set(name, ORDER[i]);
+    seen.set(name, f);
   }
 });
 
-// `import * as Snd from './audio.js'` and the two others are namespaces the
-// code calls through; rebuild them from the now-global functions.
-const namespaces = `
-/* ---- module namespaces, rebuilt after flattening ---- */
-const Snd = { unlock, setEnabled, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
-const S = {
-  MONTHS, STAFF, INSPECTION_FEE, VALET_FEE, ADVERT_TIERS, BASE_INTEREST, MAX_DEBT_MULT,
-  SKILLS, SKILL_IDS, MAX_TIER, xpForLevel, tier, interestRate, debtMultiple, addXp, spendPoint,
-  BADGES, checkBadges, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, monthly, setFinance,
-  offerPx, netAsk,
-  MILESTONES, BAY_COST, newGame, resume, today, district, slots, spareSlots, demand,
-  retail, trade, netWorth, wages, dailyCost, startDay, openLot, auctionTick, auctionBid,
-  auctionSettle, viewListing, offerPrivate, inspectCar, startRepair, valetCar, listCar,
-  discloseAll, daysInStock, sellToTrade, condition, leadChance, endDay, counter, disclose,
-  borrowRoom, repay, borrow, moveTo, addBay, hire, money, log, estimate, checkMilestone
-};
-`;
+/* The namespace objects, built from what each module really exports. A name
+   re-exported from elsewhere is already in scope, so listing it is enough. */
+/* In the order the modules themselves come in: `S` holds a reference to `C`,
+   so `C` has to exist by the time `S` is built. */
+const namespaces = Object.entries(NAMESPACE)
+  .sort((a, b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]))
+  .map(([file, as]) => {
+    const fields = exportsOf(sources[file])
+      .filter(([outside]) => outside !== as)
+      .map(([outside, inside]) => outside === inside ? outside : `${outside}: ${inside}`);
+    return `const ${as} = { ${fields.join(', ')} };`;
+  }).join('\n');
 
-// app.js is wrapped: it declares names of its own (money, go, render) that
-// would otherwise redeclare the library's. The library stays in the outer
-// scope so the wrapper can see all of it.
-const js = parts.slice(0, -1).join('\n') + namespaces
-  + `\n/* ---- app.js, scoped ---- */\n(() => {\n${parts[parts.length - 1]}\n})();\n`;
+/* app.js declares names of its own (money, go, render) that would otherwise
+   redeclare the library's, so it is wrapped. The library stays in the outer
+   scope, where the wrapper can still see all of it. */
+const js = parts.slice(0, -1).join('\n')
+  + `\n/* ---- module namespaces, rebuilt from each module's exports ---- */\n${namespaces}\n`
+  + `\n/* ---- app.js, in a scope of its own ---- */\n(() => {\n${parts[parts.length - 1]}\n})();\n`;
+
 const css = fs.readFileSync(path.join(web, 'css', 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
-
 html = html
   .replace('<link rel="stylesheet" href="css/style.css">', `<style>\n${css}\n</style>`)
   .replace('<script type="module" src="js/app.js"></script>', `<script type="module">\n${js}\n</script>`);
@@ -80,4 +111,4 @@ html = html
 const out = path.join(here, '..', 'build');
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), html);
-console.log(`one file, ${(html.length / 1024).toFixed(0)} KB, at build/index.html`);
+console.log(`one file, ${Math.round(html.length / 1024)} KB, at build/index.html`);

@@ -1,42 +1,1390 @@
-// Forecourt — the interface.
-//
-// Every number shown here comes from sim.js. Nothing is rounded for effect and
-// nothing is invented to make a screen look busier: if the player cannot act
-// on it, it is not on the screen.
+/* The screen.
+
+   Eight tabs, a few pushed screens behind them, and one rule: nothing in here
+   decides anything. Every number shown is asked of sim.js, and every button
+   calls into it. If a figure looks wrong, it is wrong in the model, which is
+   where it can be tested. */
 
 import * as S from './sim.js';
-import { SEGMENTS, MARQUES, DISTRICTS, FAULT_BY_ID, FAULTS } from './data.js';
-import { carTitle, carName, segmentName } from './cars.js';
-import { repairCost, repairDays, explain } from './valuation.js';
-import { movers } from './market.js';
+import * as K from './skills.js';
+import * as C from './clock.js';
+import { KIT_BY_ID, GROUPS, headlineKit } from './kit.js';
+import { specLine, shortSpec, gearboxOf, driveOf, fuelOf, powerOf } from './spec.js';
+import { paintCar } from './art.js';
 import * as Snd from './audio.js';
-import { paintCar, drawBadge } from './art.js';
+import { carTitle, carName } from './cars.js';
+import { FAULT_BY_ID, SEGMENTS } from './data.js';
+import { movers } from './market.js';
 
 const $ = id => document.getElementById(id);
 const qsa = sel => [...document.querySelectorAll(sel)];
 const money = S.money;
-const KEY = 'goapps.forecourt.v1';
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const SAVE = 'forecourt.v2';
 let G = null;
-let view = { screen: 'lot', carId: null, leadId: null, buyTab: 'auction', auction: null, talk: [] };
 
-/* ------------------------------------------------------------ save/load */
+/** Where we are, and what we are looking at. */
+const view = {
+  tab: 'vehicles',
+  deep: null,                 // 'listing' | 'car' | 'deal' | 'arrival'
+  listingId: null, carId: null, leadId: null, arrivalId: null,
+  bizTab: 'finance', skillCat: 'buying', carTab: 'sale', browserSite: null,
+  talk: [], pad: '', artCars: {}
+};
+
+/* ======================================================================
+   Boot
+   ====================================================================== */
+
+function boot() {
+  const saved = localStorage.getItem(SAVE);
+  if (saved) {
+    try { G = S.resume(JSON.parse(saved)); } catch { G = null; }
+  }
+  if (!G) { G = S.newGame(); showIntro(); } else { $('intro').hidden = true; }
+  wireTabs();
+  wireIntro();
+  $('tSkip').onclick = skipSheet;
+  go(view.tab);
+  setInterval(save, 8000);
+  window.addEventListener('beforeunload', save);
+  window.__game = { get G() { return G; }, S, K, C, go, render, view };
+}
+
 function save() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(G, (k, v) => k === 'rng' ? undefined : v));
-  } catch (e) { /* a full or private store is not worth a crash */ }
-}
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    if (!s || !s.stock) return null;
-    return s;
-  } catch (e) { return null; }
+  try { localStorage.setItem(SAVE, JSON.stringify(G)); } catch { /* full, never mind */ }
 }
 
-/* ---------------------------------------------------------------- toast */
+function wireTabs() {
+  qsa('#tabs button').forEach(b => b.onclick = () => { Snd.tap(); go(b.dataset.tab); });
+}
+
+export function go(tab, deep = null) {
+  if (deep) { view.deep = deep; } else { view.tab = tab; view.deep = null; }
+  render();
+}
+
+function back() { view.deep = null; view.talk = []; render(); }
+
+/* ======================================================================
+   The frame
+   ====================================================================== */
+
+function render() {
+  renderTop();
+  const showing = view.deep ? `s-${view.deep}` : `s-${view.tab}`;
+  qsa('.screen').forEach(el => el.classList.toggle('on', el.id === showing));
+  qsa('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === view.tab && !view.deep));
+
+  if (view.deep === 'listing') renderListing();
+  else if (view.deep === 'car') renderCar();
+  else if (view.deep === 'deal') renderDeal();
+  else if (view.deep === 'arrival') renderArrival();
+  else ({
+    phone: renderPhone, vehicles: renderVehicles, business: renderBusiness,
+    hr: renderHR, skills: renderSkills, browser: renderBrowser,
+    shop: renderShop, profile: renderProfile
+  })[view.tab]();
+
+  const scroll = document.querySelector('.screen.on .scroll');
+  if (scroll && view.keepScroll) { scroll.scrollTop = view.keepScroll; view.keepScroll = 0; }
+  paintAll();
+}
+
+function renderTop() {
+  $('tBrand').textContent = 'Forecourt';
+  $('tWhere').textContent = S.pitch(G).name;
+  $('tCash').textContent = money(G.cash);
+  $('tCash').style.color = G.cash < 0 ? 'var(--bad)' : '';
+  $('tClock').textContent = C.fullLine(G.clock);
+  $('tClock').className = 'chip' + (C.isOpen(G.clock) ? ' good' : '');
+  $('tRep').textContent = `${G.rep.toFixed(1)}/100`;
+  $('tRep').className = 'chip ' + (G.rep >= 65 ? 'good' : G.rep < 35 ? 'bad' : 'ghost-chip');
+  const forSale = G.stock.filter(c => c.ask && !c.repairing).length;
+  $('tStock').textContent = `${G.stock.length} in stock · ${forSale} up`;
+
+  const waiting = G.leads.filter(l => !l.done).length;
+  $('dPhone').classList.toggle('on', waiting > 0);
+  $('dVehicles').classList.toggle('on', G.incoming.some(i => i.here));
+  const affordable = K.SKILLS.some(s => (G.skills[s.id] || 0) < K.MAX_LEVEL
+    && G.cash >= K.levelCost(s, G.skills[s.id] || 0));
+  $('dSkills').classList.toggle('on', affordable);
+  $('dProfile').classList.toggle('on', (G.tasks || []).some(t => t.done >= t.need && !t.paid));
+}
+
+/* ======================================================================
+   Time
+   ====================================================================== */
+
+function runTime(hours, why) {
+  const { events } = S.tick(G, hours);
+  save();
+  const arrived = events.filter(e => e.kind === 'arrived').length;
+  const leads = events.filter(e => e.kind === 'lead').length;
+  const bits = [];
+  if (leads) bits.push(`${leads} ${leads === 1 ? 'enquiry' : 'enquiries'}`);
+  if (arrived) bits.push(`${arrived} ${arrived === 1 ? 'car' : 'cars'} arrived`);
+  const month = events.find(e => e.kind === 'month');
+  if (month) bits.push(`bills ${money(month.bills)}`);
+  if (bits.length) toast(bits.join(' · '), leads ? 'good' : '');
+  if (events.some(e => e.kind === 'over')) toast('That is the end of it.', 'bad');
+  render();
+  return events;
+}
+
+function skipSheet() {
+  const open = C.untilOpen(G.clock), close = C.untilClose(G.clock);
+  const soonest = G.incoming.filter(i => !i.here)
+    .map(i => i.arriveAt - C.stamp(G.clock)).sort((a, b) => a - b)[0];
+  const rows = [];
+  if (C.isOpen(G.clock)) rows.push(['Until closing time', close]);
+  rows.push([C.isOpen(G.clock) ? 'Until tomorrow morning' : 'Until the gate opens', open]);
+  rows.push(['An hour', 1], ['Four hours', 4]);
+  if (soonest > 0) rows.push(['Until the next car lands', soonest + 0.1]);
+  sheet(`<h3>Skip time</h3>
+    <p class="sheet-sub">Nothing happens on a forecourt while you are standing still, so
+      moving the clock is how enquiries come in and cars turn up. You still wear out.</p>
+    ${rows.map(([label, h], i) => `<button class="ghost" data-skip="${h}">
+      ${label} <b style="float:right;font-weight:800">${C.span(Math.max(0.25, h))}</b></button>`).join('')}`);
+  qsa('[data-skip]').forEach(b => b.onclick = () => {
+    closeSheet(); runTime(Math.max(0.25, +b.dataset.skip));
+  });
+}
+
+/* ======================================================================
+   Phone — the people who have rung up
+   ====================================================================== */
+
+function renderPhone() {
+  const live = G.leads.filter(l => !l.done);
+  const past = G.leads.filter(l => l.done).slice(0, 6);
+  $('phoneBody').innerHTML = `
+    <h1 class="page">Enquiries</h1>
+    <p class="sub-line">People only ring while the gate is open and there is something
+      up for sale with a price on it.</p>
+    ${live.length ? live.map(l => leadRow(l)).join('') : `
+      <div class="empty"><div class="glyph">☎</div><b>Nobody has rung.</b>
+        <p>Put a car up with a sensible price on it, then let some time pass.</p></div>`}
+    ${past.length ? `<div class="card-h" style="margin-top:16px">Earlier</div>
+      ${past.map(l => leadRow(l, true)).join('')}` : ''}`;
+  qsa('[data-lead]').forEach(b => b.onclick = () => {
+    view.leadId = b.dataset.lead; view.talk = []; Snd.tap(); go(null, 'deal');
+  });
+}
+
+function leadRow(l, old = false) {
+  const car = G.stock.find(c => c.id === l.carId);
+  const name = car ? carTitle(car) : 'a car you have sold';
+  const state = l.state === 'sold' ? '<span class="tag good">Sold</span>'
+    : l.state === 'walked' ? '<span class="tag bad">Walked</span>' : '';
+  return `<button class="car-row" ${old ? '' : `data-lead="${l.id}"`} ${old ? 'disabled' : ''}>
+    <div class="face">${esc(l.who[0])}</div>
+    <div class="car-main">
+      <div class="car-name">${esc(l.who)}</div>
+      <div class="car-spec">${esc(l.type.name)} · ${esc(name)}</div>
+      <div class="car-meta">
+        ${state}
+        ${l.px ? '<span class="tag info">Part-exchange</span>' : ''}
+        ${l.finance ? '<span class="tag accent">Wants finance</span>' : ''}
+        ${l.spotted.length && !old ? '<span class="tag warn">Looking closely</span>' : ''}
+      </div>
+    </div>
+    ${old ? '' : `<div class="car-price"><b>${money(l.offer)}</b><span>offered</span></div>`}
+  </button>`;
+}
+
+/* ======================================================================
+   Vehicles — what you own and what is on its way
+   ====================================================================== */
+
+function renderVehicles() {
+  const here = G.incoming.filter(i => i.here);
+  const coming = G.incoming.filter(i => !i.here);
+  const inBay = G.stock.filter(c => c.repairing);
+  const up = G.stock.filter(c => c.ask && !c.repairing);
+  const idle = G.stock.filter(c => !c.ask && !c.repairing);
+
+  $('vehiclesBody').innerHTML = `
+    <h1 class="page">Vehicles</h1>
+    <div class="figures">
+      <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
+      <div><b class="${up.length ? 'good' : ''}">${up.length}</b><span>for sale</span></div>
+      <div><b>${coming.length}</b><span>on the way</span></div>
+      <div><b>${money(S.stockValue(G))}</b><span>at trade</span></div>
+    </div>
+
+    ${here.length ? `<div class="card-h">Waiting to be taken in</div>
+      ${here.map(i => `<button class="car-row" data-arrive="${i.id}">
+        <canvas class="car-art" data-art="in:${i.car.id}"></canvas>
+        <div class="car-main">
+          <div class="car-name">${esc(carTitle(i.car))}</div>
+          <div class="car-spec">Arrived from ${esc(i.from.name)}</div>
+          <div class="car-meta"><span class="tag accent">Look it over</span></div>
+        </div>
+      </button>`).join('')}` : ''}
+
+    ${coming.length ? `<div class="card-h">On the way</div>
+      ${coming.map(i => {
+        const left = Math.max(0, i.arriveAt - C.stamp(G.clock));
+        return `<div class="car-row" style="cursor:default">
+          <canvas class="car-art" data-art="in:${i.car.id}"></canvas>
+          <div class="car-main">
+            <div class="car-name">${esc(carTitle(i.car))}</div>
+            <div class="car-spec">${esc(i.methodName)} from ${esc(i.from.name)}</div>
+            <div class="meter"><i style="width:${(100 * (1 - left / Math.max(1, i.hours))).toFixed(0)}%"></i></div>
+          </div>
+          <div class="car-price"><b>${C.span(left)}</b><span>to go</span></div>
+        </div>`; }).join('')}` : ''}
+
+    ${inBay.length ? `<div class="card-h">In the bay</div>
+      ${inBay.map(c => {
+        const left = Math.max(0, c.repairing.doneAt - C.stamp(G.clock));
+        return `<button class="car-row" data-car="${c.id}">
+          <canvas class="car-art" data-art="${c.id}"></canvas>
+          <div class="car-main">
+            <div class="car-name">${esc(carTitle(c))}</div>
+            <div class="car-spec">${c.repairing.ids.length} ${c.repairing.ids.length === 1 ? 'job' : 'jobs'} · ${money(c.repairing.bill)}</div>
+            <div class="meter"><i class="warn" style="width:${(100 * (1 - left / Math.max(1, c.repairing.doneAt - (c.repairing.doneAt - left)))).toFixed(0)}%"></i></div>
+          </div>
+          <div class="car-price"><b>${C.span(left)}</b><span>left</span></div>
+        </button>`; }).join('')}` : ''}
+
+    ${up.length ? `<div class="card-h">Up for sale</div>${up.map(carRow).join('')}` : ''}
+    ${idle.length ? `<div class="card-h">Not up yet</div>${idle.map(carRow).join('')}` : ''}
+
+    ${!G.stock.length && !G.incoming.length ? `
+      <div class="empty"><div class="glyph">🚗</div><b>Nothing on the pitch.</b>
+        <p>An empty forecourt costs the same as a full one. Open the browser and find
+          something worth having.</p>
+        <button class="cta" id="toBrowser" style="max-width:260px;margin-inline:auto">
+          <span class="cta-main">GO TO CARBAY</span></button></div>` : ''}`;
+
+  qsa('[data-car]').forEach(b => b.onclick = () => { view.carId = +b.dataset.car; Snd.tap(); go(null, 'car'); });
+  qsa('[data-arrive]').forEach(b => b.onclick = () => { view.arrivalId = b.dataset.arrive; Snd.tap(); go(null, 'arrival'); });
+  if ($('toBrowser')) $('toBrowser').onclick = () => go('browser');
+}
+
+function carRow(c) {
+  const est = S.estimatedProfit(G, c);
+  const cond = S.condition(c);
+  const days = S.daysInStock(G, c);
+  return `<button class="car-row" data-car="${c.id}">
+    <canvas class="car-art" data-art="${c.id}"></canvas>
+    <div class="car-main">
+      <div class="car-name">${esc(carTitle(c))}</div>
+      <div class="car-spec">${esc(shortSpec(c))} · ${c.miles.toLocaleString()} mi</div>
+      <div class="car-meta">
+        <span class="tag ${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}% condition</span>
+        ${c.photos ? '<span class="tag info">Photographed</span>' : '<span class="tag">No photos</span>'}
+        ${c.knownFaults.length ? `<span class="tag warn">${c.knownFaults.length} to fix</span>` : ''}
+        ${days > 30 ? `<span class="tag bad">${days} days</span>` : ''}
+      </div>
+    </div>
+    <div class="car-price">
+      <b>${c.ask ? money(c.ask) : '—'}</b>
+      <span class="${est >= 0 ? '' : ''}">${c.ask ? `${est >= 0 ? '+' : ''}${money(est)}` : 'not up'}</span>
+    </div>
+  </button>`;
+}
+
+/* ------------------------------------------------- one car, three tabs */
+
+function renderCar() {
+  const c = G.stock.find(x => x.id === view.carId);
+  if (!c) { back(); return; }
+  const cond = S.condition(c);
+  const est = S.estimatedProfit(G, c);
+  const cost = (c.bought ? c.bought.price + (c.bought.delivery || 0) : 0) + (c.reconSpent || 0);
+
+  $('carBody').innerHTML = `
+    <button class="back" id="carBack">Vehicles</button>
+    <div class="hero">
+      <h2>${esc(carTitle(c))}</h2>
+      <div class="spec">${esc(specLine(c))}</div>
+      <canvas class="car-art wide" data-art="${c.id}" data-seen="known"></canvas>
+      <div class="figures" style="margin:0">
+        <div><b class="${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}%</b><span>condition</span></div>
+        <div><b>${c.miles.toLocaleString()}</b><span>miles</span></div>
+        <div><b>${money(cost)}</b><span>stands you at</span></div>
+      </div>
+    </div>
+    <div class="seg" id="carSeg">
+      <button data-ct="service" class="${view.carTab === 'service' ? 'on' : ''}">Service</button>
+      <button data-ct="sale" class="${view.carTab === 'sale' ? 'on' : ''}">Price &amp; Sale</button>
+      <button data-ct="info" class="${view.carTab === 'info' ? 'on' : ''}">Info</button>
+    </div>
+    <div id="carTab"></div>`;
+
+  $('carBack').onclick = back;
+  qsa('[data-ct]').forEach(b => b.onclick = () => { view.carTab = b.dataset.ct; render(); });
+  ({ service: carService, sale: carSale, info: carInfo })[view.carTab](c, est);
+  paintAll();
+}
+
+function carService(c) {
+  const known = c.knownFaults.map(id => FAULT_BY_ID[id]);
+  const bill = known.length
+    ? Math.round(known.reduce((a, f) => a + S.repairCostOf(G, c, f.id), 0)) : 0;
+  const canFit = S.canRetrofit(G, c);
+
+  $('carTab').innerHTML = `
+    <div class="card">
+      <div class="card-h">What is wrong with it</div>
+      ${c.inspected ? '' : `<p class="hint-line" style="margin:0 0 10px">
+        Nobody has looked at it properly yet. A walk-round finds the obvious;
+        an inspection finds the rest.</p>`}
+      ${known.length ? known.map(f => `<div class="row">
+          <span class="row-n">${esc(f.name)}<em>${esc(f.severity)} · ${
+            c.disclosed.includes(f.id) ? 'told to buyers' : 'not mentioned'}</em></span>
+          <span class="row-v">${money(S.repairCostOf(G, c, f.id))}</span>
+        </div>`).join('')
+        : '<p class="hint-line" style="margin:0">Nothing found.</p>'}
+      ${known.length ? (S.bays(G) === 0
+        ? `<button class="cta ghost-cta" id="fixAll">
+             <span class="cta-main">NO WORKSHOP HERE</span>
+             <span class="cta-sub">${money(bill)} of work, and nowhere to do it</span></button>`
+        : `<button class="cta" id="fixAll" ${
+             G.stock.filter(x => x.repairing).length >= S.bays(G) ? 'disabled' : ''}>
+             <span class="cta-main">PUT IT THROUGH THE BAY</span>
+             <span class="cta-sub">${money(bill)} · ${
+               G.stock.filter(x => x.repairing).length}/${S.bays(G)} bays in use</span></button>`)
+        : ''}
+    </div>
+
+    <div class="card">
+      <div class="card-h">Getting it ready</div>
+      <div class="row"><span class="row-n">Inspection<em>Finds what a walk-round missed</em></span>
+        ${c.inspected ? '<span class="row-v good">Done</span>'
+          : `<button class="mini go" id="doInspect">${money(S.INSPECTION_FEE)}</button>`}</div>
+      <div class="row"><span class="row-n">Valet<em>A clean car asks more and sells quicker</em></span>
+        ${c.valeted ? '<span class="row-v good">Done</span>'
+          : `<button class="mini" id="doValet">Clean it</button>`}</div>
+      <div class="row"><span class="row-n">Photographs<em>${
+        K.can(G, 'photos') ? 'Adverts with photographs get more calls'
+          : 'Needs ' + K.gateNote('photos')}</em></span>
+        ${c.photos ? `<span class="row-v good">${c.photos}/10</span>`
+          : `<button class="mini ${K.can(G, 'photos') ? 'go' : ''}" id="doPhotos" ${
+              K.can(G, 'photos') ? '' : 'disabled'}>Shoot it</button>`}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Retrofit${K.can(G, 'retrofit') ? '' : ' · locked'}</div>
+      ${K.can(G, 'retrofit') ? (canFit.length ? canFit.slice(0, 8).map(k => `
+        <div class="row"><span class="row-n">${esc(k.name)}<em>${
+          GROUPS.find(g => g.id === k.g).name}</em></span>
+          <button class="mini" data-fit="${k.id}">${money(Math.round(k.fit * K.value(G, 'bench')))}</button>
+        </div>`).join('') : '<p class="hint-line" style="margin:0">Nothing left to add to this one.</p>')
+        : `<p class="hint-line" style="margin:0">Fitting equipment yourself needs
+           ${K.gateNote('retrofit')}. It is the cheapest way to add value to a car
+           nobody is looking at.</p>`}
+    </div>`;
+
+  if ($('fixAll')) $('fixAll').onclick = () => {
+    const r = S.startRepair(G, c.id, c.knownFaults);
+    if (!r.ok) {
+      if (r.reason === 'noBay') return sheet(`<h3>No workshop here</h3>
+        <p class="sheet-sub">${esc(r.need)}</p>
+        <button class="cta" id="goBiz"><span class="cta-main">LOOK AT PITCHES</span></button>
+        <button class="ghost" id="goShop">The ProShop</button>`) ||
+        ($('goBiz').onclick = () => { closeSheet(); view.bizTab = 'location'; go('business'); },
+         $('goShop').onclick = () => { closeSheet(); go('shop'); });
+      return toast(r.need || 'Not enough in the bank.', 'bad');
+    }
+    Snd.chime(); toast(`In the bay — ${money(r.bill)}.`); render();
+  };
+  if ($('doInspect')) $('doInspect').onclick = () => {
+    if (G.cash < S.INSPECTION_FEE) return toast('Not enough in the bank.', 'bad');
+    const found = S.inspectCar(G, c.id);
+    toast(found.length ? `Found ${found.length} more.` : 'Nothing else found.', found.length ? 'bad' : 'good');
+    render();
+  };
+  if ($('doValet')) $('doValet').onclick = () => {
+    const r = S.valet(G, c.id);
+    if (!r.ok) return toast('Not enough in the bank.', 'bad');
+    Snd.chime(); render();
+  };
+  if ($('doPhotos')) $('doPhotos').onclick = () => {
+    const r = S.takePhotos(G, c.id);
+    if (!r.ok) return toast(`Needs ${r.need}.`, 'bad');
+    Snd.chime(); toast(`Photographed — quality ${r.quality}/10.`, 'good'); render();
+  };
+  qsa('[data-fit]').forEach(b => b.onclick = () => {
+    const r = S.retrofit(G, c.id, b.dataset.fit);
+    if (!r.ok) return toast(r.need ? `Needs ${r.need}.` : 'Not enough in the bank.', 'bad');
+    toast(`Fitted — worth ${money(r.gain)} on a ${money(r.bill)} bill.`, r.gain > r.bill ? 'good' : '');
+    render();
+  });
+}
+
+function carSale(c, est) {
+  const band = S.estimate(G, c, 'retail');
+  const hidden = c.faults.filter(f => !c.disclosed.includes(f));
+  const trade = Math.round(S.trade(G, { ...c, knownFaults: c.faults }) * S.TRADE_DISCOUNT / 25) * 25;
+  const start = c.ask || band.mid;
+
+  $('carTab').innerHTML = `
+    <div class="card">
+      <div class="card-h">What it is worth</div>
+      <div class="kv"><span>Your valuation</span><b>${money(band.low)} – ${money(band.high)}</b></div>
+      <div class="kv"><span>Stands you at</span><b>${money(
+        (c.bought ? c.bought.price + (c.bought.delivery || 0) : 0) + (c.reconSpent || 0))}</b></div>
+      <div class="kv"><span>Days on the pitch</span><b>${S.daysInStock(G, c)}</b></div>
+      <p class="hint-line" style="margin:10px 0 0">The band is as wide as your Market Sense.
+        Narrow it in Skills and you will stop guessing.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Asking price</div>
+      <div class="price-set">
+        <input type="range" id="askRange" min="${Math.round(band.low * 0.6 / 25) * 25}"
+               max="${Math.round(band.high * 1.25 / 25) * 25}" step="25" value="${start}">
+        <div class="price-now" id="askNow">${money(start)}</div>
+      </div>
+      <div class="price-note" id="askNote"></div>
+      <button class="cta" id="doList"><span class="cta-main">${
+        c.ask ? 'CHANGE THE PRICE' : 'PUT IT UP FOR SALE'}</span>
+        <span class="cta-sub">${c.photos ? 'With photographs' : 'No photographs — it will get fewer calls'}</span></button>
+      ${c.ask ? '<button class="ghost" id="doUnlist">Take it back off</button>' : ''}
+    </div>
+
+    <div class="card">
+      <div class="card-h">What you tell them</div>
+      <div class="row"><span class="row-n">Faults declared on the advert<em>${
+        hidden.length ? `${hidden.length} not mentioned` : 'nothing held back'}</em></span>
+        ${hidden.length && c.knownFaults.length
+          ? '<button class="mini go" id="doDisclose">Declare them</button>'
+          : '<span class="row-v good">All of them</span>'}</div>
+      <p class="hint-line" style="margin:10px 0 0">Telling them costs you less than being
+        caught. A buyer who finds it themselves knocks you down further and may come back later.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Or move it on today</div>
+      <div class="row"><span class="row-n">Sell to the trade<em>Gone now, at ${
+        Math.round((1 - S.TRADE_DISCOUNT) * 100)}% under</em></span>
+        <button class="mini" id="doTrade">${money(trade)}</button></div>
+    </div>`;
+
+  const note = () => {
+    const v = +$('askRange').value;
+    $('askNow').textContent = money(v);
+    const cost = (c.bought ? c.bought.price + (c.bought.delivery || 0) : 0) + (c.reconSpent || 0);
+    const m = v - cost;
+    const keen = v < band.mid * 0.97 ? 'priced to go' : v > band.mid * 1.08 ? 'ambitious' : 'about right';
+    $('askNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--go)' : 'var(--bad)'}">${money(m)}</b>
+      <em>· ${keen}</em>`;
+  };
+  $('askRange').oninput = note; note();
+  $('doList').onclick = () => {
+    S.listCar(G, c.id, +$('askRange').value);
+    Snd.chime(); toast('Up for sale.', 'good'); render();
+  };
+  if ($('doUnlist')) $('doUnlist').onclick = () => { S.unlist(G, c.id); render(); };
+  if ($('doDisclose')) $('doDisclose').onclick = () => {
+    S.discloseAll(G, c.id); toast('Everything is on the advert now.', 'good'); render();
+  };
+  $('doTrade').onclick = () => confirmSheet(
+    'Sell it to the trade?',
+    `${carTitle(c)} goes today for ${money(trade)}. No enquiries, no haggling, no comeback.`,
+    'Sell it', () => {
+      const r = S.sellToTrade(G, c.id);
+      if (!r.ok) return toast('It is in the bay.', 'bad');
+      Snd.cash(); toast(`${r.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(r.profit))}.`,
+        r.profit >= 0 ? 'good' : 'bad');
+      back();
+    });
+}
+
+function carInfo(c) {
+  const byGroup = GROUPS.map(g => ({
+    ...g, items: (c.kit || []).map(id => KIT_BY_ID[id]).filter(k => k && k.g === g.id)
+  })).filter(g => g.items.length);
+
+  $('carTab').innerHTML = `
+    <div class="card">
+      <div class="card-h">The car</div>
+      <div class="kv"><span>Registration</span><b>${esc(c.reg)}</b></div>
+      <div class="kv"><span>Engine</span><b>${esc(specLine(c).split(' · ').slice(1).join(' · '))}</b></div>
+      <div class="kv"><span>Gearbox</span><b>${gearboxOf(c)} · ${driveOf(c)}</b></div>
+      <div class="kv"><span>Colour</span><b>${esc(c.colour.name)}</b></div>
+      <div class="kv"><span>Owners</span><b>${c.owners}</b></div>
+      <div class="kv"><span>Service history</span><b>${
+        c.history === 'full' ? 'Full' : c.history === 'partial' ? 'Partial' : 'None'}</b></div>
+      ${c.recorded ? '<div class="kv"><span>Register</span><b style="color:var(--bad)">Recorded damage</b></div>' : ''}
+    </div>
+    <div class="card">
+      <div class="card-h">Equipment · ${(c.kit || []).length}</div>
+      ${byGroup.map(g => `<div class="kit-group"><h4>${g.name}</h4>
+        <div class="kit-list">${g.items.map(k => `<span>${esc(k.name)}</span>`).join('')}</div></div>`).join('')
+        || '<p class="hint-line" style="margin:0">Nothing worth listing.</p>'}
+    </div>`;
+}
+
+/* ======================================================================
+   Taking delivery
+   ====================================================================== */
+
+function renderArrival() {
+  const item = G.incoming.find(i => i.id === view.arrivalId);
+  if (!item) { back(); return; }
+  const f = S.inspectArrival(G, item);
+  const paid = item.car.bought.price + item.cost;
+
+  $('arrivalBody').innerHTML = `
+    <button class="back" id="arrBack">Vehicles</button>
+    <div class="hero">
+      <h2>${esc(carTitle(item.car))}</h2>
+      <div class="spec">Delivered from ${esc(item.from.name)} · ${esc(item.methodName)}</div>
+      <canvas class="car-art wide" data-art="in:${item.car.id}" data-seen="known"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Handover checklist</div>
+      ${S.HANDOVER.map(h => `<div class="check"><i></i><b>${h.name}</b></div>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-h">What the check turned up</div>
+      <div class="kv"><span>Condition</span><b>${f.condition}%${
+        f.conditionShift ? ` <span style="color:var(--bad)">(${f.conditionShift})</span>` : ''}</b></div>
+      <div class="kv"><span>Worth, retail</span><b>${money(f.value)}</b></div>
+      <div class="kv"><span>Against what you paid</span><b style="color:${
+        f.againstPaid >= 0 ? 'var(--go)' : 'var(--bad)'}">${f.againstPaid >= 0 ? '+' : ''}${money(f.againstPaid)}</b></div>
+      ${f.found.length ? `<div style="margin-top:10px">
+        ${f.found.map(id => `<div class="check miss"><i></i><b>${esc(FAULT_BY_ID[id].name)}</b></div>`).join('')}
+      </div>` : ''}
+      <p class="hint-line" style="margin:10px 0 0">${
+        f.verdict === 'better than described' ? 'Nothing the advert did not say. That does happen.'
+        : f.verdict === 'as described' ? 'About what the advert suggested.'
+        : 'Worse than the advert made out. That is the cost of not looking first.'}</p>
+    </div>
+
+    <button class="cta" id="arrAccept">
+      <span class="cta-main">TAKE IT IN</span>
+      <span class="cta-sub">Paperwork takes ${C.span(S.HANDOVER_HOURS)}</span></button>`;
+
+  $('arrBack').onclick = back;
+  $('arrAccept').onclick = () => {
+    S.acceptArrival(G, item);
+    Snd.chime(); toast('On the pitch.', 'good');
+    view.carId = item.car.id; view.carTab = 'sale'; go(null, 'car');
+  };
+  paintAll();
+}
+
+/* ======================================================================
+   Selling to somebody standing in front of you
+   ====================================================================== */
+
+function renderDeal() {
+  const lead = G.leads.find(l => l.id === view.leadId);
+  if (!lead) { view.tab = 'phone'; back(); return; }
+  const car = G.stock.find(c => c.id === lead.carId);
+  if (!car) { view.tab = 'phone'; back(); return; }
+  const cost = car.bought.price + (car.bought.delivery || 0) + (car.reconSpent || 0);
+
+  if (!view.talk.length) view.talk = [
+    { who: 'them', text: `\u201c${lead.type.line}\u201d` },
+    { who: 'them', text: `\u201cI will give you ${money(lead.offer)} for it.\u201d` }
+  ];
+
+  const px = lead.px;
+  const start = Math.max(lead.offer, car.ask || Math.round(cost * 1.2));
+
+  $('dealBody').innerHTML = `
+    <button class="back" id="dealBack">Enquiries</button>
+    <div class="person">
+      <div class="face">${esc(lead.who[0])}</div>
+      <div><b>${esc(lead.who)}</b><span>${esc(lead.type.name)} · here about the ${esc(carName(car))}</span></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="kv"><span>Asking</span><b>${money(car.ask)}</b></div>
+      <div class="kv"><span>Stands you at</span><b>${money(cost)}</b></div>
+      ${lead.finance ? `<div class="kv"><span>On finance</span><b style="color:var(--accent)">you keep ${
+        Math.round(S.FINANCE_COMMISSION * 100)}%</b></div>` : ''}
+    </div>
+
+    ${px && !px.agreed ? `<div class="card">
+      <div class="card-h">They have one to part-exchange</div>
+      <canvas class="car-art wide" data-art="px:${px.car.id}"></canvas>
+      <div class="car-name">${esc(carTitle(px.car))}</div>
+      <div class="car-spec">${esc(shortSpec(px.car))} · ${px.car.miles.toLocaleString()} mi</div>
+      <p class="hint-line" style="margin:9px 0 0">They are hoping for about
+        <b>${money(px.hopes)}</b>. You put it nearer <b>${money(S.estimate(G, px.car, 'trade').mid)}</b>.</p>
+      <div class="price-set">
+        <input type="range" id="pxRange" min="0" max="${Math.round(px.hopes * 1.3 / 25) * 25}"
+               step="25" value="${Math.round(px.hopes * 0.9 / 25) * 25}">
+        <div class="price-now" id="pxNow"></div>
+      </div>
+      <button class="ghost" id="pxOffer">Offer that for it</button>
+    </div>` : ''}
+    ${px && px.agreed ? `<div class="card" style="background:var(--go-soft);border-color:transparent">
+      <b style="font-size:13.5px;color:#0A7A46">Part-exchange agreed at ${money(px.allowance)}
+        — they pay the difference.</b></div>` : ''}
+
+    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${esc(t.text)}</div>`).join('')}</div>
+
+    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
+      <div class="card">
+        <div class="price-set">
+          <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
+                 max="${Math.round((car.ask || cost * 1.4) * 1.15 / 25) * 25}" step="25" value="${start}">
+          <div class="price-now" id="dealNow">${money(start)}</div>
+        </div>
+        <div class="price-note" id="dealNote"></div>
+        <button class="cta" id="dealSay"><span class="cta-main">SAY THAT</span></button>
+        <button class="ghost" id="dealTake">Take their ${money(lead.offer)}</button>
+        ${lead.spotted.length ? `<button class="ghost" id="dealTell">Mention the ${
+          esc(FAULT_BY_ID[lead.spotted[0]].name.toLowerCase())} first</button>` : ''}
+      </div>`}`;
+
+  $('dealBack').onclick = () => { view.tab = 'phone'; back(); };
+  if ($('dealDone')) { $('dealDone').onclick = () => { view.tab = 'phone'; back(); }; paintAll(); return; }
+
+  const note = () => {
+    const v = +$('dealRange').value;
+    $('dealNow').textContent = money(v);
+    const p = px && px.agreed ? px : null;
+    const m = v - cost + (p ? p.worth - p.allowance : 0)
+      + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
+    const left = v - (p ? p.allowance : 0);
+    $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--go)' : 'var(--bad)'}">${money(m)}</b>`
+      + (p ? ` <em>· after their ${esc(carName(p.car))}</em>` : '')
+      + (lead.finance && left > 0 ? ` <em>· ${money(S.monthly(left))} a month to them</em>` : '');
+  };
+  $('dealRange').oninput = note; note();
+
+  const say = price => {
+    view.talk.push({ who: 'you', text: `\u201c${money(price)}.\u201d` });
+    const res = S.counter(G, lead, price);
+    if (res.outcome === 'sold') {
+      Snd.cash();
+      view.talk.push({ who: 'note', text: `Sold for ${money(res.price)} — ${
+        res.profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(res.profit))}.` });
+      toast(`Sold. ${res.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(res.profit))}.`,
+        res.profit >= 0 ? 'good' : 'bad');
+    } else if (res.outcome === 'walked') {
+      Snd.walk();
+      view.talk.push({ who: 'them', text: res.said });
+      view.talk.push({ who: 'note', text: 'They have gone.' });
+    } else {
+      view.talk.push({ who: 'them', text: res.said });
+    }
+    save(); render();
+  };
+
+  $('dealSay').onclick = () => say(+$('dealRange').value);
+  $('dealTake').onclick = () => say(lead.offer);
+  if ($('dealTell')) $('dealTell').onclick = () => {
+    const id = lead.spotted[0];
+    S.disclose(G, lead, id);
+    view.talk.push({ who: 'you', text: `\u201cBefore you ask — the ${
+      FAULT_BY_ID[id].name.toLowerCase()}. It is in the price.\u201d` });
+    view.talk.push({ who: 'note', text: 'Telling them costs less than being caught.' });
+    render();
+  };
+  if ($('pxRange')) {
+    const pn = () => $('pxNow').textContent = money(+$('pxRange').value);
+    $('pxRange').oninput = pn; pn();
+    $('pxOffer').onclick = () => {
+      const amount = +$('pxRange').value;
+      const r = S.offerPx(G, lead, amount);
+      view.talk.push({ who: 'you', text: `\u201cI can do you ${money(amount)} for yours.\u201d` });
+      view.talk.push({ who: 'them', text: r.said });
+      if (r.agreed) Snd.chime();
+      render();
+    };
+  }
+  paintAll();
+}
+
+/* ======================================================================
+   Browser — the sites you buy from
+   ====================================================================== */
+
+const SITES = [
+  { id: 'carbay', name: 'CarBay', what: 'Vehicle marketplace', glyph: '🚗', gate: null },
+  { id: 'trade',  name: 'DealerConnect', what: 'Wholesale', glyph: '🤝', gate: 'secondLot' },
+  { id: 'pro',    name: 'ProShop', what: 'Equipment and fleet', glyph: '🛠', gate: 'proshop' },
+  { id: 'bank',   name: 'Online Banking', what: 'Floorplan and loans', glyph: '🏦', gate: null },
+  { id: 'estate', name: 'LandLot', what: 'Property', glyph: '🏢', gate: 'property' },
+  { id: 'news',   name: 'TradeWeek', what: 'What the market is doing', glyph: '📰', gate: null }
+];
+
+function renderBrowser() {
+  if (view.browserSite === 'carbay') return renderCarBay();
+  if (view.browserSite === 'news') return renderTradeWeek();
+  if (view.browserSite === 'bank') { view.browserSite = null; view.bizTab = 'finance'; return go('business'); }
+  if (view.browserSite === 'pro') { view.browserSite = null; return go('shop'); }
+  if (view.browserSite === 'estate') { view.browserSite = null; view.bizTab = 'property'; return go('business'); }
+
+  $('browserBody').innerHTML = `
+    <h1 class="page">Browser</h1>
+    <p class="sub-line">Everything in the trade happens on one of these.</p>
+    <div class="site-grid">
+      ${SITES.map(s => {
+        const locked = s.gate && !K.can(G, s.gate);
+        return `<button class="site ${locked ? 'locked' : ''}" data-site="${s.id}" ${locked ? 'disabled' : ''}>
+          <div class="glyph">${s.glyph}</div>
+          <b>${s.name}</b><span>${locked ? 'Needs ' + K.gateNote(s.gate) : s.what}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  qsa('[data-site]').forEach(b => b.onclick = () => { view.browserSite = b.dataset.site; Snd.tap(); render(); });
+}
+
+function renderTradeWeek() {
+  const list = movers(G.market, G.clock.month);
+  $('browserBody').innerHTML = `
+    <button class="back" id="brBack">Browser</button>
+    <h1 class="page">TradeWeek</h1>
+    <div class="card">
+      <div class="card-h">What people want this month</div>
+      ${list.map(m => {
+        const pct = Math.round((m.v - 1) * 100), w = Math.min(48, Math.abs(m.v - 1) * 160);
+        return `<div class="mbar">
+          <span class="mbar-n">${SEGMENTS[m.id].name}</span>
+          <span class="mbar-t"><i class="${pct >= 0 ? 'up' : 'down'}" style="${
+            pct >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></i><span class="mid-line"></span></span>
+          <span class="mbar-v" style="color:${pct >= 0 ? 'var(--go)' : 'var(--bad)'}">${
+            pct >= 0 ? '+' : ''}${pct}%</span></div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-h">The news</div>
+      ${(G.news || []).length ? G.news.slice(0, 7).map(n => `<div class="news">
+        <b>${esc(n.head)}</b><span>${esc(n.body)}</span></div>`).join('')
+        : '<p class="hint-line" style="margin:0">Nothing has happened yet.</p>'}
+    </div>`;
+  $('brBack').onclick = () => { view.browserSite = null; render(); };
+}
+
+function renderCarBay() {
+  const live = G.carbay.filter(l => !l.dead);
+  $('browserBody').innerHTML = `
+    <button class="back" id="brBack">Browser</button>
+    <h1 class="page">CarBay</h1>
+    <p class="sub-line">${live.length} cars for sale. The price on the advert is theirs,
+      not the market's — telling those apart is the job.</p>
+    <div class="seg soft" id="bayFilter">
+      <button data-f="all" class="on">Everything</button>
+      <button data-f="near">Near</button>
+      <button data-f="cheap">Cheapest</button>
+      <button data-f="afford">In budget</button>
+    </div>
+    <div id="bayList">${live.map(listingRow).join('')}</div>`;
+
+  $('brBack').onclick = () => { view.browserSite = null; render(); };
+  const draw = f => {
+    let rows = [...live];
+    if (f === 'near') rows.sort((a, b) => a.city.km - b.city.km);
+    if (f === 'cheap') rows.sort((a, b) => a.ask - b.ask);
+    if (f === 'afford') rows = rows.filter(l => l.ask <= G.cash * 0.8);
+    $('bayList').innerHTML = rows.length ? rows.map(listingRow).join('')
+      : '<div class="empty"><b>Nothing here you can afford.</b><p>Sell something, or draw on the floorplan.</p></div>';
+    wireBay(); paintAll();
+  };
+  qsa('[data-f]').forEach(b => b.onclick = () => {
+    qsa('[data-f]').forEach(x => x.classList.toggle('on', x === b));
+    draw(b.dataset.f);
+  });
+  wireBay();
+}
+
+function wireBay() {
+  qsa('[data-listing]').forEach(b => b.onclick = () => {
+    view.listingId = b.dataset.listing; view.pad = ''; view.talk = []; Snd.tap(); go(null, 'listing');
+  });
+}
+
+function listingRow(l) {
+  const cond = S.condition(l.car);
+  const kit = headlineKit(l.car.kit || [], 2);
+  const pickup = Math.round(l.city.km * 0.17 * K.value(G, 'logi')) + 30;
+  return `<button class="car-row" data-listing="${l.id}">
+    <canvas class="car-art" data-art="bay:${l.car.id}"></canvas>
+    <div class="car-main">
+      <div class="car-name">${esc(carTitle(l.car))}</div>
+      <div class="car-spec">${esc(shortSpec(l.car))} · ${l.car.miles.toLocaleString()} mi</div>
+      <div class="car-meta">
+        <span class="tag ${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}%</span>
+        <span class="tag">${esc(l.city.name)} · ${l.city.km} km</span>
+        ${l.declared.length ? `<span class="tag warn">${l.declared.length} declared</span>` : ''}
+        ${kit.length ? `<span class="tag info">${esc(kit[0])}</span>` : ''}
+      </div>
+    </div>
+    <div class="car-price"><b>${money(l.ask)}</b><span>+${money(pickup)} to fetch</span></div>
+  </button>`;
+}
+
+/* --------------------------------------------- one advert, and the haggle */
+
+function renderListing() {
+  const l = G.carbay.find(x => x.id === view.listingId);
+  if (!l) { back(); return; }
+  const c = l.car;
+  const cond = S.condition(c);
+  const r = l.researched;
+  const byGroup = GROUPS.map(g => ({
+    ...g, items: (c.kit || []).map(id => KIT_BY_ID[id]).filter(k => k && k.g === g.id)
+  })).filter(g => g.items.length);
+  const price = l.deal ? l.deal.price : l.ask;
+
+  $('listingBody').innerHTML = `
+    <button class="back" id="lBack">CarBay</button>
+    <div class="hero">
+      <h2>${esc(carTitle(c))}</h2>
+      <div class="spec">${esc(specLine(c))}</div>
+      <canvas class="car-art wide" data-art="bay:${c.id}"></canvas>
+      <div class="figures" style="margin:0">
+        <div><b class="${cond > 70 ? 'good' : cond > 45 ? 'warn' : 'bad'}">${cond}%</b><span>condition</span></div>
+        <div><b>${c.miles.toLocaleString()}</b><span>miles</span></div>
+        <div><b>${money(price)}</b><span>${l.deal ? 'agreed' : 'asking'}</span></div>
+      </div>
+    </div>
+
+    <div class="person">
+      <div class="face">${esc(l.who[0])}</div>
+      <div><b>${esc(l.who)}</b><span>${esc(l.seller.kind)} · ${esc(l.city.name)}, ${l.city.km} km away</span></div>
+    </div>
+    <div class="said them" style="margin:10px 0 14px">${esc(l.line)}</div>
+
+    <div class="card">
+      <div class="card-h">What it is worth</div>
+      ${r ? `<div class="kv"><span>Your valuation</span><b>${money(r.low)} – ${money(r.high)}</b></div>
+             <div class="kv"><span>Against the asking price</span><b style="color:${
+               r.mid > l.ask ? 'var(--go)' : 'var(--bad)'}">${r.mid > l.ask ? '+' : ''}${
+               money(r.mid - l.ask)}</b></div>`
+        : `<p class="hint-line" style="margin:0 0 10px">You have not looked into it.
+             An hour or two at the desk and you would know roughly what it is worth —
+             how roughly depends on your Market Sense.</p>`}
+      ${r ? '' : `<button class="ghost" id="doResearch">Research the market value
+        <b style="float:right">${C.span(S.RESEARCH_HOURS)}</b></button>`}
+    </div>
+
+    <div class="card">
+      <div class="card-h">History</div>
+      ${l.declared.length ? l.declared.map(id => `<div class="row">
+          <span class="row-n">${esc(FAULT_BY_ID[id].name)}<em>declared by the seller</em></span>
+          <span class="row-v" style="color:var(--warn)">${esc(FAULT_BY_ID[id].severity)}</span>
+        </div>`).join('')
+        : '<p class="hint-line" style="margin:0 0 10px">The advert does not admit to anything.</p>'}
+      ${l.checked ? `<div class="row"><span class="row-n">Register<em>checked</em></span>
+          <span class="row-v" style="color:${l.crash ? 'var(--bad)' : 'var(--go)'}">${
+            l.crash === 'major' ? 'Structural damage' : l.crash === 'minor' ? 'Minor damage repaired' : 'Clear'}</span></div>
+        ${K.has(G, 'checks', 12) ? `<div class="row"><span class="row-n">Previous keepers</span>
+          <span class="row-v">${c.owners}</span></div>` : ''}`
+        : `<button class="ghost" id="doCheck">Check the register
+            <b style="float:right">${money(Math.round(K.value(G, 'checks')))}</b></button>
+           <p class="hint-line" style="margin:8px 0 0">Or trust them and buy it without.</p>`}
+    </div>
+
+    <div class="card">
+      <div class="card-h">Equipment · ${(c.kit || []).length}</div>
+      ${byGroup.map(g => `<div class="kit-group"><h4>${g.name}</h4>
+        <div class="kit-list">${g.items.map(k => `<span>${esc(k.name)}</span>`).join('')}</div></div>`).join('')}
+    </div>
+
+    ${l.deal ? `<div class="card" style="background:var(--go-soft);border-color:transparent">
+        <b style="font-size:14px;color:#0A7A46">Agreed at ${money(l.deal.price)}${
+          l.deal.saved ? ` — ${money(l.deal.saved)} off the advert` : ''}.</b>
+      </div>
+      <button class="cta" id="doPickup"><span class="cta-main">CHOOSE HOW TO GET IT HOME</span>
+        <span class="cta-sub">${l.city.km} km from here</span></button>`
+      : l.dead ? `<div class="card" style="background:var(--bad-soft);border-color:transparent">
+          <b style="font-size:14px;color:var(--bad)">They have stopped talking to you.</b></div>`
+      : `<button class="cta" id="doHaggle"><span class="cta-main">MAKE AN OFFER</span>
+           <span class="cta-sub">Asking ${money(l.ask)}</span></button>
+         <button class="ghost" id="doAccept">Pay the asking price · ${money(l.ask)}</button>`}
+
+    ${view.talk.length ? `<div class="talk">${view.talk.map(t =>
+      `<div class="said ${t.who}">${esc(t.text)}</div>`).join('')}</div>` : ''}`;
+
+  $('lBack').onclick = () => { view.talk = []; back(); };
+  if ($('doResearch')) $('doResearch').onclick = () => {
+    S.research(G, l); Snd.chime(); toast(`Two hours gone. Worth about ${money(l.researched.mid)}.`); render();
+  };
+  if ($('doCheck')) $('doCheck').onclick = () => {
+    const res = S.checkRegister(G, l);
+    if (!res.ok) return toast('Not enough in the bank.', 'bad');
+    toast(res.crash ? 'Something on the register.' : 'Nothing against it.', res.crash ? 'bad' : 'good');
+    render();
+  };
+  if ($('doHaggle')) $('doHaggle').onclick = () => haggleSheet(l);
+  if ($('doAccept')) $('doAccept').onclick = () => {
+    const res = S.offer(G, l, l.ask);
+    view.talk = [{ who: 'you', text: `\u201cI will take it at ${money(l.ask)}.\u201d` },
+                 { who: 'them', text: res.said }];
+    Snd.chime(); render();
+  };
+  if ($('doPickup')) $('doPickup').onclick = () => pickupSheet(l);
+  paintAll();
+}
+
+/** The keypad. You name a number; they answer. */
+function haggleSheet(l) {
+  const start = Math.round(l.ask * 0.85 / 25) * 25;
+  view.pad = String(start);
+  const draw = () => {
+    const v = +view.pad || 0;
+    sheet(`<h3>Make an offer</h3>
+      <p class="sheet-sub">${esc(l.who)} is asking ${money(l.ask)} for the ${esc(carName(l.car))}.
+        Offer too little and they stop talking.</p>
+      <div class="amount live" id="padAmount">${money(v)}</div>
+      <div class="quick">
+        ${[0.75, 0.85, 0.92, 1].map(f => `<button data-q="${Math.round(l.ask * f / 25) * 25}">${
+          Math.round(f * 100)}%</button>`).join('')}
+      </div>
+      <div class="pad">
+        ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
+        <button data-k="00" class="wide">00</button>
+        <button data-k="0">0</button>
+        <button data-k="del" class="wide">⌫</button>
+      </div>
+      <button class="cta" id="padSay"><span class="cta-main">OFFER ${money(v)}</span></button>
+      <button class="ghost" id="padClose">Leave it</button>`, false);
+
+    qsa('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'del') view.pad = view.pad.slice(0, -1);
+      else if (view.pad.length < 8) view.pad += k;
+      draw();
+    });
+    qsa('[data-q]').forEach(b => b.onclick = () => { view.pad = b.dataset.q; draw(); });
+    $('padClose').onclick = closeSheet;
+    $('padSay').onclick = () => {
+      const amount = +view.pad || 0;
+      if (amount <= 0) return;
+      closeSheet();
+      const res = S.offer(G, l, amount);
+      view.talk.push({ who: 'you', text: `\u201c${money(amount)}.\u201d` });
+      view.talk.push({ who: 'them', text: res.said });
+      if (res.outcome === 'agreed') Snd.chime();
+      if (res.outcome === 'refused') Snd.walk();
+      save(); render();
+    };
+  };
+  draw();
+}
+
+/** Six ways home, each with what it costs you in money and in day. */
+function pickupSheet(l) {
+  const opts = S.pickupOptions(G, l);
+  sheet(`<h3>Getting it home</h3>
+    <p class="sheet-sub">${l.city.km} km from ${esc(l.city.name)}. Cheap ways cost you the day;
+      the expensive ones cost you nothing but money.</p>
+    ${opts.map(p => `<button class="car-row" data-pick="${p.id}" ${p.blocked ? 'disabled' : ''}
+        style="${p.blocked ? 'opacity:.5' : ''}">
+        <div class="car-main">
+          <div class="car-name">${esc(p.name)}</div>
+          <div class="car-spec">${esc(p.blocked || p.note)}</div>
+          <div class="car-meta">
+            <span class="tag ${p.youGo ? 'warn' : 'good'}">${p.youGo ? 'You go' : 'Someone else goes'}</span>
+            <span class="tag">${C.span(p.hours)}</span>
+          </div>
+        </div>
+        <div class="car-price"><b>${money(p.cost)}</b><span>${money(l.deal.price + p.cost)} all in</span></div>
+      </button>`).join('')}`);
+  qsa('[data-pick]').forEach(b => b.onclick = () => {
+    const res = S.buy(G, l, b.dataset.pick);
+    closeSheet();
+    if (!res.ok) {
+      return toast(res.reason === 'cash' ? 'Not enough in the bank.'
+        : res.reason === 'full' ? 'Nowhere to put it.' : 'Cannot use that one.', 'bad');
+    }
+    Snd.cash();
+    toast(res.youWent ? 'Bought, and you have been to fetch it.' : 'Bought. It is on its way.', 'good');
+    view.talk = []; view.tab = 'vehicles'; back();
+  });
+}
+
+/* ======================================================================
+   Business
+   ====================================================================== */
+
+function renderBusiness() {
+  const tabs = [['finance', 'Finance'], ['location', 'Location'], ['property', 'Property']];
+  $('businessBody').innerHTML = `
+    <h1 class="page">Business</h1>
+    <div class="seg" id="bizSeg">${tabs.map(([id, n]) =>
+      `<button data-bt="${id}" class="${view.bizTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div id="bizTab"></div>`;
+  qsa('[data-bt]').forEach(b => b.onclick = () => { view.bizTab = b.dataset.bt; render(); });
+  ({ finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
+}
+
+function bizFinance() {
+  const worth = S.netWorth(G);
+  const bills = S.monthlyBills(G);
+  const room = S.borrowRoom(G);
+  const rent = G.property.reduce((a, p) => a + p.rent, 0);
+  $('bizTab').innerHTML = `
+    <div class="card">
+      <div class="card-h">The books</div>
+      <div class="kv"><span>Bank account</span><b>${money(G.cash)}</b></div>
+      <div class="kv"><span>Stock at trade</span><b>${money(S.stockValue(G))}</b></div>
+      <div class="kv"><span>Property</span><b>${money(G.property.reduce((a, p) => a + p.value - (p.loan || 0), 0))}</b></div>
+      <div class="kv"><span>Floorplan</span><b style="color:${G.debt ? 'var(--bad)' : ''}">${money(-G.debt)}</b></div>
+      <div class="kv"><span>Net worth</span><b style="color:var(--accent)">${money(worth)}</b></div>
+    </div>
+    <div class="card">
+      <div class="card-h">Every month</div>
+      <div class="kv"><span>Rent on ${esc(S.pitch(G).name.toLowerCase())}</span><b>${money(-S.pitch(G).rent)}</b></div>
+      ${Object.keys(G.staff).filter(k => G.staff[k]).map(k =>
+        `<div class="kv"><span>${esc(S.STAFF_BY_ID[k].name)}</span><b>${money(-S.STAFF_BY_ID[k].wage)}</b></div>`).join('')}
+      ${rent ? `<div class="kv"><span>Rent coming in</span><b style="color:var(--go)">${money(rent)}</b></div>` : ''}
+      <div class="kv"><span>Out, in total</span><b>${money(-bills)}</b></div>
+    </div>
+    <div class="card">
+      <div class="card-h">The floorplan</div>
+      <div class="kv"><span>Rate</span><b>${(K.value(G, 'fin') * 100).toFixed(1)}% a year</b></div>
+      <div class="kv"><span>Room to borrow</span><b>${money(room)}</b></div>
+      <div class="row" style="padding-top:12px">
+        <span class="row-n">Draw or pay back</span>
+        <span style="display:flex;gap:7px">
+          <button class="mini" id="borrow5" ${room < 5000 ? 'disabled' : ''}>Draw 5k</button>
+          <button class="mini dark" id="repayAll" ${!G.debt || !G.cash ? 'disabled' : ''}>Pay back</button>
+        </span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h">Customer finance${K.can(G, 'finance') ? '' : ' · locked'}</div>
+      ${K.can(G, 'finance') ? `<div class="row">
+          <span class="row-n">Offer it on the pitch<em>${(S.FINANCE_APR * 100).toFixed(1)}% over ${
+            S.FINANCE_TERM} months. You are paid in full and keep ${
+            Math.round(S.FINANCE_COMMISSION * 100)}%.</em></span>
+          <button class="mini ${G.financeOn ? 'go' : ''}" id="finToggle">${G.financeOn ? 'On' : 'Off'}</button></div>`
+        : `<p class="hint-line" style="margin:0">About half of ordinary buyers will not look at a car
+            they cannot pay for monthly. Needs ${K.gateNote('finance')}.</p>`}
+    </div>`;
+
+  if ($('borrow5')) $('borrow5').onclick = () => { S.borrow(G, 5000); Snd.cash(); render(); };
+  if ($('repayAll')) $('repayAll').onclick = () => { S.repay(G, Math.min(G.debt, G.cash)); render(); };
+  if ($('finToggle')) $('finToggle').onclick = () => {
+    const r = S.setFinance(G, !G.financeOn);
+    if (!r.ok) return toast(`Needs ${r.need}.`, 'bad');
+    toast(G.financeOn ? 'Finance is on.' : 'Finance is off.', 'good'); render();
+  };
+}
+
+function bizLocation() {
+  $('bizTab').innerHTML = `
+    <div class="card">
+      <div class="card-h">Where you trade from</div>
+      ${S.PITCHES.map((p, i) => {
+        const here = i === G.pitch, past = i < G.pitch;
+        return `<div class="row">
+          <span class="row-n">${esc(p.name)}
+            <em>${p.slots} spaces · ${money(p.rent)} a month${p.bays ? ` · ${p.bays} bay${p.bays > 1 ? 's' : ''}` : ' · no workshop'}</em></span>
+          ${here ? '<span class="row-v accent">Here</span>'
+            : past ? '<span class="row-v" style="color:var(--faint)">Left</span>'
+            : `<button class="mini ${G.cash >= p.cost ? 'go' : ''}" data-move="${i}" ${
+                G.cash >= p.cost ? '' : 'disabled'}>${money(p.cost)}</button>`}
+        </div>`;
+      }).join('')}
+      <p class="hint-line" style="margin:10px 0 0">A bigger pitch holds more cars and brings
+        more people past the gate. It also costs more every month whether you sell anything or not.</p>
+    </div>`;
+  qsa('[data-move]').forEach(b => b.onclick = () => {
+    const r = S.movePitch(G, +b.dataset.move);
+    if (!r.ok) return toast(r.need ? `Needs ${r.need}.` : 'Not enough in the bank.', 'bad');
+    Snd.chime(); toast('Moved.', 'good'); render();
+  });
+}
+
+function bizProperty() {
+  if (!K.can(G, 'property')) {
+    $('bizTab').innerHTML = locked('Property',
+      'Rent coming in every month whether you sell a car or not is what keeps a bad month from being a disaster.',
+      K.gateNote('property'));
+    return wireLocked();
+  }
+  const list = S.propertyList(G);
+  $('bizTab').innerHTML = `
+    ${G.property.length ? `<div class="card">
+      <div class="card-h">What you own</div>
+      ${G.property.map(p => `<div class="row">
+        <span class="row-n">${esc(p.name)}<em>${money(p.rent)} in, ${money(p.upkeep)} out, each month</em></span>
+        <span class="row-v good">${money(p.value - (p.loan || 0))}</span></div>`).join('')}
+    </div>` : ''}
+    <div class="card">
+      <div class="card-h">On the market</div>
+      ${list.filter(p => !p.owned).map(p => `<div class="row">
+        <span class="row-n">${esc(p.name)}<em>${p.kind} · ${p.sqm} sqm · ${
+          (p.yield * 100).toFixed(1)}% a year · ${money(p.rent)} a month</em></span>
+        <span style="display:flex;gap:6px">
+          <button class="mini" data-buy="${p.id}" ${G.cash >= p.price ? '' : 'disabled'}>${money(p.price)}</button>
+          ${K.can(G, 'mortgage') ? `<button class="mini soft" data-loan="${p.id}" ${
+            G.cash >= Math.round(p.price * 0.3) ? '' : 'disabled'}>30% down</button>` : ''}
+        </span></div>`).join('')}
+      ${K.can(G, 'mortgage') ? '' : `<p class="hint-line" style="margin:10px 0 0">
+        Buying outright is the only way until ${K.gateNote('mortgage')}.</p>`}
+    </div>`;
+  qsa('[data-buy]').forEach(b => b.onclick = () => {
+    const r = S.buyProperty(G, b.dataset.buy, false);
+    if (!r.ok) return toast(r.need ? `Needs ${money(r.need)}.` : 'Not enough in the bank.', 'bad');
+    Snd.cash(); render();
+  });
+  qsa('[data-loan]').forEach(b => b.onclick = () => {
+    const r = S.buyProperty(G, b.dataset.loan, true);
+    if (!r.ok) return toast('Not enough for the deposit.', 'bad');
+    Snd.cash(); render();
+  });
+}
+
+/* ======================================================================
+   HR
+   ====================================================================== */
+
+function renderHR() {
+  if (!K.can(G, 'staff')) {
+    $('hrBody').innerHTML = `<h1 class="page">Staff</h1>` + locked('Hiring',
+      'One person can only be in one place. Staff are how you buy a car in Vossen and sell one here on the same afternoon.',
+      K.gateNote('staff'));
+    return wireLocked();
+  }
+  const bill = Object.keys(G.staff).filter(k => G.staff[k])
+    .reduce((a, k) => a + S.STAFF_BY_ID[k].wage, 0);
+  $('hrBody').innerHTML = `
+    <h1 class="page">Staff</h1>
+    <p class="sub-line">Wages go out every month whether anyone buys anything or not.</p>
+    <div class="figures">
+      <div><b>${Object.keys(G.staff).filter(k => G.staff[k]).length}</b><span>on the payroll</span></div>
+      <div><b>${money(bill)}</b><span>a month</span></div>
+    </div>
+    <div class="card">
+      ${S.STAFF.map(s => `<div class="row">
+        <span class="row-n">${esc(s.name)}<em>${esc(s.does)}</em></span>
+        ${G.staff[s.id]
+          ? `<button class="mini" data-fire="${s.id}">Let go</button>`
+          : `<button class="mini ${G.cash >= s.wage ? 'go' : ''}" data-hire="${s.id}">${money(s.wage)}/mo</button>`}
+      </div>`).join('')}
+    </div>`;
+  qsa('[data-hire]').forEach(b => b.onclick = () => {
+    const r = S.hire(G, b.dataset.hire);
+    if (!r.ok) return toast(`Needs ${r.need}.`, 'bad');
+    Snd.chime(); render();
+  });
+  qsa('[data-fire]').forEach(b => b.onclick = () => { S.letGo(G, b.dataset.fire); render(); });
+}
+
+/* ======================================================================
+   Skills
+   ====================================================================== */
+
+function renderSkills() {
+  const cat = view.skillCat;
+  const mine = K.SKILLS.filter(s => s.cat === cat);
+  const spent = K.SKILLS.reduce((a, s) => {
+    let t = 0; for (let l = 0; l < (G.skills[s.id] || 0); l++) t += K.levelCost(s, l); return a + t;
+  }, 0);
+  const levels = Object.values(G.skills).reduce((a, n) => a + n, 0);
+
+  $('skillsBody').innerHTML = `
+    <h1 class="page">Skills</h1>
+    <div class="figures">
+      <div><b>${levels}</b><span>levels bought</span></div>
+      <div><b>${money(spent)}</b><span>put into training</span></div>
+      <div><b>${K.SKILLS.length * K.MAX_LEVEL}</b><span>levels in all</span></div>
+    </div>
+    <div class="seg" id="skSeg">${K.CATEGORIES.map(c =>
+      `<button data-sc="${c.id}" class="${cat === c.id ? 'on' : ''}">${c.name}</button>`).join('')}</div>
+    ${mine.map(s => {
+      const lv = G.skills[s.id] || 0;
+      const maxed = lv >= K.MAX_LEVEL;
+      const cost = maxed ? 0 : K.levelCost(s, lv);
+      const next = maxed ? null : s.show(s.at(lv + 1));
+      const un = K.unlockList(G, s);
+      return `<div class="skill">
+        <div class="skill-top">
+          <div style="min-width:0">
+            <b>${esc(s.name)}</b>
+            <p>${esc(s.blurb)}</p>
+          </div>
+          <span class="lv">Lv ${lv}/${K.MAX_LEVEL}</span>
+        </div>
+        <div class="pips">${[...Array(K.MAX_LEVEL)].map((_, i) =>
+          `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="now">${esc(s.show(s.at(lv)))}</div>
+        ${next ? `<div class="next">Next: ${esc(next)}</div>` : ''}
+        ${un.map(u => `<div class="unlock ${u.got ? 'got' : ''}">
+          ${u.got ? '✓' : '🔒'} <b>Lv ${u.level}</b> · ${esc(u.what)}</div>`).join('')}
+        ${maxed ? '<button class="ghost wide" disabled>Nothing more to learn</button>'
+          : `<button class="ghost wide" data-train="${s.id}" ${G.cash >= cost ? '' : 'disabled'}>
+              ${G.cash >= cost ? 'Train' : 'Not enough'} <b style="float:right">${money(cost)}</b></button>`}
+      </div>`;
+    }).join('')}`;
+
+  qsa('[data-sc]').forEach(b => b.onclick = () => { view.skillCat = b.dataset.sc; render(); });
+  qsa('[data-train]').forEach(b => b.onclick = () => {
+    const r = S.train(G, b.dataset.train);
+    if (!r.ok) return toast('Not enough in the bank.', 'bad');
+    Snd.chime();
+    toast(r.opened ? `Opens ${r.opened}.` : 'Levelled up.', 'good');
+    view.keepScroll = document.querySelector('.screen.on .scroll').scrollTop;
+    render();
+  });
+}
+
+/* ======================================================================
+   Shop
+   ====================================================================== */
+
+function renderShop() {
+  if (!K.can(G, 'proshop')) {
+    $('shopBody').innerHTML = `<h1 class="page">ProShop</h1>` + locked('The ProShop',
+      'A trailer pays for itself in about a dozen collections. A ramp means you stop paying somebody else to do the work.',
+      K.gateNote('proshop'));
+    return wireLocked();
+  }
+  $('shopBody').innerHTML = `
+    <h1 class="page">ProShop</h1>
+    <p class="sub-line">Bought once, owned for good. Some of it has upkeep.</p>
+    <div class="card">
+      ${S.PROSHOP.map(p => `<div class="row">
+        <span class="row-n">${esc(p.name)}<em>${esc(p.note)}</em></span>
+        ${G.owns[p.id] ? '<span class="row-v good">Owned</span>'
+          : `<button class="mini ${G.cash >= p.cost ? 'go' : ''}" data-kit="${p.id}" ${
+              G.cash >= p.cost ? '' : 'disabled'}>${money(p.cost)}</button>`}
+      </div>`).join('')}
+    </div>`;
+  qsa('[data-kit]').forEach(b => b.onclick = () => {
+    const r = S.buyKit(G, b.dataset.kit);
+    if (!r.ok) return toast(r.need ? `Needs ${r.need}.` : 'Not enough in the bank.', 'bad');
+    Snd.cash(); render();
+  });
+}
+
+/* ======================================================================
+   Profile — how you are doing and how you are holding up
+   ====================================================================== */
+
+function renderProfile() {
+  const cond = C.howYouAre(G);
+  const hrs = C.hoursOpen(G.clock);
+  const tasks = G.tasks || [];
+  const got = G.badges.length;
+
+  $('profileBody').innerHTML = `
+    <h1 class="page">Profile</h1>
+
+    <div class="card">
+      <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>
+      <div class="row" style="border:0;padding-bottom:4px">
+        <span class="row-n" style="flex:1">Stress
+          <div class="meter"><i class="${G.stress > 60 ? 'bad' : G.stress > 35 ? 'warn' : 'good'}"
+            style="width:${G.stress.toFixed(0)}%"></i></div></span>
+        <span class="row-v">${G.stress.toFixed(0)}%</span>
+      </div>
+      <div class="row" style="border:0">
+        <span class="row-n" style="flex:1">Energy
+          <div class="meter"><i class="${G.energy < 30 ? 'bad' : G.energy < 55 ? 'warn' : 'good'}"
+            style="width:${G.energy.toFixed(0)}%"></i></div></span>
+        <span class="row-v">${G.energy.toFixed(0)}%</span>
+      </div>
+      <p class="hint-line" style="margin:8px 0 0">Everything you do is
+        ${(C.sharpness(G) * 100).toFixed(0)}% as sharp as it would be on a good day.
+        A night puts some of it back.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">Working hours · ${hrs} hrs a day</div>
+      <div class="row">
+        <span class="row-n">Open<em>People only come while the gate is open</em></span>
+        <span style="display:flex;gap:7px;align-items:center">
+          <button class="mini" data-h="open-">−</button>
+          <b style="font-variant-numeric:tabular-nums">${String(G.clock.open).padStart(2, '0')}:00</b>
+          <button class="mini" data-h="open+">+</button></span>
+      </div>
+      <div class="row">
+        <span class="row-n">Close<em>A longer day wears you out faster</em></span>
+        <span style="display:flex;gap:7px;align-items:center">
+          <button class="mini" data-h="close-">−</button>
+          <b style="font-variant-numeric:tabular-nums">${String(G.clock.close).padStart(2, '0')}:00</b>
+          <button class="mini" data-h="close+">+</button></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">This month</div>
+      ${tasks.length ? tasks.map(t => `<div class="task ${t.done >= t.need ? 'done' : ''}">
+        <div class="task-main">
+          <b>${esc(t.text)}</b>
+          <div class="prog">${Math.min(t.done, t.need)} of ${t.need}${t.paid ? ' · paid' : ''}</div>
+          <div class="meter"><i class="${t.done >= t.need ? 'good' : ''}"
+            style="width:${Math.min(100, t.done / t.need * 100).toFixed(0)}%"></i></div>
+        </div>
+        <span class="pay">${money(t.cash)}<br><span style="color:var(--muted)">+${t.rep} rep</span></span>
+      </div>`).join('') : '<p class="hint-line" style="margin:0">Nothing set yet.</p>'}
+      <p class="hint-line" style="margin:10px 0 0">Paid at the end of the month, if they are done.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">What you have done · ${got}/${S.BADGES.length}</div>
+      <div class="badges">${S.BADGES.map(b => {
+        const has = G.badges.includes(b.id);
+        return `<div class="badge ${has ? 'on' : ''}">
+          <b>${esc(b.name)}</b><span>${esc(b.want)}</span><em>${money(b.cash)}</em></div>`;
+      }).join('')}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">The numbers</div>
+      <div class="kv"><span>Cars bought</span><b>${G.stats.bought}</b></div>
+      <div class="kv"><span>Cars sold</span><b>${G.stats.sold}</b></div>
+      <div class="kv"><span>Gross profit</span><b style="color:${
+        G.stats.grossProfit >= 0 ? 'var(--go)' : 'var(--bad)'}">${money(G.stats.grossProfit)}</b></div>
+      <div class="kv"><span>Spent on getting them ready</span><b>${money(G.stats.recon)}</b></div>
+      <div class="kv"><span>Collection trips</span><b>${G.stats.trips}</b></div>
+      <div class="kv"><span>Hours on the pitch</span><b>${Math.round(G.stats.hoursWorked)}</b></div>
+      <div class="kv"><span>Sold with nothing hidden</span><b>${G.stats.honest}</b></div>
+      <div class="kv"><span>Came back</span><b style="color:${
+        G.stats.comebacks ? 'var(--bad)' : ''}">${G.stats.comebacks}</b></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">What has happened</div>
+      ${G.log.slice(0, 14).map(l => `<div class="news">
+        <b style="color:${l.kind === 'bad' ? 'var(--bad)' : l.kind === 'good' || l.kind === 'sell' ? 'var(--go)' : ''}">${
+          esc(l.text)}</b><span>${esc(l.on)} · ${esc(l.at)}</span></div>`).join('')
+        || '<p class="hint-line" style="margin:0">Nothing yet.</p>'}
+    </div>
+
+    <button class="ghost wide" id="restart">Start again</button>`;
+
+  qsa('[data-h]').forEach(b => b.onclick = () => {
+    const k = b.dataset.h;
+    const o = G.clock.open, c = G.clock.close;
+    if (k === 'open-') S.setHours(G, o - 1, c);
+    if (k === 'open+') S.setHours(G, o + 1, c);
+    if (k === 'close-') S.setHours(G, o, c - 1);
+    if (k === 'close+') S.setHours(G, o, c + 1);
+    render();
+  });
+  $('restart').onclick = () => confirmSheet('Start again?',
+    'Everything goes — the stock, the money, the skills, all of it.', 'Start again', () => {
+      localStorage.removeItem(SAVE); G = S.newGame(); view.tab = 'vehicles'; view.deep = null;
+      showIntro(); render();
+    });
+}
+
+/* ======================================================================
+   Bits and pieces
+   ====================================================================== */
+
+function locked(title, why, need) {
+  return `<div class="locked">
+    <div class="pad-lock">🔒</div>
+    <b>${esc(title)}</b>
+    <p>${esc(why)}</p>
+    <p style="color:var(--accent);font-weight:700">Needs ${esc(need)}</p>
+    <button class="cta ghost-cta" id="toSkills" style="margin:0">
+      <span class="cta-main">OPEN SKILLS</span></button>
+  </div>`;
+}
+function wireLocked() { if ($('toSkills')) $('toSkills').onclick = () => go('skills'); }
+
 let toastTimer = null;
 function toast(text, kind = '') {
   const el = $('toast');
@@ -44,961 +1392,84 @@ function toast(text, kind = '') {
   el.className = 'toast ' + kind;
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  toastTimer = setTimeout(() => el.hidden = true, 2600);
 }
 
-/* ----------------------------------------------------------- navigation */
-const NO_TABS = ['auction', 'deal', 'summary', 'leads'];
-function go(screen) {
-  view.screen = screen;
-  qsa('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === screen));
-  $('tabs').classList.toggle('hidden', NO_TABS.includes(screen));
-  $('top').classList.toggle('hidden', screen === 'auction');
-  qsa('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === screen));
-  render();
-  const sc = document.querySelector(`.screen[data-screen="${screen}"] .scroll`);
-  if (sc) sc.scrollTop = 0;
+function sheet(html, closeOnBackdrop = true) {
+  $('sheet').innerHTML = html;
+  $('sheetWrap').hidden = false;
+  $('sheetWrap').onclick = e => { if (closeOnBackdrop && e.target === $('sheetWrap')) closeSheet(); };
+}
+function closeSheet() { $('sheetWrap').hidden = true; }
+
+function confirmSheet(title, body, go, onYes) {
+  sheet(`<h3>${esc(title)}</h3><p class="sheet-sub">${esc(body)}</p>
+    <button class="cta" id="cfYes"><span class="cta-main">${esc(go.toUpperCase())}</span></button>
+    <button class="ghost" id="cfNo">Leave it</button>`);
+  $('cfYes').onclick = () => { closeSheet(); onYes(); };
+  $('cfNo').onclick = closeSheet;
 }
 
-function render() {
-  renderTop();
-  ({ lot: renderLot, buy: renderBuy, car: renderCar, leads: renderLeads,
-     deal: renderDeal, market: renderMarket, office: renderOffice,
-     summary: () => {} }[view.screen] || (() => {}))();
-  save();
-}
+/* --------------------------------------------------------------- art */
 
-/* ------------------------------------------------------------- top bar */
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-function dateLine() {
-  const d = G.date;
-  return `${DAY_NAMES[(G.day + 0) % 7]} ${d.dom} ${S.MONTHS[d.month].slice(0, 3)}`;
-}
-function renderTop() {
-  const need = S.xpForLevel(G.level);
-  $('tLevel').textContent = G.level;
-  $('tXpBar').style.width = `${Math.min(100, G.xp / need * 100).toFixed(1)}%`;
-  $('tPoints').textContent = G.points ? `${G.points} to spend` : `${need - G.xp} xp`;
-  $('tPoints').classList.toggle('ready', G.points > 0);
-  const hot = movers(G.market, G.date.month)[0];
-  $('tMarket').innerHTML = `<i class="dot seg-${hot.id}"></i>${SEGMENTS[hot.id].name} +${
-    Math.round((hot.v - 1) * 100)}%`;
-  $('tDate').textContent = dateLine();
-  $('tDay').textContent = `Day ${G.day}`;
-  $('tCash').textContent = money(G.cash);
-  $('tWorth').textContent = money(S.netWorth(G));
-  $('top').querySelector('.t-money').classList.toggle('warn', G.cash < 500);
-}
-
-/** The band a condition figure falls in, which is all a colour should say. */
-const condClass = v => v >= 85 ? 'ok' : v >= 62 ? 'mid' : 'bad';
-
-/* ---------------------------------------------------------------- lot */
-function stockCard(car) {
-  const ask = car.ask;
-  const fair = S.retail(G, car);
-  const days = S.daysInStock(G, car);
-  const chips = [];
-
-  if (car.repairing) {
-    chips.push(`<span class="chip work">In the workshop · ${Math.ceil(car.repairing.daysLeft)}d</span>`);
-  } else if (!ask) {
-    chips.push('<span class="chip warn">Not priced</span>');
-  } else {
-    const gap = (ask - fair) / fair;
-    chips.push(gap > 0.08 ? '<span class="chip bad">Priced high</span>'
-             : gap < -0.06 ? '<span class="chip good">Priced to move</span>'
-             : '<span class="chip good">At the market</span>');
-  }
-  if (!car.inspected) chips.push('<span class="chip warn">Not inspected</span>');
-  const undisclosed = car.knownFaults.filter(f => !car.disclosed.includes(f));
-  if (undisclosed.length) chips.push(`<span class="chip bad">${undisclosed.length} not declared</span>`);
-  if (!car.valeted) chips.push('<span class="chip">Unvaleted</span>');
-  if (days > 30) chips.push(`<span class="chip bad">${days} days here</span>`);
-  else if (days > 0) chips.push(`<span class="chip">${days} day${days === 1 ? '' : 's'}</span>`);
-
-  const cost = car.bought.price + (car.reconSpent || 0);
-  const margin = ask ? ask - cost : null;
-
-  return `<button class="stock${undisclosed.length ? ' flag' : ''}" data-car="${car.id}">
-    <canvas class="car-art" data-art="${car.id}"></canvas>
-    <div class="stock-top">
-      <div>
-        <div class="stock-n">${carTitle(car)}</div>
-        <div class="stock-sub"><i class="dot seg-${car.model.seg}"></i>${car.year} · ${
-          car.miles.toLocaleString()} miles · ${segmentName(car)}</div>
-      </div>
-      <div class="stock-ask">
-        <b>${ask ? money(ask) : '—'}</b>
-        <span>${ask ? (margin >= 0 ? `+${money(margin)}` : money(margin)) : 'NO PRICE'}</span>
-      </div>
-    </div>
-    <div class="cond ${condClass(S.condition(car))}">
-      <span class="cond-t"><i style="width:${S.condition(car)}%"></i></span>
-      <span class="cond-v">${S.condition(car)}%</span>
-      <span class="cond-k">${car.inspected ? 'condition' : 'as it looks'}</span></div>
-    <div class="stock-row">${chips.join('')}</div>
-    ${car.repairing ? `<div class="meter"><i style="width:${
-        Math.round(Math.max(4, 100 * (1 - car.repairing.daysLeft / Math.max(car.repairing.total, 0.5))))
-      }%"></i></div>` : ''}
-  </button>`;
-}
-
-function renderLot() {
-  const d = S.district(G);
-  $('lotName').textContent = d.name;
-  $('lotSlots').textContent = `${G.stock.length} of ${d.slots} spaces used · rent ${money(d.rent)} a day`;
-  const list = $('stockList');
-  list.innerHTML = G.stock.map(stockCard).join('');
-  $('lotEmpty').hidden = G.stock.length > 0;
-  qsa('[data-car]').forEach(b => b.onclick = () => { view.carId = +b.dataset.car; go('car'); });
-  paintAll();
-
-  const unpriced = G.stock.filter(c => !c.ask && !c.repairing).length;
-  const forSale = G.stock.filter(c => c.ask && !c.repairing).length;
-  $('endSub').textContent = unpriced
-    ? `${unpriced} car${unpriced === 1 ? '' : 's'} still without a price`
-    : `${forSale} for sale · bills ${money(S.dailyCost(G))} tomorrow`;
-
-  const news = G.news.slice(0, 2);
-  $('newsCard').innerHTML = news.length
-    ? '<div class="card-h">In the news</div>' + news.map(n =>
-        `<div class="news"><b>${n.head}</b><span>${n.body}</span></div>`).join('')
-    : '<div class="card-h">Quiet out there</div><p class="hint-line" style="margin:8px 0 0">' +
-      'No news today. Demand drifts on its own.</p>';
-}
-
-/**
- * Paints every car canvas on screen. The faults passed in are only the ones
- * that would actually show on the paint, so a car with a dead clutch looks
- * perfect — which is the entire problem with buying cars.
- */
 function paintAll() {
   requestAnimationFrame(() => {
     qsa('[data-art]').forEach(cv => {
       const raw = cv.dataset.art;
-      let car;
-      if (raw.startsWith('px:')) {
-        // the buyer's own car is not stock yet, so it is found on the enquiry
+      let car = null;
+      if (raw.startsWith('bay:')) {
+        const id = +raw.slice(4);
+        car = (G.carbay.find(l => l.car.id === id) || {}).car;
+      } else if (raw.startsWith('in:')) {
+        const id = +raw.slice(3);
+        car = (G.incoming.find(i => i.car.id === id) || {}).car;
+      } else if (raw.startsWith('px:')) {
         const id = +raw.slice(3);
         car = (G.leads || []).map(l => l.px && l.px.car).find(c => c && c.id === id);
       } else {
-        const id = +raw;
-        car = G.stock.find(c => c.id === id) || view.artCars?.[id];
+        car = G.stock.find(c => c.id === +raw);
       }
       if (!car) return;
-      const seen = cv.dataset.seen === 'all' ? car.faults : (car.knownFaults || []);
+      const seen = cv.dataset.seen === 'all' ? car.faults
+        : cv.dataset.seen === 'known' ? (car.knownFaults || [])
+        : [];
       paintCar(cv, car, seen, { valeted: !!car.valeted });
     });
   });
 }
 
-/* ---------------------------------------------------------------- buy */
-function faultChips(ids, extra = '') {
-  if (!ids.length) return `<span class="chip good">Nothing obvious${extra}</span>`;
-  return ids.map(id => {
-    const f = FAULT_BY_ID[id];
-    return `<span class="chip ${f.severity === 'serious' ? 'bad' : f.severity === 'cosmetic' ? '' : 'warn'}">${f.name}</span>`;
-  }).join('');
-}
-
-function renderBuy() {
-  $('buyRoom').textContent = `${S.spareSlots(G)} space${S.spareSlots(G) === 1 ? '' : 's'} · ${money(G.cash)}`;
-  qsa('[data-buytab]').forEach(b => {
-    b.classList.toggle('on', b.dataset.buytab === view.buyTab);
-    b.onclick = () => { view.buyTab = b.dataset.buytab; renderBuy(); };
-  });
-
-  const filterRow = (items) => {
-    const segs = [...new Set(items.map(x => x.car.model.seg))];
-    return `<div class="chips">
-      <button class="chip-f${view.seg ? '' : ' on'}" data-seg="">All</button>
-      ${segs.map(sg => `<button class="chip-f${view.seg === sg ? ' on' : ''}" data-seg="${sg}">
-        <i class="dot seg-${sg}"></i>${SEGMENTS[sg].name}</button>`).join('')}
-    </div>`;
-  };
-  const bindFilter = () => qsa('[data-seg]').forEach(b => b.onclick = () => {
-    view.seg = b.dataset.seg || null; renderBuy();
-  });
-
-  if (view.buyTab === 'auction') {
-    const all = G.auction.filter(l => !l.gone);
-    const lots = view.seg ? all.filter(l => l.car.model.seg === view.seg) : all;
-    $('buyList').innerHTML = (all.length ? filterRow(all) : '') + (lots.length ? lots.map(lot => {
-      const i = G.auction.indexOf(lot);
-      const est = S.estimate(G, lot.car, 'trade');
-      view.artCars = view.artCars || {};
-      view.artCars[lot.car.id] = lot.car;
-      return `<button class="buyrow" data-lot="${i}">
-        <canvas class="car-art small" data-art="${lot.car.id}"></canvas>
-        <div class="stock-top">
-          <div>
-            <div class="stock-n">${carTitle(lot.car)}</div>
-            <div class="stock-sub">${lot.car.miles.toLocaleString()} miles · ${
-              { full: 'full history', partial: 'part history', none: 'no history' }[lot.car.history]
-            }${lot.car.recorded ? ' · recorded damage' : ''}</div>
-          </div>
-          <div class="stock-ask"><b class="price-tag">${money(lot.reserve)}<small>RESERVE</small></b></div>
-        </div>
-        <div class="cond ${condClass(S.condition(lot.car, lot.shown))}">
-          <span class="cond-t"><i style="width:${S.condition(lot.car, lot.shown)}%"></i></span>
-          <span class="cond-v">${S.condition(lot.car, lot.shown)}%</span>
-          <span class="cond-k">as it looks</span></div>
-        <div class="stock-row">${faultChips(lot.shown, ' on the walk-round')}</div>
-        <div class="stock-sub" style="margin-top:9px">Trade guide ${money(est.low)}–${money(est.high)} · ${
-          lot.rivals} other bidder${lot.rivals === 1 ? '' : 's'}</div>
-      </button>`;
-    }).join('') : '<div class="empty"><b>Nothing in that class today.</b><p>Clear the filter, or come back tomorrow.</p></div>');
-    bindFilter();
-    qsa('[data-lot]').forEach(b => b.onclick = () => openAuction(+b.dataset.lot));
-    paintAll();
-    $('buyHint').textContent = 'Reserves are set under trade money. So is the reason they are cheap: '
-      + 'nobody in the hall has driven them either.';
-  } else {
-    const allAds = G.listings.filter(l => !l.gone);
-    const ads = view.seg ? allAds.filter(l => l.car.model.seg === view.seg) : allAds;
-    $('buyList').innerHTML = (allAds.length ? filterRow(allAds) : '') + (ads.length ? ads.map(l => {
-      const i = G.listings.indexOf(l);
-      const est = S.estimate(G, l.car, 'retail');
-      view.artCars = view.artCars || {};
-      view.artCars[l.car.id] = l.car;
-      return `<button class="buyrow" data-ad="${i}">
-        <canvas class="car-art small" data-art="${l.car.id}"></canvas>
-        <div class="stock-top">
-          <div>
-            <div class="stock-n">${carTitle(l.car)}</div>
-            <div class="stock-sub">${l.car.miles.toLocaleString()} miles · ${l.seller.name.toLowerCase()}</div>
-          </div>
-          <div class="stock-ask"><b class="price-tag">${money(l.ask)}<small>ASKING</small></b></div>
-        </div>
-        <div class="stock-row">${l.seen ? faultChips(l.shown) : '<span class="chip">Not seen it yet</span>'}</div>
-        <div class="stock-sub" style="margin-top:9px">Retail guide ${money(est.low)}–${money(est.high)}</div>
-      </button>`;
-    }).join('') : '<div class="empty"><b>No ads worth the drive.</b><p>Private sellers come and go. Look again tomorrow.</p></div>');
-    bindFilter();
-    qsa('[data-ad]').forEach(b => b.onclick = () => openAd(+b.dataset.ad));
-    paintAll();
-    $('buyHint').textContent = 'Private sellers want retail money and will come down — but only so far, '
-      + 'and only if you are polite about it.';
-  }
-}
-
-/* ------------------------------------------------------------- auction */
-let auTimer = null;
-function openAuction(index) {
-  if (S.spareSlots(G) < 1) { toast('No room on the pitch.', 'bad'); return; }
-  const A = S.openLot(G, index);
-  if (!A) return;
-  view.auction = A;
-  const est = S.estimate(G, A.lot.car, 'trade');
-  A.est = est;
-  $('auTitle').textContent = carTitle(A.lot.car);
-  $('auSub').textContent = `${A.lot.car.miles.toLocaleString()} miles · ${A.rivals.length} other bidder${
-    A.rivals.length === 1 ? '' : 's'} in the hall`;
-  $('auEst').innerHTML = `Your guide: <b>${money(est.low)} – ${money(est.high)}</b> trade`;
-  $('auFaults').innerHTML = faultChips(A.lot.shown);
-  view.artCars = view.artCars || {};
-  view.artCars[A.lot.car.id] = A.lot.car;
-  $('auArt').dataset.art = A.lot.car.id;
-  go('auction');
-  paintAll();
-  drawAuction();
-  clearInterval(auTimer);
-  auTimer = setInterval(() => {
-    const was = A.price;
-    const live = S.auctionTick(A, Math.random);
-    if (A.price !== was) Snd.bidAgainst();
-    drawAuction();
-    if (!live) finishAuction();
-  }, 850);
-}
-
-function drawAuction() {
-  const A = view.auction;
-  if (!A) return;
-  $('auPrice').textContent = money(A.price);
-  $('auWho').textContent = A.lastBidder === 'you' ? 'YOURS' : A.lastBidder === 'rival' ? 'AGAINST YOU' : 'RESERVE';
-  $('auPrice').parentElement.classList.toggle('yours', A.lastBidder === 'you');
-  $('auMeter').style.width = `${Math.min(100, (1 - A.ticks / 40) * 100)}%`;
-  $('auBidLabel').textContent = `BID ${money(A.price + A.step)}`;
-  $('auBid').disabled = A.closed || A.lastBidder === 'you';
-}
-
-function finishAuction() {
-  clearInterval(auTimer);
-  const A = view.auction;
-  const res = S.auctionSettle(G, A);
-  Snd.hammer(!!res.won);
-  view.auction = null;
-  if (res.won) {
-    toast(`Sold to you — ${money(res.total)} with the fee.`, 'good');
-    const car = G.stock[G.stock.length - 1];
-    car.reconSpent = 0;
-    view.carId = car.id;
-    go('car');
-  } else {
-    if (res.reason === 'funds') toast('You could not have paid for it.', 'bad');
-    else if (res.reason === 'space') toast('Nowhere to put it.', 'bad');
-    else toast('Gone to someone else.');
-    go('buy');
-  }
-  save();
-}
-
-/* ------------------------------------------------------- private seller */
-function openAd(index) {
-  const l = S.viewListing(G, index);
-  if (!l) return;
-  view.ad = index;
-  view.talk = [{ who: 'them', text: `“${l.seller.name}. I am asking ${money(l.ask)}.”` }];
-  view.carId = null;
-  renderAdScreen();
-  go('deal');
-}
-
-function renderAdScreen() {
-  const l = G.listings[view.ad];
-  const est = S.estimate(G, l.car, 'retail');
-  $('dealTitle').textContent = carTitle(l.car);
-  const offerBase = Math.round(l.ask * 0.85 / 25) * 25;
-  $('dealBody').innerHTML = `
-    <canvas class="car-art small" data-art="${l.car.id}"></canvas>
-    <div class="buyer">
-      <div class="buyer-ico">P</div>
-      <div><b>${l.seller.name}</b><span>${l.car.miles.toLocaleString()} miles · ${
-        { full: 'full history', partial: 'part history', none: 'no history' }[l.car.history]}</span></div>
-    </div>
-    <div class="stock-row">${faultChips(l.shown)}</div>
-    ${lead.px && !lead.px.agreed && !lead.done ? `
-      <div class="px-box">
-        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
-        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
-        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
-          ${G.staff.appraiser || S.tier(G, 'eye')
-            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
-            : 'You would want a proper look at it.'}</p>
-        <div class="price-set tight">
-          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
-                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
-          <div class="price-now small" id="pxNow"></div>
-        </div>
-        <button class="ghost wide" id="pxOffer">Offer that for it</button>
-      </div>` : ''}
-    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
-      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
-    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
-      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
-    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
-    <div class="card">
-      <div class="card-h">What it is worth</div>
-      <div class="row"><span class="row-n">Retail guide</span><span class="row-v">${money(est.low)} – ${money(est.high)}</span></div>
-      <div class="row"><span class="row-n">They are asking</span><span class="row-v">${money(l.ask)}</span></div>
-    </div>
-    <div class="price-set">
-      <input type="range" id="adRange" min="${Math.round(l.ask * 0.5)}" max="${l.ask}" step="25" value="${offerBase}">
-      <div class="price-now" id="adNow">${money(offerBase)}</div>
-    </div>
-    <button class="cta" id="adOffer"><span class="cta-main">MAKE THE OFFER</span></button>
-    <button class="ghost wide" id="adWalk">Walk away</button>`;
-
-  view.artCars = view.artCars || {};
-  view.artCars[l.car.id] = l.car;
-  paintAll();
-  $('adRange').oninput = e => { $('adNow').textContent = money(+e.target.value); };
-  $('adOffer').onclick = () => {
-    const offer = +$('adRange').value;
-    view.talk.push({ who: 'you', text: `“I could do ${money(offer)}.”` });
-    const res = S.offerPrivate(G, view.ad, offer);
-    if (res.ok) {
-      Snd.cash();
-      toast(`Bought for ${money(res.price)}.`, 'good');
-      const car = G.stock[G.stock.length - 1];
-      car.reconSpent = 0;
-      view.carId = car.id;
-      go('car');
-      return;
-    }
-    if (res.reason === 'counter') view.talk.push({ who: 'them', text: res.said });
-    else if (res.reason === 'walked') view.talk.push({ who: 'note', text: res.said });
-    else if (res.reason === 'funds') view.talk.push({ who: 'note', text: 'You cannot pay for it.' });
-    else if (res.reason === 'space') view.talk.push({ who: 'note', text: 'There is nowhere to put it.' });
-    renderAdScreen();
-  };
-  $('adWalk').onclick = () => go('buy');
-}
-
-/* --------------------------------------------------------------- car */
-function renderCar() {
-  const car = G.stock.find(c => c.id === view.carId);
-  if (!car) { go('lot'); return; }
-  $('carTitle').textContent = carName(car);
-
-  const fair = S.retail(G, car);
-  const cost = car.bought.price + (car.reconSpent || 0);
-  const known = car.knownFaults;
-  const undisclosed = known.filter(f => !car.disclosed.includes(f));
-  const bill = known.reduce((a, id) => a + repairCost(car, id), 0);
-  const inShop = G.stock.filter(c => c.repairing).length;
-
-  const facts = explain(car, S.today(G));
-  const ask = car.ask || Math.round(fair / 25) * 25;
-
-  $('carBody').innerHTML = `
-    <div class="hero-car">
-      <canvas class="car-art big" data-art="${car.id}"></canvas>
-      <div class="hero-badge"><canvas id="heroBadge"></canvas><span>${
-        MARQUES[car.model.m].name}</span></div>
-    </div>
-    <div class="spec">
-      <div><b>${car.year}</b><span>Year</span></div>
-      <div><b>${car.miles.toLocaleString()}</b><span>Miles</span></div>
-      <div><b>${car.trim.name} · ${car.colour.name}</b><span>Trim</span></div>
-      <div><b>${car.reg}</b><span>Plate</span></div>
-    </div>
-
-    <div class="card">
-      <div class="card-h">The money</div>
-      <div class="row"><span class="row-n">Paid<em>${car.bought.channel === 'auction' ? 'At auction, with the fee' : 'Private sale'}</em></span>
-        <span class="row-v">${money(car.bought.price)}</span></div>
-      <div class="row"><span class="row-n">Spent on it since</span><span class="row-v">${money(car.reconSpent || 0)}</span></div>
-      <div class="row"><span class="row-n">What it stands you at</span><span class="row-v">${money(cost)}</span></div>
-      <div class="row"><span class="row-n">Retail today<em>${segmentName(car)} demand ${
-        (S.demand(G, car.model.seg) * 100).toFixed(0)}%</em></span><span class="row-v">${money(fair)}</span></div>
-    </div>
-
-    <div class="card">
-      <div class="card-h">What is wrong with it</div>
-      ${car.inspected ? '' : `<p class="hint-line" style="margin:6px 0 12px">Only what was obvious on the
-        walk-round. An inspection finds the rest — and not knowing is no defence when it comes back.</p>`}
-      ${known.length ? known.map(id => {
-        const f = FAULT_BY_ID[id];
-        const told = car.disclosed.includes(id);
-        return `<div class="fault">
-          <span class="sev ${f.severity}"></span>
-          <span class="fault-n">${f.name}<em>${told ? 'In the advert' : 'Not declared'} · knocks ${
-            money(fair * f.hit)} off</em></span>
-          <span class="fault-c">${money(repairCost(car, id))}</span>
-          <input type="checkbox" data-fix="${id}" ${car.repairing ? 'disabled' : ''}>
-        </div>`;
-      }).join('') : '<p class="hint-line" style="margin:6px 0 0">Nothing found so far.</p>'}
-      ${car.repairing ? `<p class="hint-line" style="margin:12px 0 0">In the workshop — ${
-        Math.ceil(car.repairing.daysLeft)} day${Math.ceil(car.repairing.daysLeft) === 1 ? '' : 's'} left.</p>` : ''}
-      ${known.length && !car.repairing ? `<button class="mini go" id="doFix" style="margin-top:12px">
-        Repair the ticked ones</button>` : ''}
-    </div>
-
-    <div class="act-grid">
-      <button class="ghost" id="doInspect" ${car.inspected ? 'disabled' : ''}>${
-        car.inspected ? 'Inspected' : `Inspect · ${money(S.INSPECTION_FEE)}`}</button>
-      <button class="ghost" id="doValet" ${car.valeted ? 'disabled' : ''}>${
-        car.valeted ? 'Valeted' : `Valet · ${money(S.VALET_FEE[G.staff.detailer])}`}</button>
-    </div>
-
-    ${undisclosed.length ? `<button class="ghost wide" id="doDeclare">Declare ${
-      undisclosed.length === 1 ? 'it' : 'all of it'} in the advert</button>` : ''}
-
-    <div class="card">
-      <div class="card-h">Price it</div>
-      <div class="price-set">
-        <input type="range" id="askRange" min="${Math.round(fair * 0.55 / 25) * 25}"
-               max="${Math.round(fair * 1.45 / 25) * 25}" step="25" value="${ask}">
-        <div class="price-now" id="askNow">${money(ask)}</div>
-      </div>
-      <div class="price-note" id="askNote"></div>
-      <button class="cta small" id="doList"><span class="cta-main">${car.ask ? 'UPDATE THE PRICE' : 'PUT IT UP FOR SALE'}</span></button>
-    </div>
-
-    <div class="card">
-      <div class="card-h">Paperwork</div>
-      ${facts.map(f => `<div class="row"><span class="row-n">${f.k}</span><span class="row-v">${f.v}</span></div>`).join('')}
-    </div>
-
-    <button class="ghost wide" id="doTrade" ${car.repairing ? 'disabled' : ''}>Sell it to the trade</button>
-    <p class="hint-line">A car that will not sell is costing you rent and interest.
-      The trade will always take it — at their price, with nothing hidden.</p>`;
-
-  const updateNote = () => {
-    const v = +$('askRange').value;
-    $('askNow').textContent = money(v);
-    const tmp = { ...car, ask: v };
-    const chance = S.leadChance(G, tmp);
-    const gap = (v - fair) / fair;
-    const margin = v - cost;
-    $('askNote').innerHTML = `${gap >= 0 ? '+' : ''}${(gap * 100).toFixed(0)}% against the market · about `
-      + `<b>${(chance * 100).toFixed(0)}%</b> chance of an enquiry a day · margin `
-      + `<b style="color:${margin >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(margin)}</b>`;
-  };
-  $('askRange').oninput = updateNote;
-  updateNote();
-  paintAll();
-  requestAnimationFrame(() => {
-    const bc = $('heroBadge');
-    if (!bc) return;
-    const r = bc.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    bc.width = Math.round(r.width * dpr); bc.height = Math.round(r.height * dpr);
-    const cx = bc.getContext('2d');
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawBadge(cx, car.model.m, MARQUES[car.model.m].name, { x: 0, y: 0, w: r.width, h: r.height });
-  });
-
-  $('doList').onclick = () => {
-    S.listCar(G, car.id, +$('askRange').value);
-    toast('Up for sale.', 'good');
-    go('lot');
-  };
-  $('doInspect').onclick = () => {
-    const r = S.inspectCar(G, car.id);
-    if (!r) return;
-    if (!r.ok) { toast('Not enough cash for that.', 'bad'); return; }
-    car.reconSpent = (car.reconSpent || 0) + r.fee;
-    toast(r.found.length ? `Found ${r.found.length} thing${r.found.length === 1 ? '' : 's'}.`
-                         : 'Clean as far as they can tell.', r.found.length ? '' : 'good');
-    renderCar();
-  };
-  $('doValet').onclick = () => {
-    const r = S.valetCar(G, car.id);
-    if (!r.ok) { toast('Not enough cash.', 'bad'); return; }
-    car.reconSpent = (car.reconSpent || 0) + r.fee;
-    toast('Looks a lot better.', 'good');
-    renderCar();
-  };
-  if ($('doDeclare')) $('doDeclare').onclick = () => {
-    S.discloseAll(G, car.id);
-    toast('Declared. Buyers will know before they come.', 'good');
-    renderCar();
-  };
-  $('doTrade').onclick = () => {
-    const seen = { ...car, knownFaults: car.faults };
-    const offer = Math.round(S.trade(G, seen) * 0.92 / 25) * 25;
-    const loss = offer - cost;
-    if (!confirm(`The trade will give you ${money(offer)}.\n`
-      + `${loss >= 0 ? 'That is a profit of ' : 'That is a loss of '}${money(Math.abs(loss))}.\n\nTake it?`)) return;
-    const r = S.sellToTrade(G, car.id);
-    if (r.ok) { Snd.cash(); toast(`Gone for ${money(r.price)}.`, r.profit >= 0 ? 'good' : 'bad'); }
-    go('lot');
-  };
-  if ($('doFix')) $('doFix').onclick = () => {
-    const ids = qsa('[data-fix]').filter(i => i.checked).map(i => i.dataset.fix);
-    if (!ids.length) { toast('Tick what you want doing.'); return; }
-    if (inShop >= G.bays) { toast(`All ${G.bays} bay${G.bays === 1 ? '' : 's'} are busy.`, 'bad'); return; }
-    const r = S.startRepair(G, car.id, ids);
-    if (!r.ok) { toast(r.reason === 'bays' ? 'No free bay.' : 'Not enough cash.', 'bad'); return; }
-    car.reconSpent = (car.reconSpent || 0) + r.bill;
-    car.repairing.started = car.repairing.daysLeft;
-    Snd.spanner();
-    toast(`In the workshop — ${money(r.bill)}, ${Math.ceil(r.days)} day${Math.ceil(r.days) === 1 ? '' : 's'}.`);
-    go('lot');
-  };
-}
-
-/* -------------------------------------------------------------- leads */
-function renderLeads() {
-  const open = G.leads.filter(l => !l.done);
-  $('leadCount').textContent = `${open.length} waiting`;
-  $('leadList').innerHTML = G.leads.length ? G.leads.map(l => {
-    const car = G.stock.find(c => c.id === l.carId);
-    if (!car) return '';
-    return `<button class="buyrow" data-lead="${l.id}" ${l.done ? 'disabled' : ''}>
-      <div class="stock-top">
-        <div>
-          <div class="stock-n">${l.type.name}</div>
-          <div class="stock-sub">${carTitle(car)}</div>
-        </div>
-        <div class="stock-ask"><b>${l.done ? (l.state === 'sold' ? 'SOLD' : 'GONE') : money(l.offer)}</b>
-          <span>${l.done ? '' : 'THEIR OFFER'}</span></div>
-      </div>
-      <div class="stock-row"><span class="chip">“${l.type.line}”</span></div>
-    </button>`;
-  }).join('') : '<div class="empty"><b>Nobody rang.</b><p>Either the prices are too strong, or nobody can see the cars. Both are fixable.</p></div>';
-  qsa('[data-lead]').forEach(b => b.onclick = () => {
-    view.leadId = b.dataset.lead;
-    view.talk = [];
-    go('deal');
-  });
-}
-
-/* --------------------------------------------------------------- deal */
-function renderDeal() {
-  if (view.ad != null && !view.leadId) { renderAdScreen(); return; }
-  const lead = G.leads.find(l => l.id === view.leadId);
-  if (!lead) { go('leads'); return; }
-  const car = G.stock.find(c => c.id === lead.carId);
-  if (!car) { go('leads'); return; }
-  const cost = car.bought.price + (car.reconSpent || 0);
-
-  if (!view.talk.length) {
-    view.talk = [
-      { who: 'them', text: `“${lead.type.line}”` },
-      { who: 'them', text: `“I will give you ${money(lead.offer)} for it.”` }
-    ];
-  }
-
-  $('dealTitle').textContent = carTitle(car);
-  const start = Math.max(lead.offer, Math.round((car.ask || cost * 1.2) / 25) * 25);
-
-  $('dealBody').innerHTML = `
-    <canvas class="car-art small" data-art="${car.id}"></canvas>
-    <div class="buyer">
-      <div class="buyer-ico">${lead.type.name[0]}</div>
-      <div><b>${lead.type.name}</b><span>Asking price ${money(car.ask)} · stands you at ${money(cost)}</span></div>
-    </div>
-    ${lead.px && !lead.px.agreed && !lead.done ? `
-      <div class="px-box">
-        <div class="px-h">They have a ${carTitle(lead.px.car)} to part-exchange</div>
-        <canvas class="car-art tiny" data-art="px:${lead.px.car.id}"></canvas>
-        <p class="px-hope">They are hoping for about <b>${money(lead.px.hopes)}</b>.
-          ${G.staff.appraiser || S.tier(G, 'eye')
-            ? `You put it nearer <b>${money(S.estimate(G, lead.px.car, 'trade').mid)}</b>.`
-            : 'You would want a proper look at it.'}</p>
-        <div class="price-set tight">
-          <input type="range" id="pxRange" min="0" max="${Math.round(lead.px.hopes * 1.3 / 25) * 25}"
-                 step="25" value="${Math.round(lead.px.hopes * 0.9 / 25) * 25}">
-          <div class="price-now small" id="pxNow"></div>
-        </div>
-        <button class="ghost wide" id="pxOffer">Offer that for it</button>
-      </div>` : ''}
-    ${lead.px && lead.px.agreed ? `<div class="px-done">Part-exchange agreed at ${
-      money(lead.px.allowance)} — they pay the difference.</div>` : ''}
-    ${lead.finance ? `<div class="px-done fin">On finance · you are paid in full, plus ${
-      Math.round(S.FINANCE_COMMISSION * 100)}% commission</div>` : ''}
-    <div class="talk">${view.talk.map(t => `<div class="said ${t.who}">${t.text}</div>`).join('')}</div>
-    ${lead.done ? `<button class="cta" id="dealBack"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : `
-    <div class="price-set">
-      <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
-             max="${Math.round((car.ask || cost * 1.4) * 1.1 / 25) * 25}" step="25" value="${start}">
-      <div class="price-now" id="dealNow">${money(start)}</div>
-    </div>
-    <div class="price-note" id="dealNote"></div>
-    <button class="cta" id="dealSay"><span class="cta-main">SAY THAT</span></button>
-    <button class="ghost wide" id="dealTake">Take their ${money(lead.offer)}</button>
-    ${lead.spotted.length ? `<button class="ghost wide" id="dealTell">Tell them about the ${
-      FAULT_BY_ID[lead.spotted[0]].name.toLowerCase()} first</button>` : ''}
-    <button class="ghost wide" id="dealLeave">Leave it for now</button>`}`;
-
-  if (lead.done) { $('dealBack').onclick = () => go('leads'); return; }
-
-  const note = () => {
-    const v = +$('dealRange').value;
-    $('dealNow').textContent = money(v);
-    const px = lead.px && lead.px.agreed ? lead.px : null;
-    const m = v - cost + (px ? px.worth - px.allowance : 0)
-              + (lead.finance ? Math.round(v * S.FINANCE_COMMISSION) : 0);
-    $('dealNote').innerHTML = `Margin <b style="color:${m >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${money(m)}</b>`
-      + (px ? ` <em>after their ${carTitle(px.car).split(' ').slice(1, 3).join(' ')}</em>` : '')
-      + (lead.finance && v - (px ? px.allowance : 0) > 0
-          ? ` <em>${money(S.monthly(v - (px ? px.allowance : 0), 0))} a month to them</em>`
-          : lead.finance ? ' <em>nothing left to finance</em>' : '');
-  };
-  $('dealRange').oninput = note;
-  note();
-
-  const say = price => {
-    view.talk.push({ who: 'you', text: `“${money(price)}.”` });
-    const res = S.counter(G, lead, price);
-    if (res.outcome === 'sold') {
-      Snd.cash();
-      view.talk.push({ who: 'note', text: `Sold for ${money(res.price)} — ${
-        res.profit >= 0 ? 'made' : 'lost'} ${money(Math.abs(res.profit))}.` });
-      toast(`Sold. ${res.profit >= 0 ? 'Made' : 'Lost'} ${money(Math.abs(res.profit))}.`,
-            res.profit >= 0 ? 'good' : 'bad');
-    } else if (res.outcome === 'walked') {
-      Snd.walk();
-      view.talk.push({ who: 'them', text: res.said });
-      view.talk.push({ who: 'note', text: 'They have gone.' });
-    } else if (res.outcome === 'found') {
-      view.talk.push({ who: 'them', text: res.said });
-    } else {
-      view.talk.push({ who: 'them', text: res.said });
-    }
-    renderDeal();
-  };
-
-  paintAll();
-  if ($('pxRange')) {
-    const pxNote = () => $('pxNow').textContent = money(+$('pxRange').value);
-    $('pxRange').oninput = pxNote; pxNote();
-    $('pxOffer').onclick = () => {
-      const r = S.offerPx(G, lead, +$('pxRange').value);
-      view.talk.push({ who: 'you', text: `“I can do you ${money(+$('pxRange').value)} for yours.”` });
-      view.talk.push({ who: 'them', text: r.said });
-      if (r.agreed) Snd.chime();
-      renderDeal();
-    };
-  }
-  $('dealSay').onclick = () => say(+$('dealRange').value);
-  $('dealTake').onclick = () => say(lead.offer);
-  $('dealLeave').onclick = () => go('leads');
-  if ($('dealTell')) $('dealTell').onclick = () => {
-    const id = lead.spotted[0];
-    S.disclose(G, lead, id);
-    view.talk.push({ who: 'you', text: `“Before you ask — the ${FAULT_BY_ID[id].name.toLowerCase()}. It is in the price.”` });
-    view.talk.push({ who: 'note', text: 'Telling them costs less than being caught.' });
-    renderDeal();
-  };
-}
-
-/* ------------------------------------------------------------- market */
-function renderMarket() {
-  const list = movers(G.market, G.date.month);
-  $('marketBars').innerHTML = '<div class="card-h">What people want</div>' + list.map(m => {
-    const pct = Math.round((m.v - 1) * 100);
-    const w = Math.min(48, Math.abs(m.v - 1) * 160);
-    return `<div class="mbar">
-      <span class="mbar-n">${SEGMENTS[m.id].name}</span>
-      <span class="mbar-t"><i class="${pct >= 0 ? 'up' : 'down'}" style="${
-        pct >= 0 ? `left:50%;width:${w}%` : `right:50%;width:${w}%`}"></i><span class="mid-line"></span></span>
-      <span class="mbar-v" style="color:${pct >= 0 ? 'var(--accent2)' : 'var(--bad)'}">${pct >= 0 ? '+' : ''}${pct}%</span>
-    </div>`;
-  }).join('');
-
-  $('marketNews').innerHTML = '<div class="card-h">The news</div>' + (G.news.length
-    ? G.news.slice(0, 6).map(n => `<div class="news"><b>${n.head}</b><span>${n.body} · day ${n.day}</span></div>`).join('')
-    : '<p class="hint-line" style="margin:8px 0 0">Nothing has happened yet.</p>');
-}
-
-/* ------------------------------------------------------------- office */
-function renderOffice() {
-  const worth = S.netWorth(G);
-  const stockValue = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
-  $('finance').innerHTML = `<div class="card-h">The books</div>
-    <div class="row"><span class="row-n">Cash</span><span class="row-v">${money(G.cash)}</span></div>
-    <div class="row"><span class="row-n">Stock at trade</span><span class="row-v">${money(stockValue)}</span></div>
-    <div class="row"><span class="row-n">Floorplan<em>${(S.interestRate(G) * 36500).toFixed(0)}% a year, charged daily</em></span>
-      <span class="row-v neg">${money(-G.debt)}</span></div>
-    <div class="row"><span class="row-n">Net worth</span><span class="row-v ${worth >= 0 ? 'pos' : 'neg'}">${money(worth)}</span></div>
-    <div class="row"><span class="row-n">Reputation<em>${
-      G.reputation > 70 ? 'People ask for you by name' : G.reputation > 45 ? 'Nothing against you' : 'Word has got round'
-    }</em></span><span class="row-v">${Math.round(G.reputation)}</span></div>
-    <div class="row">
-      <span class="row-n">Borrow or repay<em>Room to borrow ${money(S.borrowRoom(G))}</em></span>
-      <span><button class="mini" id="borrow5">Borrow 5k</button> <button class="mini" id="repayAll">Repay</button></span>
-    </div>`;
-  $('borrow5').onclick = () => { const a = S.borrow(G, 5000); toast(a ? `Borrowed ${money(a)}.` : 'No room to borrow.', a ? '' : 'bad'); render(); };
-  $('repayAll').onclick = () => { const a = S.repay(G, G.cash); toast(a ? `Repaid ${money(a)}.` : 'Nothing to repay.'); render(); };
-
-  const here = S.district(G);
-  const next = DISTRICTS[DISTRICTS.indexOf(here) + 1];
-  $('premises').innerHTML = `<div class="card-h">Premises</div>
-    <div class="row"><span class="row-n">${here.name}<em>${here.slots} spaces · ${money(here.rent)} a day · footfall ${
-      Math.round(here.footfall * 100)}%</em></span><span class="row-v"></span></div>
-    ${next ? `<div class="row"><span class="row-n">${next.name}<em>${next.slots} spaces · ${money(next.rent)} a day</em></span>
-      <span><button class="mini ${G.cash >= next.cost ? 'go' : ''}" id="moveNext" ${G.cash < next.cost ? 'disabled' : ''}>${money(next.cost)}</button></span></div>`
-      : '<p class="hint-line" style="margin:8px 0 0">There is nowhere bigger to go.</p>'}
-    <div class="row"><span class="row-n">Workshop<em>${G.bays} bay${G.bays === 1 ? '' : 's'}</em></span>
-      <span>${S.BAY_COST[G.bays] ? `<button class="mini ${G.cash >= S.BAY_COST[G.bays] ? 'go' : ''}" id="addBay" ${
-        G.cash < S.BAY_COST[G.bays] ? 'disabled' : ''}>${money(S.BAY_COST[G.bays])}</button>` : 'Full'}</span></div>`;
-  if ($('moveNext')) $('moveNext').onclick = () => { S.moveTo(G, next.id); toast(`Moved to ${next.name}.`, 'good'); render(); };
-  if ($('addBay')) $('addBay').onclick = () => { const r = S.addBay(G); if (r.ok) toast('Another bay.', 'good'); render(); };
-
-  $('staffCard').innerHTML = '<div class="card-h">Staff</div>' + Object.entries(S.STAFF).map(([role, def]) => {
-    const lvl = G.staff[role];
-    const fee = def.wage[lvl + 1] ? def.wage[lvl + 1] * 12 : null;
-    return `<div class="row">
-      <span class="row-n">${def.name}<em>${def.blurb[lvl]}${lvl ? ` · ${money(def.wage[lvl])} a day` : ''}</em></span>
-      <span>${fee ? `<button class="mini ${G.cash >= fee ? 'go' : ''}" data-hire="${role}" ${
-        G.cash < fee ? 'disabled' : ''}>${money(fee)}</button>` : 'Best there is'}</span></div>`;
-  }).join('') + `<p class="hint-line" style="margin:10px 0 0">Two weeks up front, then the daily wage.
-    A quiet lot cannot carry them.</p>`;
-  qsa('[data-hire]').forEach(b => b.onclick = () => {
-    const r = S.hire(G, b.dataset.hire);
-    toast(r.ok ? 'Taken on.' : 'Not enough cash.', r.ok ? 'good' : 'bad');
-    render();
-  });
-
-  $('advertCard').innerHTML = '<div class="card-h">Advertising</div>' + S.ADVERT_TIERS.map(t =>
-    `<div class="row"><span class="row-n">${t.name}<em>${t.cost ? money(t.cost) + ' a day' : 'Word of mouth'} · enquiries ×${t.lift.toFixed(2)}</em></span>
-      <span><button class="mini ${G.advert === t.id ? 'go' : ''}" data-ad-tier="${t.id}">${G.advert === t.id ? 'On' : 'Pick'}</button></span></div>`
-  ).join('');
-  qsa('[data-ad-tier]').forEach(b => b.onclick = () => { G.advert = b.dataset.adTier; render(); });
-
-  $('skillCard').innerHTML = `<div class="card-h">What you are good at${
-    G.points ? ` · <b style="color:var(--accent)">${G.points} point${G.points === 1 ? '' : 's'}</b>` : ''}</div>`
-    + S.SKILL_IDS.map(id => {
-      const t = S.tier(G, id);
-      const def = S.SKILLS[id];
-      return `<div class="row">
-        <span class="row-n">${def.name}
-          <em>${def.tiers[t]}</em>
-          <span class="pips">${[...Array(S.MAX_TIER)].map((_, i) =>
-            `<i class="${i < t ? 'on' : ''}"></i>`).join('')}</span></span>
-        <span>${t >= S.MAX_TIER ? '<span class="row-v">Maxed</span>'
-          : `<button class="mini ${G.points ? 'go' : ''}" data-skill="${id}" ${
-              G.points ? '' : 'disabled'}>+1</button>`}</span></div>`;
-    }).join('')
-    + `<p class="hint-line" style="margin:10px 0 0">Points come from buying under the guide,
-       finding out what is wrong before you sell, and selling straight.</p>`;
-  qsa('[data-skill]').forEach(b => b.onclick = () => {
-    const r = S.spendPoint(G, b.dataset.skill);
-    if (r.ok) { Snd.chime(); toast(`${S.SKILLS[b.dataset.skill].name} ${r.tier}.`, 'good'); }
-    render();
-  });
-
-  const got = G.badges.length;
-  $('badgeCard').innerHTML = `<div class="card-h">What you have done · ${got}/${S.BADGES.length}</div>`
-    + `<div class="badges">${S.BADGES.map(b => {
-        const has = G.badges.includes(b.id);
-        return `<div class="badge ${has ? 'on' : ''}">
-          <b>${b.name}</b><span>${b.want}</span><em>${money(b.cash)}</em></div>`;
-      }).join('')}</div>`;
-
-  $('finCard').innerHTML = `<div class="card-h">Finance</div>
-    <div class="row"><span class="row-n">Offer finance on the pitch
-      <em>${S.FINANCE_APR * 100}% over ${S.FINANCE_TERM} months. The house pays you in full
-      and you keep ${Math.round(S.FINANCE_COMMISSION * 100)}% of the price.</em></span>
-      <button class="mini ${G.financeOn ? 'go' : ''}" id="finToggle">${G.financeOn ? 'On' : 'Off'}</button></div>
-    <p class="hint-line" style="margin:10px 0 0">About half of ordinary buyers will not
-      look at a car they cannot pay for monthly. Trade and cash buyers never use it.</p>`;
-  $('finToggle').onclick = () => {
-    S.setFinance(G, !G.financeOn);
-    toast(G.financeOn ? 'Finance is on.' : 'Finance is off.', 'good');
-    render();
-  };
-
-  $('settings').innerHTML = '<div class="card-h">Settings</div>'
-    + `<label class="row"><span class="row-n">Sound</span>
-         <input type="checkbox" id="setSound" ${G.sound === false ? '' : 'checked'}></label>`
-    + `<div class="row"><span class="row-n">How it works<em>The four things that matter</em></span>
-         <span><button class="mini" id="seeIntro">Read it again</button></span></div>`;
-  $('setSound').onchange = e => { G.sound = e.target.checked; Snd.setEnabled(e.target.checked); save(); };
-  $('seeIntro').onclick = () => showIntro();
-
-  $('ledger').innerHTML = '<div class="card-h">Since you started</div>' + [
-    ['Cars bought', G.stats.bought],
-    ['Cars sold', G.stats.sold],
-    ['Gross profit', money(G.stats.grossProfit)],
-    ['Spent getting them ready', money(G.stats.recon)],
-    ['Rent, wages, adverts', money(G.stats.overheads)],
-    ['Interest', money(G.stats.interest)],
-    ['Cars that came back', G.stats.comebacks],
-    ['Best single sale', money(G.stats.bestSale)]
-  ].map(([k, v]) => `<div class="row"><span class="row-n">${k}</span><span class="row-v">${v}</span></div>`).join('');
-}
-
-/* ------------------------------------------------------------ day end */
-function finishDay() {
-  const unpriced = G.stock.filter(c => !c.ask && !c.repairing);
-  if (unpriced.length) {
-    toast(`${unpriced.length} car${unpriced.length === 1 ? '' : 's'} still has no price.`, 'bad');
-  }
-  const leads = S.endDay(G);
-  if (leads.length) { go('leads'); return; }
-  closeUp();
-}
-
-function closeUp() {
-  Snd.shutter();
-  const before = S.netWorth(G);
-  const stockBefore = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
-  const out = S.startDay(G);
-  const after = S.netWorth(G);
-  const stockAfter = G.stock.reduce((a, c) => a + S.trade(G, c), 0);
-  const m = S.checkMilestone(G);
-  if (m) setTimeout(() => Snd.chime(), 420);
-
-  $('sumDate').textContent = `${dateLine()} · day ${G.day}`;
-  $('sumWorth').textContent = money(after);
-  const delta = after - before;
-  $('sumDelta').textContent = `${delta >= 0 ? '+' : ''}${money(delta)} overnight`;
-
-  // The overnight figure is mostly the stock moving, so say so rather than
-  // leaving the player to wonder where the money went.
-  const reval = Math.round(stockAfter - stockBefore
-    + out.finished.reduce((a, f) => a + 0, 0));
-  const rows = [
-    ['Rent, wages and adverts', money(-(S.dailyCost(G)))],
-    ['Interest on the floorplan', money(-Math.round(G.debt * S.interestRate(G)))],
-    ...(Math.abs(reval) > 1 ? [['What the stock is worth this morning',
-      `${reval >= 0 ? '+' : ''}${money(reval)}`]] : []),
-    ...out.finished.map(f => [`Out of the workshop: ${carTitle(f.car)}`, `${f.faults.length} job${f.faults.length === 1 ? '' : 's'} done`]),
-    ...out.comebacks.map(c => [`Came back: ${c.title}`, money(-c.refund)])
-  ];
-  $('sumBars').innerHTML = rows.map(([k, v]) =>
-    `<div class="bar-t"><span>${k}</span><span>${v}</span></div>`).join('');
-
-  $('sumNews').innerHTML = out.news
-    ? `<div class="card-h">${out.news.head}</div><p class="hint-line" style="margin:8px 0 0">${out.news.body}</p>`
-    : m ? `<div class="card-h">${m.title}</div><p class="hint-line" style="margin:8px 0 0">${m.note}</p>`
-    : `<div class="card-h">Nothing much happened</div><p class="hint-line" style="margin:8px 0 0">${
-        G.stock.length ? 'The cars are where you left them.' : 'An empty pitch earns nothing.'}</p>`;
-
-  go('summary');
-  if (G.over === 'broke') {
-    toast('The bank has had enough. Start again from the office.', 'bad');
-  }
-  save();
-}
-
 /* --------------------------------------------------------------- intro */
-const INTRO = [
+
+const PAGES = [
   { h: 'You buy cars, you sell cars',
-    p: ['The whole business is the gap between what the trade pays and what the public pays — '
-      + 'and that gap is about <b>a quarter of the price</b> before anything goes wrong.',
+    p: ['The whole business is the gap between what the trade pays and what the public pays — <b>about a quarter of the price</b> before anything goes wrong.',
         'Everything else in here is about keeping that quarter.'] },
-  { h: 'Cheap is a warning, not a bargain',
-    p: ['Auction cars are cheap because nobody in the hall has driven them either. '
-      + 'A walk-round shows the dents. It does not show the gearbox.',
-        'An <b>inspection costs £95</b> and is the best money you will spend all week.'] },
-  { h: 'Fix it, or say it',
-    p: ['A fault you repair comes off your margin once. A fault you <b>declare</b> comes off the price, '
-      + 'but the car is sold and done with.',
-        'A fault you hide can come back — with a refund and a reputation you will not get back quickly.'] },
-  { h: 'Price against the market, not against hope',
-    p: ['The price slider shows the chance of an enquiry a day. Ask ten per cent over and the phone stops.',
-        'Every day a car sits there it costs you rent, interest and a little bit of its value.'] }
+  { h: 'Everything costs hours',
+    p: ['Looking up what a car is worth takes <b>two hours</b>. Driving to Vossen and back takes <b>a day and a half</b>.',
+        'Nobody walks onto the pitch while you are out, so the clock is the real currency.'] },
+  { h: 'The advert is not the car',
+    p: ['A seller four hundred kilometres away will tell you what they want you to hear. <b>The register</b> costs fifty pounds and does not.',
+        'What you find on the handover is what you actually bought.'] },
+  { h: 'Tell them, or be caught',
+    p: ['A fault you declare knocks the price a little. A fault a buyer finds knocks it a lot — and they may be <b>back in a month</b> wanting their money.',
+        'Being straight is not charity here. It is the better strategy, and the numbers say so.'] }
 ];
-let introAt = 0;
-function showIntro() {
-  introAt = 0;
-  $('intro').hidden = false;
-  drawIntro();
-}
+let page = 0;
+
+function showIntro() { page = 0; $('intro').hidden = false; drawIntro(); }
 function drawIntro() {
-  const s = INTRO[introAt];
-  $('introStep').innerHTML = `<h3>${s.h}</h3>${s.p.map(p => `<p>${p}</p>`).join('')}`;
-  $('introDots').innerHTML = INTRO.map((_, i) => `<i class="${i === introAt ? 'on' : ''}"></i>`).join('');
-  $('introNext').querySelector('.cta-main').textContent = introAt === INTRO.length - 1 ? 'START' : 'NEXT';
+  const p = PAGES[page];
+  $('introH').textContent = p.h;
+  $('introBody').innerHTML = p.p.map(t => `<p>${t}</p>`).join('');
+  $('introDots').innerHTML = PAGES.map((_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('');
+  $('introNext').querySelector('.cta-main').textContent = page === PAGES.length - 1 ? 'START' : 'NEXT';
 }
-$('introNext').onclick = () => {
-  Snd.unlock(); Snd.tap();
-  if (introAt < INTRO.length - 1) { introAt++; drawIntro(); }
-  else { $('intro').hidden = true; G.seenIntro = true; save(); }
-};
-$('introSkip').onclick = () => { $('intro').hidden = true; G.seenIntro = true; save(); };
+function wireIntro() {
+  $('introNext').onclick = () => {
+    if (page < PAGES.length - 1) { page++; drawIntro(); }
+    else { $('intro').hidden = true; Snd.unlock(); }
+  };
+  $('introSkip').onclick = () => { $('intro').hidden = true; Snd.unlock(); };
+}
 
-/* ---------------------------------------------------------------- bind */
-qsa('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
-qsa('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-$('toOffice').onclick = () => go('office');
-$('endDay').onclick = finishDay;
-$('leadsDone').onclick = closeUp;
-$('sumNext').onclick = () => go('lot');
-$('auBid').onclick = () => { S.auctionBid(view.auction); Snd.bidYours(); drawAuction(); };
-$('auOut').onclick = () => {
-  // Walking away has to mean walking away: without this, a player who was the
-  // last bidder would "let it go" and still own the car.
-  clearInterval(auTimer);
-  view.auction.lastBidder = 'out';
-  view.auction.closed = true;
-  finishAuction();
-};
-$('resetData').onclick = () => {
-  if (confirm('Sell up and start again from the old yard?')) {
-    localStorage.removeItem(KEY);
-    G = S.newGame();
-    go('lot');
-  }
-};
-
-/* --------------------------------------------------------------- start */
-const saved = load();
-G = saved ? S.resume(saved) : S.newGame();
-Snd.setEnabled(G.sound !== false);
-go('lot');
-if (!G.seenIntro) showIntro();
-window.addEventListener('pointerdown', () => Snd.unlock(), { once: true });
-window.__game = { get G() { return G; }, S, go, finishDay, closeUp, view };
-// the screenshot script plays the game for real, and needs the same two
-// modules the interface uses to decide what is worth repairing
-window.__fcData = { FAULT_BY_ID };
-window.__fcVal = { repairCost };
+boot();
