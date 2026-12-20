@@ -64,10 +64,21 @@ function wireTabs() {
   qsa('#tabs button').forEach(b => b.onclick = () => { Snd.tap(); go(b.dataset.tab); });
 }
 
+/**
+ * Five tabs, and the screens that used to be tabs of their own now live one
+ * tap inside them: staff and the ProShop under Business, skills under You.
+ * Anything that still asks for one of them by name lands on the right tab
+ * with that screen pushed on top, so nothing calling go() had to change.
+ */
+const SUB_OF = { hr: 'business', shop: 'business', skills: 'profile' };
 export function go(tab, deep = null) {
-  if (deep) { view.deep = deep; } else { view.tab = tab; view.deep = null; }
+  if (deep) { view.deep = deep; }
+  else if (SUB_OF[tab]) { view.tab = SUB_OF[tab]; view.deep = tab; }
+  else { view.tab = tab; view.deep = null; }
   render();
 }
+/** One page of the business, pushed over the Business tab. */
+function openBiz(id) { view.tab = 'business'; view.deep = 'biz'; view.bizTab = id; render(); }
 
 function back() { view.deep = null; view.talk = []; render(); }
 
@@ -79,21 +90,29 @@ function render() {
   renderTop();
   const showing = view.deep ? `s-${view.deep}` : `s-${view.tab}`;
   qsa('.screen').forEach(el => el.classList.toggle('on', el.id === showing));
-  qsa('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === view.tab && !view.deep));
+  qsa('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === view.tab));
 
   if (view.deep === 'listing') renderListing();
   else if (view.deep === 'car') renderCar();
   else if (view.deep === 'deal') renderDeal();
   else if (view.deep === 'arrival') renderArrival();
+  else if (view.deep === 'biz') renderBizPage();
+  else if (view.deep === 'hr' || view.deep === 'shop' || view.deep === 'skills') {
+    ({ hr: renderHR, shop: renderShop, skills: renderSkills })[view.deep]();
+    const body = $(`${view.deep}Body`);
+    body.insertAdjacentHTML('afterbegin',
+      `<button class="back" id="${view.deep}Back">${SUB_OF[view.deep] === 'profile' ? 'You' : 'Business'}</button>`);
+    $(`${view.deep}Back`).onclick = back;
+  }
   else ({
     phone: renderPhone, vehicles: renderVehicles, business: renderBusiness,
     hr: renderHR, skills: renderSkills, browser: renderBrowser,
     shop: renderShop, profile: renderProfile
   })[view.tab]();
 
-  const toStory = () => { Snd.tap(); view.bizTab = 'story'; go('business'); };
+  const toStory = () => { Snd.tap(); openBiz('story'); };
   if ($('storyGo')) $('storyGo').onclick = toStory;
-  if ($('toStoryP')) $('toStoryP').onclick = toStory;
+  if ($('toSkillsP')) $('toSkillsP').onclick = () => { Snd.tap(); go('skills'); };
   nativise();
   maybeLetter();
   const scroll = document.querySelector('.screen.on .scroll');
@@ -165,8 +184,10 @@ function renderTop() {
   $('dVehicles').classList.toggle('on', G.incoming.some(i => i.here));
   const affordable = K.SKILLS.some(s => (G.skills[s.id] || 0) < K.MAX_LEVEL
     && G.cash >= K.levelCost(s, G.skills[s.id] || 0));
-  $('dSkills').classList.toggle('on', affordable);
-  $('dProfile').classList.toggle('on', (G.tasks || []).some(t => t.done >= t.need && !t.paid));
+  $('dProfile').classList.toggle('on', affordable || (G.tasks || []).some(t => t.done >= t.need && !t.paid));
+  const E = G.empire;
+  $('dBusiness').classList.toggle('on', E.branches.some(b => !b.manager)
+    || (!E.finished && Em.monthsLeft(G) <= 1));
 }
 
 /* ======================================================================
@@ -462,7 +483,7 @@ function carService(c) {
         <p class="sheet-sub">${esc(r.need)}</p>
         <button class="cta" id="goBiz"><span class="cta-main">LOOK AT PITCHES</span></button>
         <button class="ghost" id="goShop">The ProShop</button>`) ||
-        ($('goBiz').onclick = () => { closeSheet(); view.bizTab = 'location'; go('business'); },
+        ($('goBiz').onclick = () => { closeSheet(); openBiz('location'); },
          $('goShop').onclick = () => { closeSheet(); go('shop'); });
       return toast(r.need || 'Not enough in the bank.', 'bad');
     }
@@ -863,12 +884,12 @@ const SITES = [
 function renderBrowser() {
   if (view.browserSite === 'carbay') return renderCarBay();
   if (view.browserSite === 'news') return renderTradeWeek();
-  if (view.browserSite === 'bank') { view.browserSite = null; view.bizTab = 'finance'; return go('business'); }
+  if (view.browserSite === 'bank') { view.browserSite = null; return openBiz('finance'); }
   if (view.browserSite === 'pro') { view.browserSite = null; return go('shop'); }
-  if (view.browserSite === 'estate') { view.browserSite = null; view.bizTab = 'property'; return go('business'); }
+  if (view.browserSite === 'estate') { view.browserSite = null; return openBiz('property'); }
 
   $('browserBody').innerHTML = `
-    <h1 class="page">Browser</h1>
+    <h1 class="page">Buy</h1>
     <p class="sub-line">Everything in the trade happens on one of these.</p>
     <div class="site-grid">
       ${SITES.map(s => {
@@ -1159,15 +1180,59 @@ function pickupSheet(l) {
    Business
    ====================================================================== */
 
+const BIZ_PAGES = {
+  story: ['Story', () => bizStory()], group: ['Group', () => bizGroup()],
+  finance: ['Books', () => bizFinance()], location: ['Pitch', () => bizLocation()],
+  property: ['Property', () => bizProperty()]
+};
+
+function renderBizPage() {
+  const [title, draw] = BIZ_PAGES[view.bizTab] || BIZ_PAGES.story;
+  $('bizBody').innerHTML = `<button class="back" id="bizBack">Business</button>
+    <h1 class="page">${title}</h1><div id="bizTab"></div>`;
+  $('bizBack').onclick = back;
+  draw();
+}
+
+/**
+ * Business is a page of doors rather than a row of tabs: seven things live
+ * here and a segmented control of seven does not fit across a phone. Each
+ * tile says the one number that tells you whether to open it.
+ */
 function renderBusiness() {
-  const tabs = [['story', 'Story'], ['group', 'Group'], ['finance', 'Books'], ['location', 'Pitch'], ['property', 'Property']];
+  const E = G.empire;
+  const x = S.groupNumbers(G);
+  const rk = S.rank(G);
+  const ch = Em.chapter(G);
+  const staff = Object.keys(G.staff).filter(k => G.staff[k]).length;
+  const noMgr = E.branches.filter(b => !b.manager).length;
+  const tile = (id, icon, name, line, cls = '') => `<button class="tile ${cls}" data-biz="${id}">
+      <i class="tile-ic">${glyph(icon)}</i><b>${name}</b><span>${line}</span></button>`;
   $('businessBody').innerHTML = `
     <h1 class="page">Business</h1>
-    <div class="seg" id="bizSeg">${tabs.map(([id, n]) =>
-      `<button data-bt="${id}" class="${view.bizTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <div id="bizTab"></div>`;
-  qsa('[data-bt]').forEach(b => b.onclick = () => { view.bizTab = b.dataset.bt; render(); });
-  ({ story: bizStory, group: bizGroup, finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
+    <button class="card rank rank-link" id="hubRank">
+      <div class="rank-top"><span>What you are</span><b>${esc(rk.name)}</b></div>
+      <div class="rank-v">${big(x.value)}<em>${E.finished ? 'The story is done' : `Chapter ${chapterNo()} of ${Em.CHAPTERS.length} · ${esc(ch.title)}`}</em></div>
+      ${rk.next ? `<div class="meter"><i style="width:${Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)).toFixed(0)}%"></i></div>
+        <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
+    </button>
+    <div class="tiles">
+      ${tile('story', 'news', 'Story', E.finished ? 'Finished' : `${Em.monthsLeft(G)} mo left`, !E.finished && Em.monthsLeft(G) <= 1 ? 'warn' : '')}
+      ${tile('group', 'biz', 'Group', Em.chapterAt(G, 'branch')
+        ? (noMgr ? `${noMgr} without a manager` : `${x.branches} branch${x.branches === 1 ? '' : 'es'} · ${big(x.monthly)}/mo`)
+        : 'Chapter 3', Em.chapterAt(G, 'branch') ? (noMgr ? 'warn' : '') : 'dim')}
+      ${tile('finance', 'bank', 'Books', `${big(x.worth)} net`)}
+      ${tile('location', 'car', 'Pitch', `${esc(S.pitch(G).name)} · ${S.slots(G)}`)}
+      ${tile('hr', 'hr', 'Staff', K.can(G, 'staff') ? `${staff} on the payroll` : 'Locked', K.can(G, 'staff') ? '' : 'dim')}
+      ${tile('shop', 'shop', 'ProShop', K.can(G, 'proshop') ? `${Object.keys(G.owns).filter(k => G.owns[k]).length} of ${S.PROSHOP.length} owned` : 'Locked', K.can(G, 'proshop') ? '' : 'dim')}
+      ${tile('property', 'house', 'Property', K.can(G, 'property') ? `${G.property.length} owned` : 'Locked', K.can(G, 'property') ? '' : 'dim')}
+    </div>`;
+  qsa('[data-biz]').forEach(b => b.onclick = () => {
+    Snd.tap();
+    const id = b.dataset.biz;
+    if (id === 'hr' || id === 'shop') go(id); else openBiz(id);
+  });
+  $('hubRank').onclick = () => { Snd.tap(); openBiz('story'); };
 }
 
 function bizFinance() {
@@ -1347,13 +1412,6 @@ function bizStory() {
   const crane = E.crane;
   const toNext = rk.next ? Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)) : 100;
   $('bizTab').innerHTML = `
-    <div class="card rank">
-      <div class="rank-top"><span>What you are</span><b>${esc(rk.name)}</b></div>
-      <div class="rank-v">${big(x.value)}<em>group value</em></div>
-      ${rk.next ? `<div class="meter"><i style="width:${toNext.toFixed(0)}%"></i></div>
-        <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
-    </div>
-
     ${E.finished ? `<div class="card chapter">
         <div class="card-h">The end of the story <b>8/8</b></div>
         <p class="ch-p">Crane Motor Group is yours. Nothing is stopping you now except
@@ -1451,7 +1509,7 @@ function bizGroup() {
       <p style="color:var(--accent);font-weight:700">Opens in chapter 3 of the story</p>
       <button class="cta ghost-cta" id="toStory" style="margin:0"><span class="cta-main">OPEN THE STORY</span></button>
     </div>`;
-    $('toStory').onclick = () => { view.bizTab = 'story'; render(); };
+    $('toStory').onclick = () => openBiz('story');
     return;
   }
   const x = S.groupNumbers(G);
@@ -1670,7 +1728,7 @@ function openSheet() {
     const r = S.openBranch(G, o.city, o.format, o.mgr);
     if (!r.ok) return toast(r.reason === 'cash' ? `Needs ${big(r.need)}.` : 'Cannot open there.', 'bad');
     closeSheet(); Snd.hammer(true); toast(`${r.branch.name} is open.`, 'good');
-    view.bizTab = 'group'; save(); render();
+    save(); openBiz('group');
   };
 }
 
@@ -1811,6 +1869,17 @@ function renderShop() {
    Profile — how you are doing and how you are holding up
    ====================================================================== */
 
+function skillsDoor() {
+  const levels = Object.values(G.skills).reduce((a, n) => a + n, 0);
+  const can = K.SKILLS.filter(s => (G.skills[s.id] || 0) < K.MAX_LEVEL
+    && G.cash >= K.levelCost(s, G.skills[s.id] || 0)).length;
+  return `<button class="skills-door" id="toSkillsP">
+    <i class="tile-ic">${glyph('star')}</i>
+    <div><b>Skills</b><span>${levels} of ${K.SKILLS.length * K.MAX_LEVEL} levels${can ? ` · <em>${can} you can afford</em>` : ''}</span></div>
+    <span class="chev"></span>
+  </button>`;
+}
+
 function renderProfile() {
   const cond = C.howYouAre(G);
   const hrs = C.hoursOpen(G.clock);
@@ -1818,11 +1887,8 @@ function renderProfile() {
   const got = G.badges.length;
 
   $('profileBody').innerHTML = `
-    <h1 class="page">Profile</h1>
-    <button class="card rank rank-link" id="toStoryP">
-      <div class="rank-top"><span>What you are</span><b>${esc(S.rank(G).name)}</b></div>
-      <div class="rank-v">${big(S.groupValue(G))}<em>group value · chapter ${chapterNo()} of ${Em.CHAPTERS.length}</em></div>
-    </button>
+    <h1 class="page">You</h1>
+    ${skillsDoor()}
 
     <div class="card">
       <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>

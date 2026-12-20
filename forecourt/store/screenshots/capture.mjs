@@ -34,7 +34,7 @@ const shot = async name => {
   await page.screenshot({ path: path.join(here, `raw-${name}.png`) });
   console.log('  ', name);
 };
-const tab = async t => { await page.click(`[data-tab="${t}"]`); await page.waitForTimeout(420); };
+const tab = async t => { await page.evaluate(t => window.__game.go(t), t); await page.waitForTimeout(420); };
 
 // Toasts are for the player, not for the App Store: a screenshot with a
 // passing notification half over the content looks like a bug report.
