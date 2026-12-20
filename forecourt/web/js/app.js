@@ -1423,7 +1423,7 @@ function shopSheet() {
     ${Pay.privacyChoices() ? '<button class="ghost" id="shopPrivacy" style="margin-top:8px">Advert privacy choices</button>' : ''}
     <p class="hint-line" style="margin:12px 2px 0">Payment is taken by Apple. Investors are spent in this game
       and cannot be restored; No Ads and the Dealer Pass come back on any iPhone signed in to the same Apple ID.
-      <a href="https://www.naoberuky.com/dev/privacy" target="_blank" rel="noopener">Privacy policy</a></p>`);
+      <a href="https://xdudash.github.io/GoApps-Lab/forecourt/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
   qsa('[data-buy]').forEach(b => b.onclick = async () => {
     const key = b.dataset.buy;
     b.disabled = true; b.textContent = '…';
