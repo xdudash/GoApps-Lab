@@ -3540,6 +3540,13 @@ const tap = () => { haptic('select'); tone(440, 0.04, 'triangle', 0.04); };
    - every advert they do ask for (rewarded) is optional, and with the Dealer
      Pass the reward is given without one. */
 
+/**
+ * Version 1.0 ships without adverts: the AdMob account is not connected yet.
+ * With this off there are no advert buttons, no adverts between sales, and
+ * the shop sells only the investors. Turning it on brings all of it back.
+ */
+const ADS_ON = false;
+
 const PRODUCTS = {
   noads:   { id: 'com.worldwork.forecourt.noads',          name: 'No Ads',
              blurb: 'No adverts between sales, ever. The ones you choose to watch stay.' },
@@ -3638,7 +3645,7 @@ let salesSince = 0;
 /** Called after a sale. Shows an advert only if every rule above allows one. */
 function afterSale() {
   salesSince++;
-  if (adFree()) return;
+  if (!ADS_ON || adFree()) return;
   const now = Date.now();
   if (now - started < 10 * 60 * 1000) return;
   if (now - lastInterstitial < 4 * 60 * 1000) return;
@@ -5313,7 +5320,7 @@ const C = { DAY_NAMES, MONTHS, SHORT_MONTHS, monthLength, newClock, stamp, advan
 const K = { CATEGORIES, SKILLS, SKILL_BY_ID, MAX_LEVEL, levelCost, value, has, unlockList, newSkills, GATES, can, gateNote };
 const E = { bigMoney, monthIndex, FORMATS, FORMAT_BY_ID, stockCapital, openCost, branchAssets, managerWage, managerPull, refreshManagers, HEAD_OFFICE, HQ_BY_ID, FRANCHISES, FRANCHISE_BY_MAKE, CRANE_START, cranePressure, CHAPTERS, CHAPTER_BY_ID, RANKS, rankOf, newEmpire, chapter, chapterAt, formatOpen, hqOpen, monthsLeft, branchForecast, monthEnd, chapterLate, checkChapter, emGroupValue, monthlyRun, emOpenBranch, emHireManager, upgradeCost, emUpgradeBranch, emSellBranch, sellBack, franchiseFor, emSignFranchise, emBuyHQ, emFloatGroup, cranePrice, shareRoom, emBuyCrane };
 const Snd = { unlock, setEnabled, haptic, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
-const Pay = { PRODUCTS, native, hasPass, adFree, priceOf, onChange, privacyChoices, openPrivacy, rewarded, afterSale, purchase, restorePurchases, nativeHello };
+const Pay = { ADS_ON, PRODUCTS, native, hasPass, adFree, priceOf, onChange, privacyChoices, openPrivacy, rewarded, afterSale, purchase, restorePurchases, nativeHello };
 const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, branchValue, netWorth, groupNumbers, groupValue, rank, storyCheck, openBranch, hireManager, upgradeBranch, sellBranch, signFranchise, buyHQ, floatGroup, buyCrane, forecast, rewardRest, rewardRush, bonusAmount, bonusReady, rewardBonus, monthBoost, rewardMonth, investorAmount, grantInvestor, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, restingUntil, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, empire: E, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
 
 /* ---- app.js, in a scope of its own ---- */
@@ -5658,7 +5665,7 @@ function renderVehicles() {
             <div class="meter"><i style="width:${(100 * (1 - left / Math.max(1, i.hours))).toFixed(0)}%"></i></div>
           </div>
           <div class="car-price"><b>${C.span(left)}</b><span>to go</span>
-            ${left > 1 ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
+            ${left > 1 && Pay.ADS_ON ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
         </div>`; }).join('')}` : ''}
 
     ${inBay.length ? `<div class="card-h">In the bay</div>
@@ -6695,7 +6702,7 @@ function bizProperty() {
    ====================================================================== */
 
 /** A button that offers a reward for an advert, or for nothing with the Pass. */
-const adBtn = (id, title, sub, extra = '') => `<button class="ad-btn" id="${id}" ${extra}>
+const adBtn = (id, title, sub, extra = '') => !Pay.ADS_ON ? '' : `<button class="ad-btn" id="${id}" ${extra}>
     <i class="ad-play"></i><span class="ad-t"><b>${title}</b><em>${sub}</em></span>
     <span class="ad-tag">${Pay.hasPass() ? 'Free' : 'Watch'}</span></button>`;
 
@@ -6716,7 +6723,7 @@ async function watchFor(placement, give) {
 function shopDoor() {
   return `<button class="skills-door shop-door" id="toShop">
     <i class="tile-ic">${glyph('handshake')}</i>
-    <div><b>Shop</b><span>${Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
+    <div><b>Shop</b><span>${!Pay.ADS_ON ? 'Investors, when you want to go faster' : Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
     <span class="chev"></span>
   </button>`;
 }
@@ -6734,15 +6741,14 @@ function shopSheet() {
   };
   sheet(`<h3>Shop</h3>
     <p class="sheet-sub">Everything here helps you get there sooner. Nothing here is the only way there.</p>
-    ${row('pass', Pay.hasPass())}
-    ${row('noads', Pay.adFree())}
+    ${Pay.ADS_ON ? row('pass', Pay.hasPass()) + row('noads', Pay.adFree()) : ''}
     ${row('small', false)}
     ${row('large', false)}
-    <button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>
+    ${Pay.ADS_ON ? '<button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>' : ''}
     ${Pay.privacyChoices() ? '<button class="ghost" id="shopPrivacy" style="margin-top:8px">Advert privacy choices</button>' : ''}
     <p class="hint-line" style="margin:12px 2px 0">Payment is taken by Apple. Investors are spent in this game
-      and cannot be restored; No Ads and the Dealer Pass come back on any iPhone signed in to the same Apple ID.
-      <a href="https://xdudash.github.io/GoApps-Lab/forecourt/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
+      and cannot be restored.
+      <a href="https://www.naoberuky.com/dev/privacy/forecourt.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
   qsa('[data-buy]').forEach(b => b.onclick = async () => {
     const key = b.dataset.buy;
     b.disabled = true; b.textContent = '…';
@@ -6754,7 +6760,7 @@ function shopSheet() {
     else if (r.pending) toast('Waiting for approval.');
     save(); render(); shopSheet();
   });
-  $('shopRestore').onclick = async () => {
+  if ($('shopRestore')) $('shopRestore').onclick = async () => {
     const r = await Pay.restorePurchases();
     toast(r.restored ? 'Restored.' : 'Nothing to restore on this Apple ID.', r.restored ? 'good' : '');
     render(); shopSheet();

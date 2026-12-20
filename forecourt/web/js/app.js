@@ -339,7 +339,7 @@ function renderVehicles() {
             <div class="meter"><i style="width:${(100 * (1 - left / Math.max(1, i.hours))).toFixed(0)}%"></i></div>
           </div>
           <div class="car-price"><b>${C.span(left)}</b><span>to go</span>
-            ${left > 1 ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
+            ${left > 1 && Pay.ADS_ON ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
         </div>`; }).join('')}` : ''}
 
     ${inBay.length ? `<div class="card-h">In the bay</div>
@@ -1376,7 +1376,7 @@ function bizProperty() {
    ====================================================================== */
 
 /** A button that offers a reward for an advert, or for nothing with the Pass. */
-const adBtn = (id, title, sub, extra = '') => `<button class="ad-btn" id="${id}" ${extra}>
+const adBtn = (id, title, sub, extra = '') => !Pay.ADS_ON ? '' : `<button class="ad-btn" id="${id}" ${extra}>
     <i class="ad-play"></i><span class="ad-t"><b>${title}</b><em>${sub}</em></span>
     <span class="ad-tag">${Pay.hasPass() ? 'Free' : 'Watch'}</span></button>`;
 
@@ -1397,7 +1397,7 @@ async function watchFor(placement, give) {
 function shopDoor() {
   return `<button class="skills-door shop-door" id="toShop">
     <i class="tile-ic">${glyph('handshake')}</i>
-    <div><b>Shop</b><span>${Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
+    <div><b>Shop</b><span>${!Pay.ADS_ON ? 'Investors, when you want to go faster' : Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
     <span class="chev"></span>
   </button>`;
 }
@@ -1415,15 +1415,14 @@ function shopSheet() {
   };
   sheet(`<h3>Shop</h3>
     <p class="sheet-sub">Everything here helps you get there sooner. Nothing here is the only way there.</p>
-    ${row('pass', Pay.hasPass())}
-    ${row('noads', Pay.adFree())}
+    ${Pay.ADS_ON ? row('pass', Pay.hasPass()) + row('noads', Pay.adFree()) : ''}
     ${row('small', false)}
     ${row('large', false)}
-    <button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>
+    ${Pay.ADS_ON ? '<button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>' : ''}
     ${Pay.privacyChoices() ? '<button class="ghost" id="shopPrivacy" style="margin-top:8px">Advert privacy choices</button>' : ''}
     <p class="hint-line" style="margin:12px 2px 0">Payment is taken by Apple. Investors are spent in this game
-      and cannot be restored; No Ads and the Dealer Pass come back on any iPhone signed in to the same Apple ID.
-      <a href="https://xdudash.github.io/GoApps-Lab/forecourt/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
+      and cannot be restored.
+      <a href="https://www.naoberuky.com/dev/privacy/forecourt.html" target="_blank" rel="noopener">Privacy policy</a></p>`);
   qsa('[data-buy]').forEach(b => b.onclick = async () => {
     const key = b.dataset.buy;
     b.disabled = true; b.textContent = '…';
@@ -1435,7 +1434,7 @@ function shopSheet() {
     else if (r.pending) toast('Waiting for approval.');
     save(); render(); shopSheet();
   });
-  $('shopRestore').onclick = async () => {
+  if ($('shopRestore')) $('shopRestore').onclick = async () => {
     const r = await Pay.restorePurchases();
     toast(r.restored ? 'Restored.' : 'Nothing to restore on this Apple ID.', r.restored ? 'good' : '');
     render(); shopSheet();

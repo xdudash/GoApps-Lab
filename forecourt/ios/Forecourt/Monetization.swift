@@ -12,9 +12,11 @@
 import UIKit
 import WebKit
 import StoreKit
+#if ADS
 import AppTrackingTransparency
 import GoogleMobileAds
 import UserMessagingPlatform
+#endif
 
 /// Everything that changes when the app goes from test adverts to real ones.
 /// The IDs below are Google's public test IDs: they show test adverts and
@@ -35,15 +37,17 @@ enum StoreConfig {
 }
 
 @MainActor
-final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDelegate {
+final class Monetization: NSObject, WKScriptMessageHandler {
 
     static let shared = Monetization()
 
     weak var webView: WKWebView?
     weak var host: UIViewController?
 
+    #if ADS
     private var rewardedAd: RewardedAd?
     private var interstitialAd: InterstitialAd?
+    #endif
     private var adsStarted = false
     private var loadingRewarded = false
     private var loadingInterstitial = false
@@ -63,8 +67,12 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         self.webView = webView
         updates = Task { await self.listenForTransactions() }
         Task { await self.loadProducts(); await self.refreshEntitlements() }
+        #if ADS
         askForConsent()
+        #endif
     }
+
+    #if ADS
 
     /// Google's consent form where the law asks for one, then Apple's
     /// tracking prompt, then adverts.
@@ -103,9 +111,13 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         }
     }
 
+    #endif
+
     private func pushConsent() {
+        #if ADS
         let required = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
         send("window.ForecourtNative && ForecourtNative.consent({optionsRequired:\(required)})")
+        #endif
     }
 
     // MARK: - Messages from the page
@@ -120,9 +132,15 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
             pushPrices(); pushEntitlements(); pushConsent()
             reply(id, ["ok": true])
         case "rewarded":
+            #if ADS
             showRewarded(id)
+            #else
+            reply(id, ["ok": false, "rewarded": false])
+            #endif
         case "interstitial":
+            #if ADS
             showInterstitial()
+            #endif
             reply(id, ["ok": true])
         case "buy":
             let product = body["product"] as? String ?? ""
@@ -130,10 +148,14 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         case "restore":
             Task { await self.restore(id) }
         case "privacy":
+            #if ADS
             guard let host else { reply(id, ["ok": false]); return }
             ConsentForm.presentPrivacyOptionsForm(from: host) { [weak self] _ in
                 Task { @MainActor in self?.pushConsent(); self?.reply(id, ["ok": true]) }
             }
+            #else
+            reply(id, ["ok": true])
+            #endif
         default:
             reply(id, ["ok": false])
         }
@@ -143,6 +165,7 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
 
     private var adFree: Bool { owned.contains(StoreConfig.noAds) || owned.contains(StoreConfig.pass) }
 
+    #if ADS
     private func loadRewarded() {
         guard adsStarted, rewardedAd == nil, !loadingRewarded else { return }
         loadingRewarded = true
@@ -212,6 +235,8 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         }
     }
 
+    #endif
+
     // MARK: - Purchases
 
     private func loadProducts() async {
@@ -230,7 +255,9 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         }
         owned = now
         pushEntitlements()
+        #if ADS
         if adFree { interstitialAd = nil }
+        #endif
     }
 
     private func listenForTransactions() async {
@@ -301,3 +328,7 @@ final class Monetization: NSObject, WKScriptMessageHandler, FullScreenContentDel
         return s
     }
 }
+
+#if ADS
+extension Monetization: FullScreenContentDelegate {}
+#endif

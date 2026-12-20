@@ -14,6 +14,13 @@
    - every advert they do ask for (rewarded) is optional, and with the Dealer
      Pass the reward is given without one. */
 
+/**
+ * Version 1.0 ships without adverts: the AdMob account is not connected yet.
+ * With this off there are no advert buttons, no adverts between sales, and
+ * the shop sells only the investors. Turning it on brings all of it back.
+ */
+export const ADS_ON = false;
+
 export const PRODUCTS = {
   noads:   { id: 'com.worldwork.forecourt.noads',          name: 'No Ads',
              blurb: 'No adverts between sales, ever. The ones you choose to watch stay.' },
@@ -112,7 +119,7 @@ let salesSince = 0;
 /** Called after a sale. Shows an advert only if every rule above allows one. */
 export function afterSale() {
   salesSince++;
-  if (adFree()) return;
+  if (!ADS_ON || adFree()) return;
   const now = Date.now();
   if (now - started < 10 * 60 * 1000) return;
   if (now - lastInterstitial < 4 * 60 * 1000) return;

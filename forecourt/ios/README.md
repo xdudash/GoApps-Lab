@@ -73,3 +73,14 @@ starting at the bottom does not pull up the home indicator.
       cleaner line than a finger, and the star thresholds were set with a mouse
 - [ ] Sound plays after the first tap, and stars survive force-quitting
 - [ ] `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` raised if this is a resubmission
+
+## Adverts (off in 1.0)
+
+Version 1.0 ships without AdMob. To turn adverts on in an update:
+1. `web/js/monet.js`: `ADS_ON = true`.
+2. Add the Swift packages `swift-package-manager-google-mobile-ads` (12.x, product GoogleMobileAds)
+   and `swift-package-manager-google-user-messaging-platform` (3.x, product GoogleUserMessagingPlatform)
+   to the Forecourt target, and add `ADS` to Swift Active Compilation Conditions.
+3. Info.plist: `GADApplicationIdentifier` (the AdMob app ID), `NSUserTrackingUsageDescription`,
+   and Google's `SKAdNetworkItems` list (commit 044787e has all three).
+4. `Monetization.swift`: put the real ad unit IDs in `AdConfig`.
