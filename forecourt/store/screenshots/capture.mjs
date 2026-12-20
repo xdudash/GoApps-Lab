@@ -266,5 +266,48 @@ await page.evaluate(() => {
 await page.waitForTimeout(450);
 await shot('13-badges');
 
+/* ------------------------------------------------- 14. the story begins */
+await page.evaluate(() => {
+  const { G, render } = window.__game;
+  document.getElementById('sheetWrap').hidden = true;
+  G.empire.letter = 'crane'; render();
+});
+await page.waitForTimeout(500);
+await page.evaluate(() => { const s = document.getElementById('sheet'); if (s) s.scrollTop = 0; });
+await shot('14-letter');
+await page.evaluate(() => { window.__game.G.empire.letter = null; document.getElementById('sheetWrap').hidden = true; });
+
+/* ---------------------------------------------- 15. the group, years on */
+await page.evaluate(() => {
+  const { G, S, view, render } = window.__game;
+  const E = G.empire, Em = S.empire;
+  E.chapter = 5; E.letter = null;
+  E.done = ['yard', 'crane', 'branch', 'three', 'badge'].map(id => ({ id, month: 0, late: 0 }));
+  E.crane.started = true; E.crane.cities = ['dunfel', 'lindow']; E.crane.pressure = 0.11;
+  G.rep = 84; G.cash = 2.6e7;
+  const plan = [['oster', 'super', 'brecken'], ['stram', 'super', 'halvard'], ['verne', 'showroom', 'sunjo'],
+    ['vossen', 'showroom', 'daiko'], ['carnow', 'showroom', null], ['marden', 'lot', null], ['holt', 'lot', null]];
+  Object.assign(G.skills, { mgmt: Math.max(G.skills.mgmt || 0, 8), logi: Math.max(G.skills.logi || 0, 5), prop: Math.max(G.skills.prop || 0, 2) });
+  let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [city, fmt, fr] of plan) {
+    Em.refreshManagers(E, rng, 0.35);
+    const best = [...E.pool].sort((a, b) => b.stars - a.stars)[0];
+    const r = S.openBranch(G, city, fmt, best && best.id);
+    if (r.ok && fr) S.signFranchise(G, r.branch.id, fr);
+  }
+  for (const id of ['buying', 'marketing', 'audit', 'academy']) S.buyHQ(G, id);
+  for (const b of E.branches) b.last = S.forecast(G, b).net;
+  E.history = [612000, 655000, 701000];
+  E.letter = null;
+  G.cash = 3.2e6;
+  document.getElementById('sheetWrap').hidden = true;
+  view.tab = 'business'; view.deep = 'biz'; view.bizTab = 'group'; render();
+});
+await page.waitForTimeout(500);
+await shot('15-group');
+await page.evaluate(() => { const { view, render } = window.__game; view.deep = null; render(); });
+await page.waitForTimeout(400);
+await shot('16-hub');
+
 console.log(problems.length ? 'page errors: ' + problems.slice(0, 3).join(' | ') : 'no page errors');
 await browser.close();

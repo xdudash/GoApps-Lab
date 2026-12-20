@@ -7,7 +7,7 @@ Forecourt: Car Dealer
 The advert is not the car. Read the paperwork.
 
 ## Promotional text
-The clock says 47,400. The records say 64,500. It is fifty pounds to find out.
+Ray left you a yard with four spaces. Victor Crane wants it. Build a motor group big enough to buy him instead.
 
 ## Description
 
@@ -43,6 +43,17 @@ whether that is true.
 - Every answer is checked against the car. Claiming something you cannot show
   costs more than saying nothing
 
+**Then it gets big**
+- Eight chapters, each a letter and a deadline: Ray's yard, Victor Crane's
+  offer, a second gate, three towns, the badge over the door, ten flags, the
+  stock market, and the takeover
+- Crane takes more of your customers every month you stand still, and every
+  deadline you miss puts him in another town
+- Branches in fourteen towns, from a ten-car lot to a four-hundred-car motor
+  village, each run by a manager you choose — and he will try to poach them
+- A head office, eight manufacturer franchises, flotation, and a rank for a
+  billion pounds
+
 **And there is a business behind it**
 - Six ways to get a car home, from a train ticket and a long drive to a freight
   forwarder. The cheap ones cost you the day
@@ -57,7 +68,7 @@ No energy timers. No crates. The clock runs in hours, and it is the only
 currency that matters.
 
 ## Keywords
-car dealer,dealership,tycoon,business sim,used cars,trade,idle,management,auction,garage,flip,haggle
+car dealer,dealership,tycoon,business sim,used cars,empire,story,management,garage,flip,haggle,franchise
 
 ## ASO notes
 

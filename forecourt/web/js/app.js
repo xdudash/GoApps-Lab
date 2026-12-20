@@ -1616,7 +1616,7 @@ function branchRow(b) {
     <div class="br-ic ${b.format}">${glyph(b.format === 'lot' ? 'car' : 'house')}</div>
     <div class="br-main">
       <div class="br-name">${esc(b.name)}${fr ? `<span class="tag accent">${esc(fr.name)}</span>` : ''}</div>
-      <div class="br-spec">${esc(f.name)} · ${f.slots} cars · ${b.manager ? `${esc(b.manager.name)} ${stars(b.manager.stars)}` : '<b style="color:var(--bad)">No manager</b>'}</div>
+      <div class="br-spec">${esc(f.name)} · ${b.manager ? `${esc(b.manager.name)} ${stars(b.manager.stars)}` : '<b style="color:var(--bad)">No manager</b>'}</div>
       ${b.lastEvent ? `<div class="br-ev">${esc(b.lastEvent)}</div>` : ''}
     </div>
     <div class="br-v"><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${big(net)}</b>

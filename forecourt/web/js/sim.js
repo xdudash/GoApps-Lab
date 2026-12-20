@@ -212,7 +212,7 @@ export function groupNumbers(S) {
 export const groupValue = S => E.emGroupValue(S, netWorth(S));
 export const rank = S => E.rankOf(groupValue(S));
 /** Run after anything the player does that might finish a chapter. */
-export const storyCheck = S => E.checkChapter(S, groupHelp);
+export const storyCheck = S => { checkBadges(S); return E.checkChapter(S, groupHelp); };
 export const openBranch = (S, city, format, mgr) => {
   const r = E.emOpenBranch(S, city, format, mgr, groupHelp); storyCheck(S); return r; };
 export const hireManager = (S, b, m) => E.emHireManager(S, b, m, groupHelp);
@@ -1522,7 +1522,24 @@ export const BADGES = [
   { id: 'tenCar',  name: 'Ten on the pitch', want: 'Hold ten cars at once',        cash: 1800, test: S => S.stats.mostStock >= 10 },
   { id: 'staff3',  name: 'A team',           want: 'Three on the payroll',         cash: 1600, test: S => Object.keys(S.staff).length >= 3 },
   { id: 'landlord',name: 'Other income',     want: 'Own a property',               cash: 2000, test: S => S.property.length >= 1 },
-  { id: 'hundred', name: 'Six figures',      want: 'Reach £100,000 net worth',     cash: 6000, test: S => netWorth(S) >= 100000 }
+  { id: 'hundred', name: 'Six figures',      want: 'Reach £100,000 net worth',     cash: 6000, test: S => netWorth(S) >= 100000 },
+  // the group: the shelf has to keep going after the yard stops being the business
+  { id: 'gate2',   name: 'A second gate',    want: 'Open a branch',                cash: 5000,  test: S => S.empire.branches.length >= 1 },
+  { id: 'five',    name: 'Five towns',       want: 'Run five branches',            cash: 20000, test: S => S.empire.branches.length >= 5 },
+  { id: 'fourteen',name: 'Every town',       want: 'A branch in all fourteen towns', cash: 250000, test: S => S.empire.branches.length >= 14 },
+  { id: 'starMgr', name: 'Five stars',       want: 'A five-star manager',          cash: 15000, test: S => S.empire.branches.some(b => b.manager && b.manager.stars >= 5) },
+  { id: 'badge1',  name: 'Over the door',    want: 'Sign a franchise',             cash: 40000, test: S => S.empire.branches.some(b => b.franchise) },
+  { id: 'german',  name: 'The German brands', want: 'Sign Brecken or Arden',       cash: 150000, test: S => S.empire.branches.some(b => b.franchise === 'brecken' || b.franchise === 'arden') },
+  { id: 'avanti',  name: 'Red cars',         want: 'Sign Avanti',                  cash: 400000, test: S => S.empire.branches.some(b => b.franchise === 'avanti') },
+  { id: 'village', name: 'A motor village',  want: 'Build a motor village',        cash: 300000, test: S => S.empire.branches.some(b => b.format === 'village') },
+  { id: 'hq',      name: 'Head office',      want: 'Every head-office team',       cash: 500000, test: S => E.HEAD_OFFICE.every(h => S.empire.hq[h.id]) },
+  { id: 'million', name: 'Seven figures',    want: 'A group worth £1 million',     cash: 25000, test: S => groupValue(S) >= 1e6 },
+  { id: 'tenM',    name: 'Eight figures',    want: 'A group worth £10 million',    cash: 200000, test: S => groupValue(S) >= 1e7 },
+  { id: 'monthM',  name: 'A million a month', want: 'Make £1m in one month',       cash: 250000, test: S => S.empire.history.some(n => n >= 1e6) },
+  { id: 'bell',    name: 'The bell',         want: 'Float the group',              cash: 0,     test: S => S.empire.floated },
+  { id: 'crane',   name: 'Crane is yours',   want: 'Buy Crane Motor Group',        cash: 0,     test: S => S.empire.crane.bought },
+  { id: 'hundredM',name: 'Nine figures',     want: 'A group worth £100 million',   cash: 2e6,   test: S => groupValue(S) >= 1e8 },
+  { id: 'billion', name: 'A billion',        want: 'A group worth £1 billion',     cash: 0,     test: S => groupValue(S) >= 1e9 }
 ];
 
 export function checkBadges(S) {
