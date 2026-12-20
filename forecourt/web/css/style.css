@@ -743,3 +743,38 @@ b.good,.br-v .good,.figures b.good{color:var(--go)} b.bad,.figures b.bad{color:v
 .skills-door em{font-style:normal;color:var(--go);font-weight:800}
 .chev{width:9px;height:9px;border-right:2.2px solid var(--faint);border-top:2.2px solid var(--faint);transform:rotate(45deg);margin-right:4px}
 .rank-link{margin-bottom:0}
+
+/* ================================================ adverts you choose, and the shop */
+.ad-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;font:inherit;color:inherit;
+  background:linear-gradient(135deg,#FFF4EC,#FFE7D6);border:1px solid rgba(242,89,31,.28);border-radius:15px;
+  padding:11px 12px;margin:10px 0 0}
+.ad-btn:active{transform:scale(.985)}
+.ad-play{width:30px;height:30px;border-radius:50%;background:var(--accent);flex:0 0 auto;position:relative}
+.ad-play::after{content:'';position:absolute;left:12px;top:9px;border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.ad-t{flex:1;min-width:0} .ad-t b{display:block;font-size:14px;font-weight:800}
+.ad-t em{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+.ad-tag{font-size:11px;font-weight:800;color:var(--accent);background:#fff;border-radius:99px;padding:4px 9px}
+.ad-mini{display:inline-flex;align-items:center;gap:4px;margin-top:5px;border:0;border-radius:99px;
+  background:var(--accent);color:#fff;font:800 11px/1 inherit;font-family:inherit;padding:5px 9px 5px 5px}
+.ad-mini .ad-play{width:16px;height:16px;background:#fff}
+.ad-mini .ad-play::after{left:6px;top:4px;border-left:6px solid var(--accent);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.shut-card{border:1.5px solid var(--bad)}
+.shop-door .tile-ic{background:#FFF1D6} .shop-door .tile-ic .glyph-ic{background:#E9A21B}
+.shop-item{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line2);
+  border-radius:15px;padding:12px;margin-bottom:8px}
+.shop-item.best{border:1.5px solid var(--accent);background:#FFF8F3}
+.shop-flag{position:absolute;top:-9px;left:12px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 8px}
+.shop-main{flex:1;min-width:0} .shop-main b{display:block;font-size:14.5px}
+.shop-main span{font-size:12px;color:var(--muted);font-weight:600}
+.shop-owned{font-size:12px;font-weight:800;color:var(--go)}
+.shop-item .mini{min-width:72px}
+.fake-ad{position:fixed;inset:0;z-index:9000;background:rgba(10,9,7,.88);display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.fake-ad.on{opacity:1}
+.fake-ad-box{width:min(320px,82vw);background:#fff;border-radius:20px;padding:22px 20px;text-align:center}
+.fake-ad-box span{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fake-ad-box b{display:block;font-size:18px;margin:8px 0 14px}
+.fake-ad-box small{display:block;font-size:11.5px;color:var(--muted);margin-top:12px}
+.fake-ad-bar{display:block;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.fake-ad-bar em{display:block;height:100%;width:0;background:var(--accent);animation:adbar 3s linear forwards}
+@keyframes adbar{to{width:100%}}

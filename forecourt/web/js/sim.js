@@ -224,6 +224,73 @@ export const buyHQ = (S, id) => E.emBuyHQ(S, id, groupHelp);
 export const floatGroup = S => { const r = E.emFloatGroup(S, groupValue(S), groupHelp); storyCheck(S); return r; };
 export const buyCrane = S => { const r = E.emBuyCrane(S, groupValue(S), groupHelp); storyCheck(S); return r; };
 export const forecast = (S, b) => E.branchForecast(S, b, CITY_BY_ID);
+
+/* ========================================================================
+   Rewards: what an advert the player chose to watch, or a purchase, gives.
+   Every one of them is something the game already lets you buy with time;
+   none of them is a thing you cannot get without paying.
+   ======================================================================== */
+
+/** A proper break: stress gone, energy full, and the gate open again. */
+export function rewardRest(S) {
+  S.stress = 0; S.energy = 100; S.burnDays = 0;
+  const shut = !!(S.restUntil && C.stamp(S.clock) < S.restUntil);
+  S.restUntil = null;
+  note(S, shut ? 'A day off did it. The gate opens in the morning.' : 'You took an hour off and came back sharp.', 'good');
+  return { ok: true, reopened: shut };
+}
+
+/** A car on the way turns up now. */
+export function rewardRush(S, id) {
+  const item = S.incoming.find(i => i.id === id && !i.here);
+  if (!item) return { ok: false };
+  item.arriveAt = C.stamp(S.clock);
+  return { ok: true };
+}
+
+/** Once a day: a sponsor's cheque, sized to the business so it always matters. */
+export function bonusAmount(S) {
+  const worth = Math.max(0, netWorth(S));
+  const run = Math.max(0, E.monthlyRun(S));
+  const v = Math.max(1500, Math.min(worth * 0.04, 40000), run * 0.15);
+  return v >= 1e5 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
+}
+export const bonusReady = S => S.bonusDay !== Math.floor(C.stamp(S.clock) / 24);
+export function rewardBonus(S) {
+  if (!bonusReady(S)) return { ok: false };
+  const amount = bonusAmount(S);
+  S.cash += amount;
+  S.bonusDay = Math.floor(C.stamp(S.clock) / 24);
+  note(S, `Sponsor's cheque: ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
+
+/** Half as much again on the month the group just had, once per month. */
+export const monthBoost = S => {
+  const r = S.empire && S.empire.report;
+  return r && r.total > 0 && !r.boosted ? Math.round(r.total * 0.5) : 0;
+};
+export function rewardMonth(S) {
+  const amount = monthBoost(S);
+  if (!amount) return { ok: false };
+  S.cash += amount;
+  S.empire.report.boosted = true;
+  note(S, `A good month made better: ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
+
+/** An investor, bought in the shop: scaled to the business, never less than a floor. */
+export function investorAmount(S, size) {
+  const run = Math.max(0, E.monthlyRun(S));
+  return size === 'large' ? Math.max(80000, Math.round(run * 4 / 1000) * 1000)
+    : Math.max(20000, Math.round(run / 1000) * 1000);
+}
+export function grantInvestor(S, size) {
+  const amount = investorAmount(S, size);
+  S.cash += amount;
+  note(S, `An investor put in ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
 export const monthlyBills = S => pitch(S).rent
   + Object.keys(S.staff).filter(k => S.staff[k]).reduce((a, k) => a + STAFF_BY_ID[k].wage, 0)
   + Object.keys(S.owns).filter(k => S.owns[k] && FLEET_UPKEEP[k]).reduce((a, k) => a + FLEET_UPKEEP[k], 0)

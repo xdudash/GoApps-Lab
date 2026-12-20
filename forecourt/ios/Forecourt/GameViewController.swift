@@ -37,6 +37,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         // handler weakly, because the content controller retains whatever it
         // is given and would otherwise keep this view controller alive forever.
         config.userContentController.add(WeakMessageProxy(Haptics.shared), name: "haptic")
+        // Adverts and purchases: see Monetization.swift.
+        config.userContentController.add(WeakMessageProxy(Monetization.shared), name: "store")
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -56,6 +58,15 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         super.viewDidLoad()
         view.backgroundColor = backdrop
         webView.load(URLRequest(url: AppSchemeHandler.start))
+    }
+
+    private var started = false
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // Consent and tracking prompts need a view controller that is on screen.
+        guard !started else { return }
+        started = true
+        Monetization.shared.start(from: self, webView: webView)
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }

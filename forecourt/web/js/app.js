@@ -12,6 +12,7 @@ import { KIT_BY_ID, GROUPS, headlineKit } from './kit.js';
 import { specLine, shortSpec, gearboxOf, driveOf, fuelOf, powerOf } from './spec.js';
 import { paintCar } from './art.js';
 import * as Snd from './audio.js';
+import * as Pay from './monet.js';
 import { carTitle, carName } from './cars.js';
 import { FAULT_BY_ID, SEGMENTS } from './data.js';
 import { summarise, mileageCheck } from './history.js';
@@ -40,6 +41,8 @@ const view = {
    Boot
    ====================================================================== */
 
+let lastSold = -1;
+
 function boot() {
   const saved = localStorage.getItem(SAVE);
   if (saved) {
@@ -53,7 +56,9 @@ function boot() {
   go(view.tab);
   setInterval(save, 8000);
   window.addEventListener('beforeunload', save);
-  window.__game = { get G() { return G; }, S, K, C, go, render, view };
+  Pay.onChange(() => { if ($('sheetWrap').hidden) render(); });
+  Pay.nativeHello();
+  window.__game = { get G() { return G; }, S, K, C, go, render, view, Pay };
 }
 
 function save() {
@@ -113,6 +118,9 @@ function render() {
   const toStory = () => { Snd.tap(); openBiz('story'); };
   if ($('storyGo')) $('storyGo').onclick = toStory;
   if ($('toSkillsP')) $('toSkillsP').onclick = () => { Snd.tap(); go('skills'); };
+  wireAds();
+  if (G.stats.sold > lastSold) { if (lastSold >= 0) Pay.afterSale(); }
+  lastSold = G.stats.sold;
   nativise();
   maybeLetter();
   const scroll = document.querySelector('.screen.on .scroll');
@@ -299,6 +307,9 @@ function renderVehicles() {
 
   $('vehiclesBody').innerHTML = `
     <h1 class="page">Vehicles</h1>
+    ${S.restingUntil(G) ? `<div class="card shut-card"><div class="card-h">The gate is shut <b>${S.restingUntil(G)} day${S.restingUntil(G) > 1 ? 's' : ''}</b></div>
+      <p class="ch-p">Too many long days. You cannot face it, and nobody gets through a locked gate.</p>
+      ${adBtn('adRest', 'Take a proper day off', 'Open again in the morning, stress gone')}</div>` : ''}
     ${G.empire.chapter >= 1 ? storyLine() : stepsCard(true) || storyLine()}
     <div class="figures">
       <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
@@ -327,7 +338,8 @@ function renderVehicles() {
             <div class="car-spec">${esc(i.methodName)} from ${esc(i.from.name)}</div>
             <div class="meter"><i style="width:${(100 * (1 - left / Math.max(1, i.hours))).toFixed(0)}%"></i></div>
           </div>
-          <div class="car-price"><b>${C.span(left)}</b><span>to go</span></div>
+          <div class="car-price"><b>${C.span(left)}</b><span>to go</span>
+            ${left > 1 ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
         </div>`; }).join('')}` : ''}
 
     ${inBay.length ? `<div class="card-h">In the bay</div>
@@ -1216,6 +1228,7 @@ function renderBusiness() {
       ${rk.next ? `<div class="meter"><i style="width:${Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)).toFixed(0)}%"></i></div>
         <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
     </button>
+    ${S.bonusReady(G) ? adBtn('adBonus', `Sponsor's cheque · ${big(S.bonusAmount(G))}`, 'Once a day, sized to the business') : ''}
     <div class="tiles">
       ${tile('story', 'news', 'Story', E.finished ? 'Finished' : `${Em.monthsLeft(G)} mo left`, !E.finished && Em.monthsLeft(G) <= 1 ? 'warn' : '')}
       ${tile('group', 'biz', 'Group', Em.chapterAt(G, 'branch')
@@ -1357,6 +1370,89 @@ function bizProperty() {
 /* ======================================================================
    HR
    ====================================================================== */
+
+/* ======================================================================
+   Adverts the player chooses, and the shop
+   ====================================================================== */
+
+/** A button that offers a reward for an advert, or for nothing with the Pass. */
+const adBtn = (id, title, sub, extra = '') => `<button class="ad-btn" id="${id}" ${extra}>
+    <i class="ad-play"></i><span class="ad-t"><b>${title}</b><em>${sub}</em></span>
+    <span class="ad-tag">${Pay.hasPass() ? 'Free' : 'Watch'}</span></button>`;
+
+let watching = false;
+/** Plays the advert, then gives the reward only if it was earned. */
+async function watchFor(placement, give) {
+  if (watching) return;
+  watching = true;
+  try {
+    const ok = await Pay.rewarded(placement);
+    if (!ok) { toast('No advert is ready. Try again in a minute.'); return; }
+    const r = give();
+    Snd.cash(); save(); render();
+    return r;
+  } finally { watching = false; }
+}
+
+function shopDoor() {
+  return `<button class="skills-door shop-door" id="toShop">
+    <i class="tile-ic">${glyph('star')}</i>
+    <div><b>Shop</b><span>${Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
+    <span class="chev"></span>
+  </button>`;
+}
+
+function shopSheet() {
+  const row = (key, owned) => {
+    const p = Pay.PRODUCTS[key];
+    const amount = key === 'small' ? S.investorAmount(G, 'small') : key === 'large' ? S.investorAmount(G, 'large') : 0;
+    return `<div class="shop-item ${owned ? 'owned' : ''} ${key === 'pass' ? 'best' : ''}">
+      ${key === 'pass' ? '<span class="shop-flag">Best value</span>' : ''}
+      <div class="shop-main"><b>${esc(p.name)}${amount ? ` · ${big(amount)}` : ''}</b><span>${esc(p.blurb)}</span></div>
+      ${owned ? '<span class="shop-owned">Yours</span>'
+        : `<button class="mini go" data-buy="${key}">${esc(Pay.priceOf(key) || (Pay.native() ? '…' : 'Test'))}</button>`}
+    </div>`;
+  };
+  sheet(`<h3>Shop</h3>
+    <p class="sheet-sub">Everything here helps you get there sooner. Nothing here is the only way there.</p>
+    ${row('pass', Pay.hasPass())}
+    ${row('noads', Pay.adFree())}
+    ${row('small', false)}
+    ${row('large', false)}
+    <button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>
+    ${Pay.privacyChoices() ? '<button class="ghost" id="shopPrivacy" style="margin-top:8px">Advert privacy choices</button>' : ''}
+    <p class="hint-line" style="margin:12px 2px 0">Payment is taken by Apple. Investors are spent in this game
+      and cannot be restored; No Ads and the Dealer Pass come back on any iPhone signed in to the same Apple ID.
+      <a href="https://www.naoberuky.com/dev/privacy" target="_blank" rel="noopener">Privacy policy</a></p>`);
+  qsa('[data-buy]').forEach(b => b.onclick = async () => {
+    const key = b.dataset.buy;
+    b.disabled = true; b.textContent = '…';
+    const r = await Pay.purchase(key);
+    if (r.ok && (r.key === 'small' || r.key === 'large')) {
+      const g = S.grantInvestor(G, r.key);
+      Snd.hammer(true); toast(`${big(g.amount)} in the account.`, 'good');
+    } else if (r.ok) { Snd.hammer(true); toast('Thank you.', 'good'); }
+    else if (r.pending) toast('Waiting for approval.');
+    save(); render(); shopSheet();
+  });
+  $('shopRestore').onclick = async () => {
+    const r = await Pay.restorePurchases();
+    toast(r.restored ? 'Restored.' : 'Nothing to restore on this Apple ID.', r.restored ? 'good' : '');
+    render(); shopSheet();
+  };
+  if ($('shopPrivacy')) $('shopPrivacy').onclick = () => Pay.openPrivacy();
+}
+
+/** Wires every advert button on whatever screen is showing. */
+function wireAds() {
+  if ($('adRest')) $('adRest').onclick = () => watchFor('rest', () => {
+    const r = S.rewardRest(G); toast(r.reopened ? 'The gate opens in the morning.' : 'Stress gone. Energy full.', 'good'); });
+  if ($('adBonus')) $('adBonus').onclick = () => watchFor('bonus', () => {
+    const r = S.rewardBonus(G); if (r.ok) toast(`${big(r.amount)} from the sponsor.`, 'good'); });
+  qsa('[data-rush]').forEach(b => b.onclick = e => { e.stopPropagation();
+    watchFor('rush', () => { S.rewardRush(G, b.dataset.rush); runTime(0.05); toast('It is here.', 'good'); }); });
+  if ($('toShop')) $('toShop').onclick = () => { Snd.tap(); shopSheet(); };
+}
 
 /* ======================================================================
    The story, and the group
@@ -1742,8 +1838,16 @@ function reportSheet() {
         <b class="${l.net >= 0 ? 'good' : 'bad'}">${l.net >= 0 ? '+' : ''}${big(l.net)}</b></div>`).join('')}
       <div class="kv total"><span>Into the account</span><b class="${r.total >= 0 ? 'good' : 'bad'}">${r.total >= 0 ? '+' : ''}${big(r.total)}</b></div>
     </div>
-    <button class="cta" id="repOk"><span class="cta-main">GOOD</span></button>`);
+    ${S.monthBoost(G) ? adBtn('adMonth', `Half as much again · +${big(S.monthBoost(G))}`, 'Once a month') : ''}
+    <button class="cta" id="repOk" style="margin-top:10px"><span class="cta-main">GOOD</span></button>`);
   $('repOk').onclick = closeSheet;
+  if ($('adMonth')) $('adMonth').onclick = async () => {
+    const ok = await Pay.rewarded('month');
+    if (!ok) return toast('No advert is ready. Try again in a minute.');
+    const res = S.rewardMonth(G);
+    if (res.ok) { Snd.cash(); toast(`+${big(res.amount)}.`, 'good'); }
+    save(); render(); reportSheet();
+  };
 }
 
 function renderHR() {
@@ -1889,6 +1993,7 @@ function renderProfile() {
   $('profileBody').innerHTML = `
     <h1 class="page">You</h1>
     ${skillsDoor()}
+    ${shopDoor()}
 
     <div class="card">
       <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>
@@ -1904,6 +2009,7 @@ function renderProfile() {
             style="width:${G.energy.toFixed(0)}%"></i></div></span>
         <span class="row-v">${G.energy.toFixed(0)}%</span>
       </div>
+      ${(G.stress > 25 || G.energy < 75) && !S.restingUntil(G) ? adBtn('adRest', 'Take a break', 'Stress to nothing, energy full') : ''}
       <p class="hint-line" style="margin:8px 0 0">Everything you do is
         ${(C.sharpness(G) * 100).toFixed(0)}% as sharp as it would be on a good day.
         A night puts some of it back.</p>

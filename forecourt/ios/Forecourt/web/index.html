@@ -752,6 +752,41 @@ b.good,.br-v .good,.figures b.good{color:var(--go)} b.bad,.figures b.bad{color:v
 .chev{width:9px;height:9px;border-right:2.2px solid var(--faint);border-top:2.2px solid var(--faint);transform:rotate(45deg);margin-right:4px}
 .rank-link{margin-bottom:0}
 
+/* ================================================ adverts you choose, and the shop */
+.ad-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;font:inherit;color:inherit;
+  background:linear-gradient(135deg,#FFF4EC,#FFE7D6);border:1px solid rgba(242,89,31,.28);border-radius:15px;
+  padding:11px 12px;margin:10px 0 0}
+.ad-btn:active{transform:scale(.985)}
+.ad-play{width:30px;height:30px;border-radius:50%;background:var(--accent);flex:0 0 auto;position:relative}
+.ad-play::after{content:'';position:absolute;left:12px;top:9px;border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.ad-t{flex:1;min-width:0} .ad-t b{display:block;font-size:14px;font-weight:800}
+.ad-t em{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+.ad-tag{font-size:11px;font-weight:800;color:var(--accent);background:#fff;border-radius:99px;padding:4px 9px}
+.ad-mini{display:inline-flex;align-items:center;gap:4px;margin-top:5px;border:0;border-radius:99px;
+  background:var(--accent);color:#fff;font:800 11px/1 inherit;font-family:inherit;padding:5px 9px 5px 5px}
+.ad-mini .ad-play{width:16px;height:16px;background:#fff}
+.ad-mini .ad-play::after{left:6px;top:4px;border-left:6px solid var(--accent);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.shut-card{border:1.5px solid var(--bad)}
+.shop-door .tile-ic{background:#FFF1D6} .shop-door .tile-ic .glyph-ic{background:#E9A21B}
+.shop-item{position:relative;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line2);
+  border-radius:15px;padding:12px;margin-bottom:8px}
+.shop-item.best{border:1.5px solid var(--accent);background:#FFF8F3}
+.shop-flag{position:absolute;top:-9px;left:12px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 8px}
+.shop-main{flex:1;min-width:0} .shop-main b{display:block;font-size:14.5px}
+.shop-main span{font-size:12px;color:var(--muted);font-weight:600}
+.shop-owned{font-size:12px;font-weight:800;color:var(--go)}
+.shop-item .mini{min-width:72px}
+.fake-ad{position:fixed;inset:0;z-index:9000;background:rgba(10,9,7,.88);display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.fake-ad.on{opacity:1}
+.fake-ad-box{width:min(320px,82vw);background:#fff;border-radius:20px;padding:22px 20px;text-align:center}
+.fake-ad-box span{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fake-ad-box b{display:block;font-size:18px;margin:8px 0 14px}
+.fake-ad-box small{display:block;font-size:11.5px;color:var(--muted);margin-top:12px}
+.fake-ad-bar{display:block;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.fake-ad-bar em{display:block;height:100%;width:0;background:var(--accent);animation:adbar 3s linear forwards}
+@keyframes adbar{to{width:100%}}
+
 </style>
 </head>
 <body>
@@ -3488,6 +3523,153 @@ function chime() {
 /** A small tap for buttons that move money. */
 const tap = () => { haptic('select'); tone(440, 0.04, 'triangle', 0.04); };
 
+/* ---- monet.js ---- */
+/* Adverts and purchases.
+
+   In the iPhone app the page talks to native code through one message
+   handler, `store`: AdMob shows the adverts and StoreKit sells the products,
+   and the answers come back through window.ForecourtNative. In a browser —
+   the web preview — there is no native side, so adverts are a three-second
+   stand-in marked as a test and purchases are a test sheet: the game plays
+   the same either way and nothing is ever charged outside the app.
+
+   The rules the player can rely on:
+   - an advert they did not ask for (an interstitial) never comes in the first
+     ten minutes, never more than once every four minutes, only after a sale,
+     and never at all once they have bought No Ads or the Dealer Pass;
+   - every advert they do ask for (rewarded) is optional, and with the Dealer
+     Pass the reward is given without one. */
+
+const PRODUCTS = {
+  noads:   { id: 'com.worldwork.forecourt.noads',          name: 'No Ads',
+             blurb: 'No adverts between sales, ever. The ones you choose to watch stay.' },
+  pass:    { id: 'com.worldwork.forecourt.pass',           name: 'Dealer Pass',
+             blurb: 'No adverts at all, and every reward without watching one.' },
+  small:   { id: 'com.worldwork.forecourt.investor.small', name: 'An investor',
+             blurb: 'A month of what the business makes, or £20,000 to start.' },
+  large:   { id: 'com.worldwork.forecourt.investor.large', name: 'A big investor',
+             blurb: 'Four months of what the business makes, or £80,000 to start.' }
+};
+const BY_ID = Object.fromEntries(Object.entries(PRODUCTS).map(([k, p]) => [p.id, k]));
+
+const handler = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.store;
+const native = () => !!handler();
+
+/* ------------------------------------------------------- entitlements */
+
+const KEY = 'forecourt.entitlements';
+let ent = { noads: false, pass: false };
+try { ent = { ...ent, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* private mode */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(ent)); } catch (e) { /* ignore */ } };
+
+const hasPass = () => !!ent.pass;
+const adFree = () => !!(ent.noads || ent.pass);
+
+let prices = {};
+const priceOf = key => prices[PRODUCTS[key].id] || null;
+
+const listeners = new Set();
+const onChange = fn => listeners.add(fn);
+const changed = () => listeners.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+
+/* ------------------------------------------------------ native bridge */
+
+let seq = 0;
+const waiting = new Map();
+function askNative(cmd, extra = {}) {
+  return new Promise(resolve => {
+    const id = ++seq;
+    waiting.set(id, resolve);
+    try { handler().postMessage({ cmd, id, ...extra }); }
+    catch (e) { waiting.delete(id); resolve({ ok: false }); }
+  });
+}
+
+window.ForecourtNative = {
+  reply(id, data) {
+    const r = waiting.get(id);
+    if (r) { waiting.delete(id); r(data || {}); }
+  },
+  entitlements(e) {
+    ent = { noads: !!(e && e.noads), pass: !!(e && e.pass) };
+    keep(); changed();
+  },
+  prices(p) { prices = p || {}; changed(); },
+  consent(c) { privacy = !!(c && c.optionsRequired); changed(); }
+};
+
+let privacy = false;
+/** Whether Google says this person must be offered their ad-privacy choices again. */
+const privacyChoices = () => privacy;
+const openPrivacy = () => native() ? askNative('privacy') : Promise.resolve({ ok: true });
+
+/* --------------------------------------------------------- the web stand-in */
+
+function fakeAd(kind) {
+  return new Promise(resolve => {
+    const el = document.createElement('div');
+    el.className = 'fake-ad';
+    el.innerHTML = `<div class="fake-ad-box"><span>Advert · test</span>
+      <b>${kind === 'rewarded' ? 'Your reward is on its way' : 'A word from our sponsors'}</b>
+      <i class="fake-ad-bar"><em></em></i>
+      <small>In the iPhone app a real advert plays here.</small></div>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('on'));
+    setTimeout(() => { el.remove(); resolve({ ok: true, rewarded: kind === 'rewarded' }); },
+      kind === 'rewarded' ? 3000 : 1800);
+  });
+}
+
+/* ------------------------------------------------------------ adverts */
+
+/**
+ * An advert the player asked for. Resolves true when the reward is earned.
+ * With the Dealer Pass there is no advert: the reward is simply given.
+ */
+async function rewarded(placement) {
+  if (hasPass()) return true;
+  const r = native() ? await askNative('rewarded', { placement }) : await fakeAd('rewarded');
+  return !!(r && r.rewarded);
+}
+
+const started = Date.now();
+let lastInterstitial = 0;
+let salesSince = 0;
+/** Called after a sale. Shows an advert only if every rule above allows one. */
+function afterSale() {
+  salesSince++;
+  if (adFree()) return;
+  const now = Date.now();
+  if (now - started < 10 * 60 * 1000) return;
+  if (now - lastInterstitial < 4 * 60 * 1000) return;
+  if (salesSince < 2) return;
+  lastInterstitial = now; salesSince = 0;
+  if (native()) askNative('interstitial', { placement: 'sale' }); else fakeAd('interstitial');
+}
+
+/* ----------------------------------------------------------- purchases */
+
+/** Resolves with { ok, key } once the App Store says the purchase went through. */
+async function purchase(key) {
+  const p = PRODUCTS[key];
+  if (!native()) {
+    const ok = window.confirm(`Test purchase in the web preview: ${p.name}. Nothing is charged.`);
+    if (ok && (key === 'noads' || key === 'pass')) { ent[key] = true; keep(); changed(); }
+    return { ok, key };
+  }
+  const r = await askNative('buy', { product: p.id });
+  return { ok: !!(r && r.ok), key: BY_ID[r && r.product] || key, pending: !!(r && r.pending) };
+}
+
+async function restorePurchases() {
+  if (!native()) return { ok: true, restored: adFree() };
+  const r = await askNative('restore');
+  return { ok: !!(r && r.ok), restored: adFree() };
+}
+
+/** Asks the app for prices and entitlements; safe to call more than once. */
+function nativeHello() { if (native()) askNative('hello'); }
+
 /* ---- sim.js ---- */
 /* The game.
 
@@ -3701,6 +3883,73 @@ const buyHQ = (S, id) => E.emBuyHQ(S, id, groupHelp);
 const floatGroup = S => { const r = E.emFloatGroup(S, groupValue(S), groupHelp); storyCheck(S); return r; };
 const buyCrane = S => { const r = E.emBuyCrane(S, groupValue(S), groupHelp); storyCheck(S); return r; };
 const forecast = (S, b) => E.branchForecast(S, b, CITY_BY_ID);
+
+/* ========================================================================
+   Rewards: what an advert the player chose to watch, or a purchase, gives.
+   Every one of them is something the game already lets you buy with time;
+   none of them is a thing you cannot get without paying.
+   ======================================================================== */
+
+/** A proper break: stress gone, energy full, and the gate open again. */
+function rewardRest(S) {
+  S.stress = 0; S.energy = 100; S.burnDays = 0;
+  const shut = !!(S.restUntil && C.stamp(S.clock) < S.restUntil);
+  S.restUntil = null;
+  note(S, shut ? 'A day off did it. The gate opens in the morning.' : 'You took an hour off and came back sharp.', 'good');
+  return { ok: true, reopened: shut };
+}
+
+/** A car on the way turns up now. */
+function rewardRush(S, id) {
+  const item = S.incoming.find(i => i.id === id && !i.here);
+  if (!item) return { ok: false };
+  item.arriveAt = C.stamp(S.clock);
+  return { ok: true };
+}
+
+/** Once a day: a sponsor's cheque, sized to the business so it always matters. */
+function bonusAmount(S) {
+  const worth = Math.max(0, netWorth(S));
+  const run = Math.max(0, E.monthlyRun(S));
+  const v = Math.max(1500, Math.min(worth * 0.04, 40000), run * 0.15);
+  return v >= 1e5 ? Math.round(v / 1000) * 1000 : Math.round(v / 100) * 100;
+}
+const bonusReady = S => S.bonusDay !== Math.floor(C.stamp(S.clock) / 24);
+function rewardBonus(S) {
+  if (!bonusReady(S)) return { ok: false };
+  const amount = bonusAmount(S);
+  S.cash += amount;
+  S.bonusDay = Math.floor(C.stamp(S.clock) / 24);
+  note(S, `Sponsor's cheque: ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
+
+/** Half as much again on the month the group just had, once per month. */
+const monthBoost = S => {
+  const r = S.empire && S.empire.report;
+  return r && r.total > 0 && !r.boosted ? Math.round(r.total * 0.5) : 0;
+};
+function rewardMonth(S) {
+  const amount = monthBoost(S);
+  if (!amount) return { ok: false };
+  S.cash += amount;
+  S.empire.report.boosted = true;
+  note(S, `A good month made better: ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
+
+/** An investor, bought in the shop: scaled to the business, never less than a floor. */
+function investorAmount(S, size) {
+  const run = Math.max(0, E.monthlyRun(S));
+  return size === 'large' ? Math.max(80000, Math.round(run * 4 / 1000) * 1000)
+    : Math.max(20000, Math.round(run / 1000) * 1000);
+}
+function grantInvestor(S, size) {
+  const amount = investorAmount(S, size);
+  S.cash += amount;
+  note(S, `An investor put in ${money(amount)}.`, 'good');
+  return { ok: true, amount };
+}
 const monthlyBills = S => pitch(S).rent
   + Object.keys(S.staff).filter(k => S.staff[k]).reduce((a, k) => a + STAFF_BY_ID[k].wage, 0)
   + Object.keys(S.owns).filter(k => S.owns[k] && FLEET_UPKEEP[k]).reduce((a, k) => a + FLEET_UPKEEP[k], 0)
@@ -5064,7 +5313,8 @@ const C = { DAY_NAMES, MONTHS, SHORT_MONTHS, monthLength, newClock, stamp, advan
 const K = { CATEGORIES, SKILLS, SKILL_BY_ID, MAX_LEVEL, levelCost, value, has, unlockList, newSkills, GATES, can, gateNote };
 const E = { bigMoney, monthIndex, FORMATS, FORMAT_BY_ID, stockCapital, openCost, branchAssets, managerWage, managerPull, refreshManagers, HEAD_OFFICE, HQ_BY_ID, FRANCHISES, FRANCHISE_BY_MAKE, CRANE_START, cranePressure, CHAPTERS, CHAPTER_BY_ID, RANKS, rankOf, newEmpire, chapter, chapterAt, formatOpen, hqOpen, monthsLeft, branchForecast, monthEnd, chapterLate, checkChapter, emGroupValue, monthlyRun, emOpenBranch, emHireManager, upgradeCost, emUpgradeBranch, emSellBranch, sellBack, franchiseFor, emSignFranchise, emBuyHQ, emFloatGroup, cranePrice, shareRoom, emBuyCrane };
 const Snd = { unlock, setEnabled, haptic, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
-const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, branchValue, netWorth, groupNumbers, groupValue, rank, storyCheck, openBranch, hireManager, upgradeBranch, sellBranch, signFranchise, buyHQ, floatGroup, buyCrane, forecast, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, restingUntil, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, empire: E, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
+const Pay = { PRODUCTS, native, hasPass, adFree, priceOf, onChange, privacyChoices, openPrivacy, rewarded, afterSale, purchase, restorePurchases, nativeHello };
+const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, branchValue, netWorth, groupNumbers, groupValue, rank, storyCheck, openBranch, hireManager, upgradeBranch, sellBranch, signFranchise, buyHQ, floatGroup, buyCrane, forecast, rewardRest, rewardRush, bonusAmount, bonusReady, rewardBonus, monthBoost, rewardMonth, investorAmount, grantInvestor, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, restingUntil, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, empire: E, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
 
 /* ---- app.js, in a scope of its own ---- */
 (() => {
@@ -5075,6 +5325,7 @@ const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALE
    decides anything. Every number shown is asked of sim.js, and every button
    calls into it. If a figure looks wrong, it is wrong in the model, which is
    where it can be tested. */
+
 
 
 
@@ -5109,6 +5360,8 @@ const view = {
    Boot
    ====================================================================== */
 
+let lastSold = -1;
+
 function boot() {
   const saved = localStorage.getItem(SAVE);
   if (saved) {
@@ -5122,7 +5375,9 @@ function boot() {
   go(view.tab);
   setInterval(save, 8000);
   window.addEventListener('beforeunload', save);
-  window.__game = { get G() { return G; }, S, K, C, go, render, view };
+  Pay.onChange(() => { if ($('sheetWrap').hidden) render(); });
+  Pay.nativeHello();
+  window.__game = { get G() { return G; }, S, K, C, go, render, view, Pay };
 }
 
 function save() {
@@ -5182,6 +5437,9 @@ function render() {
   const toStory = () => { Snd.tap(); openBiz('story'); };
   if ($('storyGo')) $('storyGo').onclick = toStory;
   if ($('toSkillsP')) $('toSkillsP').onclick = () => { Snd.tap(); go('skills'); };
+  wireAds();
+  if (G.stats.sold > lastSold) { if (lastSold >= 0) Pay.afterSale(); }
+  lastSold = G.stats.sold;
   nativise();
   maybeLetter();
   const scroll = document.querySelector('.screen.on .scroll');
@@ -5368,6 +5626,9 @@ function renderVehicles() {
 
   $('vehiclesBody').innerHTML = `
     <h1 class="page">Vehicles</h1>
+    ${S.restingUntil(G) ? `<div class="card shut-card"><div class="card-h">The gate is shut <b>${S.restingUntil(G)} day${S.restingUntil(G) > 1 ? 's' : ''}</b></div>
+      <p class="ch-p">Too many long days. You cannot face it, and nobody gets through a locked gate.</p>
+      ${adBtn('adRest', 'Take a proper day off', 'Open again in the morning, stress gone')}</div>` : ''}
     ${G.empire.chapter >= 1 ? storyLine() : stepsCard(true) || storyLine()}
     <div class="figures">
       <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
@@ -5396,7 +5657,8 @@ function renderVehicles() {
             <div class="car-spec">${esc(i.methodName)} from ${esc(i.from.name)}</div>
             <div class="meter"><i style="width:${(100 * (1 - left / Math.max(1, i.hours))).toFixed(0)}%"></i></div>
           </div>
-          <div class="car-price"><b>${C.span(left)}</b><span>to go</span></div>
+          <div class="car-price"><b>${C.span(left)}</b><span>to go</span>
+            ${left > 1 ? `<button class="ad-mini" data-rush="${i.id}"><i class="ad-play"></i>Now</button>` : ''}</div>
         </div>`; }).join('')}` : ''}
 
     ${inBay.length ? `<div class="card-h">In the bay</div>
@@ -6285,6 +6547,7 @@ function renderBusiness() {
       ${rk.next ? `<div class="meter"><i style="width:${Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)).toFixed(0)}%"></i></div>
         <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
     </button>
+    ${S.bonusReady(G) ? adBtn('adBonus', `Sponsor's cheque · ${big(S.bonusAmount(G))}`, 'Once a day, sized to the business') : ''}
     <div class="tiles">
       ${tile('story', 'news', 'Story', E.finished ? 'Finished' : `${Em.monthsLeft(G)} mo left`, !E.finished && Em.monthsLeft(G) <= 1 ? 'warn' : '')}
       ${tile('group', 'biz', 'Group', Em.chapterAt(G, 'branch')
@@ -6426,6 +6689,89 @@ function bizProperty() {
 /* ======================================================================
    HR
    ====================================================================== */
+
+/* ======================================================================
+   Adverts the player chooses, and the shop
+   ====================================================================== */
+
+/** A button that offers a reward for an advert, or for nothing with the Pass. */
+const adBtn = (id, title, sub, extra = '') => `<button class="ad-btn" id="${id}" ${extra}>
+    <i class="ad-play"></i><span class="ad-t"><b>${title}</b><em>${sub}</em></span>
+    <span class="ad-tag">${Pay.hasPass() ? 'Free' : 'Watch'}</span></button>`;
+
+let watching = false;
+/** Plays the advert, then gives the reward only if it was earned. */
+async function watchFor(placement, give) {
+  if (watching) return;
+  watching = true;
+  try {
+    const ok = await Pay.rewarded(placement);
+    if (!ok) { toast('No advert is ready. Try again in a minute.'); return; }
+    const r = give();
+    Snd.cash(); save(); render();
+    return r;
+  } finally { watching = false; }
+}
+
+function shopDoor() {
+  return `<button class="skills-door shop-door" id="toShop">
+    <i class="tile-ic">${glyph('star')}</i>
+    <div><b>Shop</b><span>${Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
+    <span class="chev"></span>
+  </button>`;
+}
+
+function shopSheet() {
+  const row = (key, owned) => {
+    const p = Pay.PRODUCTS[key];
+    const amount = key === 'small' ? S.investorAmount(G, 'small') : key === 'large' ? S.investorAmount(G, 'large') : 0;
+    return `<div class="shop-item ${owned ? 'owned' : ''} ${key === 'pass' ? 'best' : ''}">
+      ${key === 'pass' ? '<span class="shop-flag">Best value</span>' : ''}
+      <div class="shop-main"><b>${esc(p.name)}${amount ? ` · ${big(amount)}` : ''}</b><span>${esc(p.blurb)}</span></div>
+      ${owned ? '<span class="shop-owned">Yours</span>'
+        : `<button class="mini go" data-buy="${key}">${esc(Pay.priceOf(key) || (Pay.native() ? '…' : 'Test'))}</button>`}
+    </div>`;
+  };
+  sheet(`<h3>Shop</h3>
+    <p class="sheet-sub">Everything here helps you get there sooner. Nothing here is the only way there.</p>
+    ${row('pass', Pay.hasPass())}
+    ${row('noads', Pay.adFree())}
+    ${row('small', false)}
+    ${row('large', false)}
+    <button class="ghost" id="shopRestore" style="margin-top:10px">Restore purchases</button>
+    ${Pay.privacyChoices() ? '<button class="ghost" id="shopPrivacy" style="margin-top:8px">Advert privacy choices</button>' : ''}
+    <p class="hint-line" style="margin:12px 2px 0">Payment is taken by Apple. Investors are spent in this game
+      and cannot be restored; No Ads and the Dealer Pass come back on any iPhone signed in to the same Apple ID.
+      <a href="https://www.naoberuky.com/dev/privacy" target="_blank" rel="noopener">Privacy policy</a></p>`);
+  qsa('[data-buy]').forEach(b => b.onclick = async () => {
+    const key = b.dataset.buy;
+    b.disabled = true; b.textContent = '…';
+    const r = await Pay.purchase(key);
+    if (r.ok && (r.key === 'small' || r.key === 'large')) {
+      const g = S.grantInvestor(G, r.key);
+      Snd.hammer(true); toast(`${big(g.amount)} in the account.`, 'good');
+    } else if (r.ok) { Snd.hammer(true); toast('Thank you.', 'good'); }
+    else if (r.pending) toast('Waiting for approval.');
+    save(); render(); shopSheet();
+  });
+  $('shopRestore').onclick = async () => {
+    const r = await Pay.restorePurchases();
+    toast(r.restored ? 'Restored.' : 'Nothing to restore on this Apple ID.', r.restored ? 'good' : '');
+    render(); shopSheet();
+  };
+  if ($('shopPrivacy')) $('shopPrivacy').onclick = () => Pay.openPrivacy();
+}
+
+/** Wires every advert button on whatever screen is showing. */
+function wireAds() {
+  if ($('adRest')) $('adRest').onclick = () => watchFor('rest', () => {
+    const r = S.rewardRest(G); toast(r.reopened ? 'The gate opens in the morning.' : 'Stress gone. Energy full.', 'good'); });
+  if ($('adBonus')) $('adBonus').onclick = () => watchFor('bonus', () => {
+    const r = S.rewardBonus(G); if (r.ok) toast(`${big(r.amount)} from the sponsor.`, 'good'); });
+  qsa('[data-rush]').forEach(b => b.onclick = e => { e.stopPropagation();
+    watchFor('rush', () => { S.rewardRush(G, b.dataset.rush); runTime(0.05); toast('It is here.', 'good'); }); });
+  if ($('toShop')) $('toShop').onclick = () => { Snd.tap(); shopSheet(); };
+}
 
 /* ======================================================================
    The story, and the group
@@ -6811,8 +7157,16 @@ function reportSheet() {
         <b class="${l.net >= 0 ? 'good' : 'bad'}">${l.net >= 0 ? '+' : ''}${big(l.net)}</b></div>`).join('')}
       <div class="kv total"><span>Into the account</span><b class="${r.total >= 0 ? 'good' : 'bad'}">${r.total >= 0 ? '+' : ''}${big(r.total)}</b></div>
     </div>
-    <button class="cta" id="repOk"><span class="cta-main">GOOD</span></button>`);
+    ${S.monthBoost(G) ? adBtn('adMonth', `Half as much again · +${big(S.monthBoost(G))}`, 'Once a month') : ''}
+    <button class="cta" id="repOk" style="margin-top:10px"><span class="cta-main">GOOD</span></button>`);
   $('repOk').onclick = closeSheet;
+  if ($('adMonth')) $('adMonth').onclick = async () => {
+    const ok = await Pay.rewarded('month');
+    if (!ok) return toast('No advert is ready. Try again in a minute.');
+    const res = S.rewardMonth(G);
+    if (res.ok) { Snd.cash(); toast(`+${big(res.amount)}.`, 'good'); }
+    save(); render(); reportSheet();
+  };
 }
 
 function renderHR() {
@@ -6958,6 +7312,7 @@ function renderProfile() {
   $('profileBody').innerHTML = `
     <h1 class="page">You</h1>
     ${skillsDoor()}
+    ${shopDoor()}
 
     <div class="card">
       <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>
@@ -6973,6 +7328,7 @@ function renderProfile() {
             style="width:${G.energy.toFixed(0)}%"></i></div></span>
         <span class="row-v">${G.energy.toFixed(0)}%</span>
       </div>
+      ${(G.stress > 25 || G.energy < 75) && !S.restingUntil(G) ? adBtn('adRest', 'Take a break', 'Stress to nothing, energy full') : ''}
       <p class="hint-line" style="margin:8px 0 0">Everything you do is
         ${(C.sharpness(G) * 100).toFixed(0)}% as sharp as it would be on a good day.
         A night puts some of it back.</p>
