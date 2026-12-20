@@ -48,7 +48,7 @@ await ctx.addInitScript(() => {
 
 await page.goto(URL, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
-await page.click('#introSkip');
+await page.click('#introSkip'); await page.waitForTimeout(500); if (await page.$('#letterOk')) await page.click('#letterOk');
 await page.waitForTimeout(400);
 
 console.log('playing…');

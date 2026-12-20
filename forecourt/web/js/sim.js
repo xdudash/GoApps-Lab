@@ -16,8 +16,9 @@ import { makeHistory, asAdvertised, summarise, mileageCheck, CLOCKED_PENALTY } f
 import { CITIES, CITY_BY_ID, PICKUP, SELLERS, FIRST, LAST, FLEET_UPKEEP } from './world.js';
 import * as K from './skills.js';
 import * as C from './clock.js';
+import * as E from './empire.js';
 
-export { C as clock, K as skills };
+export { C as clock, K as skills, E as empire };
 export { summarise, mileageCheck };
 export const money = n =>
   (n < 0 ? '-' : '') + '\u00a3' + Math.abs(Math.round(n)).toLocaleString('en-GB');
@@ -99,6 +100,7 @@ export function newGame(seed = Date.now() & 0xffffffff) {
     best: { profit: 0, bargain: 0 },
     over: false
   };
+  S.empire = E.newEmpire(S, rngOf(S));
   refreshCarBay(S, 9);
   rollTasks(S);
   note(S, 'You have the keys to the old yard and twenty-four thousand pounds.', 'good');
@@ -112,6 +114,9 @@ export function resume(saved) {
   S.incoming = S.incoming || []; S.threads = S.threads || [];
   S.property = S.property || []; S.badges = S.badges || []; S.steps = S.steps || [];
   if (!S.clock) S.clock = C.newClock();
+  // a save from before the story starts it at the beginning; the chapters it
+  // has already earned close one after another as soon as it is checked
+  if (!S.empire) S.empire = E.newEmpire(S, rngOf(S));
   return S;
 }
 
@@ -175,8 +180,50 @@ export const slots = S => pitch(S).slots;
 export const spareSlots = S => slots(S) - S.stock.length - S.incoming.length;
 export const bays = S => pitch(S).bays + (S.owns.ramp ? 1 : 0);
 export const stockValue = S => S.stock.reduce((a, c) => a + trade(S, c), 0);
+export const branchValue = S => S.empire
+  ? S.empire.branches.reduce((a, b) => a + E.branchAssets(b), 0) : 0;
 export const netWorth = S => S.cash + stockValue(S)
-  + S.property.reduce((a, p) => a + p.value - (p.loan || 0), 0) - S.debt;
+  + S.property.reduce((a, p) => a + p.value - (p.loan || 0), 0) + branchValue(S) - S.debt;
+
+/* ========================================================================
+   The group, and the story
+   ======================================================================== */
+
+/** What the empire module needs from here, in one bundle. */
+const groupHelp = {
+  note: (S, t, k) => note(S, t, k),
+  cities: CITY_BY_ID,
+  cityIds: CITIES.map(c => c.id),
+  numbers: S => groupNumbers(S)
+};
+export function groupNumbers(S) {
+  const worth = netWorth(S);
+  const Em = S.empire;
+  return {
+    worth,
+    value: E.emGroupValue(S, worth),
+    monthly: E.monthlyRun(S),
+    branches: Em ? Em.branches.length : 0,
+    franchises: Em ? Em.branches.filter(b => b.franchise).length : 0,
+    floated: !!(Em && Em.floated),
+    craneBought: !!(Em && Em.crane.bought)
+  };
+}
+export const groupValue = S => E.emGroupValue(S, netWorth(S));
+export const rank = S => E.rankOf(groupValue(S));
+/** Run after anything the player does that might finish a chapter. */
+export const storyCheck = S => E.checkChapter(S, groupHelp);
+export const openBranch = (S, city, format, mgr) => {
+  const r = E.emOpenBranch(S, city, format, mgr, groupHelp); storyCheck(S); return r; };
+export const hireManager = (S, b, m) => E.emHireManager(S, b, m, groupHelp);
+export const upgradeBranch = (S, b) => { const r = E.emUpgradeBranch(S, b, groupHelp); storyCheck(S); return r; };
+export const sellBranch = (S, b) => E.emSellBranch(S, b, groupHelp);
+export const signFranchise = (S, b, make) => {
+  const r = E.emSignFranchise(S, b, make, groupHelp); storyCheck(S); return r; };
+export const buyHQ = (S, id) => E.emBuyHQ(S, id, groupHelp);
+export const floatGroup = S => { const r = E.emFloatGroup(S, groupValue(S), groupHelp); storyCheck(S); return r; };
+export const buyCrane = S => { const r = E.emBuyCrane(S, groupValue(S), groupHelp); storyCheck(S); return r; };
+export const forecast = (S, b) => E.branchForecast(S, b, CITY_BY_ID);
 export const monthlyBills = S => pitch(S).rent
   + Object.keys(S.staff).filter(k => S.staff[k]).reduce((a, k) => a + STAFF_BY_ID[k].wage, 0)
   + Object.keys(S.owns).filter(k => S.owns[k] && FLEET_UPKEEP[k]).reduce((a, k) => a + FLEET_UPKEEP[k], 0)
@@ -669,7 +716,11 @@ export function enquiryRate(S) {
     // not true and made lying nearly free.
     * (0.25 + 1.05 * S.rep / 100)
     * (S.staff.sales ? 1.22 : 1)
-    * K.value(S, 'mgmt');
+    * K.value(S, 'mgmt')
+    // Crane on every billboard in town takes people off your pitch, and the
+    // group's own marketing puts some of them back
+    * (1 - E.cranePressure(S))
+    * (S.empire && S.empire.hq.marketing ? 1.10 : 1);
   // Deliberately not multiplied by how worn out you are. People walk onto a
   // forecourt because it is open and there is something on it, not because of
   // the mood of whoever is standing there. Being exhausted costs you in
@@ -1197,6 +1248,8 @@ export function tick(S, hours) {
       // leads go cold
       S.leads = S.leads.filter(l => !l.done && now - l.at < 72);
       refreshCarBay(S);
+      const ch = storyCheck(S);
+      if (ch) events.push(ch);
     }
 
     // --- the month turning over
@@ -1208,6 +1261,14 @@ export function tick(S, hours) {
       settleTasks(S);
       rollTasks(S);
       events.push({ kind: 'month', bills });
+      if (S.empire) {
+        const report = E.monthEnd(S, rngOf(S), groupHelp);
+        if (report) events.push({ kind: 'report', report });
+        const ch = storyCheck(S);
+        if (ch) events.push(ch);
+        if (!S.empire.finished && E.monthIndex(S) >= S.empire.due)
+          events.push(E.chapterLate(S, rngOf(S), groupHelp));
+      }
     }
 
     if (S.cash < -2000 && netWorth(S) < 0) {

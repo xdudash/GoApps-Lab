@@ -63,3 +63,21 @@ Watch what the harness is measuring, as well as what it says. Judged on net
 worth alone this looked inverted for a while, because the harness spends spare
 cash on training and the strategy earning most therefore held least at the end.
 Money turned into capability has left the books, not the business.
+
+
+## The story and the group
+
+Eight chapters (`web/js/empire.js`), each a letter and a deadline: Ray's yard,
+Victor Crane's offer, the first branch, three towns and a head office, a
+manufacturer franchise, ten branches, the stock market, and buying Crane Motor
+Group. Crane is the reason to grow: every month he takes a little more of the
+footfall, and every missed deadline puts him in another town.
+
+The group is run monthly: branches in fourteen towns in four formats (lot,
+showroom, car supermarket, motor village), each with a manager you hire;
+seven head-office teams; eight franchises; flotation; the takeover. Group value
+is net worth plus two years of profit, and the ranks run to a billion.
+
+`node tools/campaign.mjs [years] [runs] [lazy]` plays the whole story by
+machine. A plain bot finishes in about 26 game months at £60–80m; the `lazy`
+control that never opens a branch stalls at about £2m with Crane taking 16%.

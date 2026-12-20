@@ -20,6 +20,8 @@ import { movers } from './market.js';
 const $ = id => document.getElementById(id);
 const qsa = sel => [...document.querySelectorAll(sel)];
 const money = S.money;
+const Em = S.empire;
+const big = n => Math.abs(n) >= 1e6 ? Em.bigMoney(n) : money(n);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const SAVE = 'forecourt.v2';
@@ -30,7 +32,7 @@ const view = {
   tab: 'vehicles',
   deep: null,                 // 'listing' | 'car' | 'deal' | 'arrival'
   listingId: null, carId: null, leadId: null, arrivalId: null,
-  bizTab: 'finance', skillCat: 'buying', carTab: 'sale', browserSite: null,
+  bizTab: 'story', skillCat: 'buying', carTab: 'sale', browserSite: null,
   talk: [], pad: '', artCars: {}
 };
 
@@ -89,7 +91,11 @@ function render() {
     shop: renderShop, profile: renderProfile
   })[view.tab]();
 
+  const toStory = () => { Snd.tap(); view.bizTab = 'story'; go('business'); };
+  if ($('storyGo')) $('storyGo').onclick = toStory;
+  if ($('toStoryP')) $('toStoryP').onclick = toStory;
   nativise();
+  maybeLetter();
   const scroll = document.querySelector('.screen.on .scroll');
   if (scroll && view.keepScroll) { scroll.scrollTop = view.keepScroll; view.keepScroll = 0; }
   paintAll();
@@ -149,7 +155,7 @@ function renderTop() {
   $('tTime').textContent = C.clockFace(G.clock);
   $('tDate').textContent = resting ? `Shut · ${resting}d` : C.dateLine(G.clock).replace(/, \d{4}$/, '');
   $('tClock').className = 'clock ' + (resting ? 'shut' : open ? 'open' : '');
-  $('tCash').textContent = money(G.cash);
+  $('tCash').textContent = Math.abs(G.cash) >= 1e7 ? big(G.cash) : money(G.cash);
   $('tCash').style.color = G.cash < 0 ? 'var(--bad)' : '';
   $('tRep').textContent = Math.round(G.rep);
   $('tStock').textContent = `${G.stock.length}/${S.slots(G)} cars`;
@@ -177,10 +183,24 @@ function runTime(hours, why) {
   if (arrived) bits.push(`${arrived} ${arrived === 1 ? 'car' : 'cars'} arrived`);
   const month = events.find(e => e.kind === 'month');
   if (month) bits.push(`bills ${money(month.bills)}`);
-  if (bits.length) toast(bits.join(' · '), leads ? 'good' : '');
+  const report = events.find(e => e.kind === 'report');
+  if (report) bits.push(`group ${report.report.total >= 0 ? '+' : ''}${big(report.report.total)}`);
+  const closed = events.find(e => e.kind === 'chapter');
+  if (closed) { Snd.hammer(true); bits.unshift(`${closed.done.title} — done`); }
+  if (events.some(e => e.kind === 'late')) bits.unshift('Chapter missed — Crane moves in');
+  if (report && why === 'month') view.showReport = true;
+  if (bits.length) toast(bits.join(' · '), leads || closed ? 'good' : '');
   if (events.some(e => e.kind === 'over')) toast('That is the end of it.', 'bad');
   render();
+  if (view.showReport && !G.empire.letter && $('sheetWrap').hidden) { view.showReport = false; reportSheet(); }
   return events;
+}
+
+/** Hours to midnight on the last day of the month, and a minute past. */
+function untilMonth() {
+  const c = G.clock;
+  const days = C.monthLength(c.year, c.month) - c.day;
+  return days * 24 + (24 - c.hour - (c.minute || 0) / 60) + 0.1;
 }
 
 function skipSheet() {
@@ -192,13 +212,14 @@ function skipSheet() {
   rows.push([C.isOpen(G.clock) ? 'Until tomorrow morning' : 'Until the gate opens', open]);
   rows.push(['An hour', 1], ['Four hours', 4]);
   if (soonest > 0) rows.push(['Until the next car lands', soonest + 0.1]);
+  if (G.empire.branches.length || G.empire.crane.bought) rows.push(['To the 1st of next month', untilMonth(), 'month']);
   sheet(`<h3>Skip time</h3>
     <p class="sheet-sub">Nothing happens on a forecourt while you are standing still, so
       moving the clock is how enquiries come in and cars turn up. You still wear out.</p>
-    ${rows.map(([label, h], i) => `<button class="ghost" data-skip="${h}">
+    ${rows.map(([label, h, why]) => `<button class="ghost" data-skip="${h}" data-why="${why || ''}">
       ${label} <b style="float:right;font-weight:800">${C.span(Math.max(0.25, h))}</b></button>`).join('')}`);
   qsa('[data-skip]').forEach(b => b.onclick = () => {
-    closeSheet(); runTime(Math.max(0.25, +b.dataset.skip));
+    closeSheet(); runTime(Math.max(0.25, +b.dataset.skip), b.dataset.why);
   });
 }
 
@@ -257,7 +278,7 @@ function renderVehicles() {
 
   $('vehiclesBody').innerHTML = `
     <h1 class="page">Vehicles</h1>
-    ${stepsCard(true)}
+    ${G.empire.chapter >= 1 ? storyLine() : stepsCard(true) || storyLine()}
     <div class="figures">
       <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
       <div><b class="${up.length ? 'good' : ''}">${up.length}</b><span>for sale</span></div>
@@ -1139,14 +1160,14 @@ function pickupSheet(l) {
    ====================================================================== */
 
 function renderBusiness() {
-  const tabs = [['finance', 'Finance'], ['location', 'Location'], ['property', 'Property']];
+  const tabs = [['story', 'Story'], ['group', 'Group'], ['finance', 'Books'], ['location', 'Pitch'], ['property', 'Property']];
   $('businessBody').innerHTML = `
     <h1 class="page">Business</h1>
     <div class="seg" id="bizSeg">${tabs.map(([id, n]) =>
       `<button data-bt="${id}" class="${view.bizTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div id="bizTab"></div>`;
   qsa('[data-bt]').forEach(b => b.onclick = () => { view.bizTab = b.dataset.bt; render(); });
-  ({ finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
+  ({ story: bizStory, group: bizGroup, finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
 }
 
 function bizFinance() {
@@ -1271,6 +1292,401 @@ function bizProperty() {
 /* ======================================================================
    HR
    ====================================================================== */
+
+/* ======================================================================
+   The story, and the group
+   ====================================================================== */
+
+const stars = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+const chapterNo = () => Math.min(Em.CHAPTERS.length, G.empire.chapter + 1);
+
+/** One goal as a line with a bar under it. */
+function goalLine(g, x) {
+  const [have, need] = g.test(G, x);
+  const done = have >= need;
+  const pct = Math.max(0, Math.min(100, have / need * 100));
+  const show = g.money ? `${big(Math.max(0, have))} / ${big(need)}` : `${Math.min(have, need)} / ${need}`;
+  return `<div class="goal ${done ? 'done' : ''}">
+    <i class="tick ${done ? 'on' : ''}"></i>
+    <div class="goal-main"><b>${esc(g.text)}</b>
+      <div class="meter"><i class="${done ? 'good' : ''}" style="width:${pct.toFixed(0)}%"></i></div></div>
+    <span class="goal-v">${done ? 'Done' : show}</span>
+  </div>`;
+}
+
+function dueLine() {
+  const left = Em.monthsLeft(G);
+  const cls = left <= 1 ? 'bad' : left <= 2 ? 'warn' : '';
+  const word = left === 0 ? 'Due this month' : `${left} month${left === 1 ? '' : 's'} left`;
+  return `<span class="due ${cls}">${word}</span>`;
+}
+
+/** The one line on Vehicles that says what the story wants next. */
+function storyLine() {
+  const E = G.empire;
+  if (E.finished) return '';
+  const ch = Em.chapter(G);
+  const x = S.groupNumbers(G);
+  const g = ch.goals.find(g => { const [h, n] = g.test(G, x); return h < n; }) || ch.goals[0];
+  const [have, need] = g.test(G, x);
+  return `<button class="next-step story" id="storyGo">
+    <div class="ns-n">
+      <span>Chapter ${chapterNo()} · ${esc(ch.title)} · ${Em.monthsLeft(G)} mo left</span>
+      <b>${esc(g.text)}</b>
+      <div class="ns-bar"><i style="width:${Math.max(0, Math.min(100, have / need * 100)).toFixed(0)}%"></i></div>
+    </div>
+    <span class="ns-go">Story</span>
+  </button>`;
+}
+
+function bizStory() {
+  const E = G.empire;
+  const x = S.groupNumbers(G);
+  const rk = S.rank(G);
+  const ch = Em.chapter(G);
+  const crane = E.crane;
+  const toNext = rk.next ? Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)) : 100;
+  $('bizTab').innerHTML = `
+    <div class="card rank">
+      <div class="rank-top"><span>What you are</span><b>${esc(rk.name)}</b></div>
+      <div class="rank-v">${big(x.value)}<em>group value</em></div>
+      ${rk.next ? `<div class="meter"><i style="width:${toNext.toFixed(0)}%"></i></div>
+        <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
+    </div>
+
+    ${E.finished ? `<div class="card chapter">
+        <div class="card-h">The end of the story <b>8/8</b></div>
+        <p class="ch-p">Crane Motor Group is yours. Nothing is stopping you now except
+          the next town and the one after it. The ranks go up to a billion.</p>
+        <button class="ghost" id="readLetter">Read the last letter</button>
+      </div>`
+    : `<div class="card chapter">
+      <div class="card-h">Chapter ${chapterNo()} of ${Em.CHAPTERS.length} ${dueLine()}</div>
+      <h2 class="ch-title">${esc(ch.title)}</h2>
+      <div class="ch-from">From ${esc(ch.from)}</div>
+      ${ch.goals.map(g => goalLine(g, x)).join('')}
+      <div class="kv"><span>When it is done</span><b>${[
+        ch.reward.cash ? big(ch.reward.cash) : '', ch.reward.rep ? `+${ch.reward.rep} reputation` : '',
+        Em.CHAPTERS[E.chapter + 1] && Em.CHAPTERS[E.chapter + 1].unlock ? `opens ${Em.CHAPTERS[E.chapter + 1].unlock.toLowerCase()}` : ''
+      ].filter(Boolean).join(' · ') || 'The next chapter'}</b></div>
+      ${E.missed ? `<p class="hint-line bad-line">Missed ${E.missed} time${E.missed > 1 ? 's' : ''}.
+        Each time Crane moves into another town.</p>` : ''}
+      <button class="ghost" id="readLetter">Read the letter again</button>
+    </div>`}
+
+    ${crane.started ? `<div class="card crane ${crane.bought ? 'won' : ''}">
+      <div class="card-h">Crane Motor Group <b>${crane.bought ? 'Yours' : big(crane.value)}</b></div>
+      ${crane.bought ? `<p class="ch-p">Forty-one sites, run as a division of the group:
+          about ${big(crane.division)} a month.</p>`
+      : `<div class="row" style="border:0;padding-bottom:2px">
+          <span class="row-n" style="flex:1">Taking your customers
+            <div class="meter"><i class="bad" style="width:${(crane.pressure / 0.34 * 100).toFixed(0)}%"></i></div></span>
+          <span class="row-v" style="color:var(--bad)">−${Math.round(crane.pressure * 100)}%</span></div>
+        <p class="hint-line" style="margin:6px 0 0">Every month he is bigger. He is in
+          ${crane.cities.map(id => esc(S.CITIES.find(c => c.id === id).name)).join(', ')}.
+          A branch of yours, his town or not, and a marketing department push him back.
+          A branch in a town he is in sells a fifth less.</p>`}
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-h">The story so far</div>
+      ${Em.CHAPTERS.map((c, i) => {
+        const done = E.done.find(d => d.id === c.id);
+        const now = i === E.chapter && !E.finished;
+        return `<div class="task ${done ? 'done' : ''}">
+          <i class="tick ${done ? 'on' : ''}"></i>
+          <div class="task-main"><b>${i <= E.chapter || E.finished ? esc(c.title) : `Chapter ${i + 1}`}</b>
+            <div class="prog">${done ? `Done${done.late ? ' late' : ''}` : now ? 'Now' : c.unlock ? `Opens ${esc(c.unlock.toLowerCase())}` : ''}</div></div>
+          ${done ? '<span class="pay">✓</span>' : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  $('readLetter').onclick = () => { G.empire.letter = E.finished ? 'end' : ch.id; maybeLetter(true); };
+}
+
+/** The letter that opens a chapter. Shown once, on whatever screen you are on. */
+function maybeLetter(force = false) {
+  const E = G.empire;
+  if (!E || !E.letter) return;
+  if (!force && (!$('sheetWrap').hidden || !$('intro').hidden)) return;
+  const id = E.letter;
+  const ch = id === 'end' ? Em.CHAPTERS[Em.CHAPTERS.length - 1] : Em.CHAPTER_BY_ID[id];
+  if (!ch) { E.letter = null; return; }
+  const ending = id === 'end';
+  const n = Em.CHAPTERS.indexOf(ch) + 1;
+  const prev = !ending && n > 1 ? Em.CHAPTERS[n - 2] : null;
+  const x = S.groupNumbers(G);
+  sheet(`<div class="letter">
+      ${prev && E.done.some(d => d.id === prev.id) ? `<div class="letter-done">${esc(prev.title)} — done.
+        ${prev.reward.cash ? big(prev.reward.cash) + ' in the account.' : ''}</div>` : ''}
+      <div class="letter-ch">${ending ? 'The end' : `Chapter ${n} of ${Em.CHAPTERS.length}`}</div>
+      <h3>${esc(ending ? 'The yard at Ardwick' : ch.title)}</h3>
+      ${ending ? `<p>${esc(ch.done)}</p>
+        <p>You are worth ${esc(big(x.value))}. Ray had four spaces and a kettle.</p>
+        <p>The story is over and the business is not. There is a rank for a billion.</p>`
+      : `<div class="letter-from"><b>${esc(ch.from)}</b><span>${esc(ch.role)}</span></div>
+        ${ch.letter.map(p => `<p>${esc(p)}</p>`).join('')}
+        <div class="letter-goals"><div class="card-h">To do · ${ch.months} months</div>
+          ${ch.goals.map(g => `<div class="lg">${esc(g.text)}</div>`).join('')}
+          ${ch.unlock ? `<div class="lg open">Opens: ${esc(ch.unlock)}</div>` : ''}</div>`}
+    </div>
+    <button class="cta" id="letterOk"><span class="cta-main">${ending ? 'CARRY ON' : 'RIGHT THEN'}</span></button>`, false);
+  $('letterOk').onclick = () => {
+    E.letter = null; save(); closeSheet(); Snd.tap();
+    if (view.showReport) { view.showReport = false; reportSheet(); }
+  };
+  Snd.chime();
+}
+
+/* ----------------------------------------------------------- the group */
+
+function bizGroup() {
+  const E = G.empire;
+  if (!Em.chapterAt(G, 'branch')) {
+    $('bizTab').innerHTML = `<div class="locked">
+      <div class="pad-lock">${glyph('lock')}</div>
+      <b>The group</b>
+      <p>Branches in other towns, run by managers you hire; a head office; manufacturer
+        franchises; the stock market. One pitch cannot fight Crane for ever.</p>
+      <p style="color:var(--accent);font-weight:700">Opens in chapter 3 of the story</p>
+      <button class="cta ghost-cta" id="toStory" style="margin:0"><span class="cta-main">OPEN THE STORY</span></button>
+    </div>`;
+    $('toStory').onclick = () => { view.bizTab = 'story'; render(); };
+    return;
+  }
+  const x = S.groupNumbers(G);
+  const r = E.report;
+  const ch = Em.chapter(G);
+  $('bizTab').innerHTML = `
+    <div class="figures">
+      <div><b>${big(x.value)}</b><span>group value</span></div>
+      <div><b class="${x.monthly > 0 ? 'good' : x.monthly < 0 ? 'bad' : ''}">${big(x.monthly)}</b><span>a month</span></div>
+      <div><b>${x.branches}</b><span>branches</span></div>
+      <div><b>${x.franchises}</b><span>franchises</span></div>
+    </div>
+    ${r ? `<button class="ghost report-btn" id="lastReport">Last month: <b class="${r.total >= 0 ? 'good' : 'bad'}">${
+      r.total >= 0 ? '+' : ''}${big(r.total)}</b><span>See the figures</span></button>` : ''}
+
+    ${ch && ch.id === 'float' && !E.floated ? floatCard(x) : ''}
+    ${ch && ch.id === 'takeover' && !E.crane.bought ? takeoverCard(x) : ''}
+
+    <div class="card-h" style="margin:14px 2px 8px">Branches</div>
+    ${E.branches.length ? E.branches.map(branchRow).join('')
+      : `<div class="empty"><div class="glyph">${glyph('house')}</div><b>No branches yet.</b>
+         <p>A branch is a site in another town with a manager running it. You put up the
+           money for the fit-out and the stock; they send you what is left each month.</p></div>`}
+    <button class="cta" id="openBranch" data-dock style="margin-top:12px">
+      <span class="cta-main">OPEN A BRANCH</span>
+      <span class="cta-sub">From ${big(Em.openCost(Em.FORMATS[0]))} · ${14 - E.branches.length} towns left</span></button>
+
+    ${Em.chapterAt(G, 'three') ? `<div class="card" style="margin-top:14px">
+      <div class="card-h">Head office</div>
+      ${Em.HEAD_OFFICE.map(h => {
+        const own = E.hq[h.id], open = Em.hqOpen(G, h);
+        return `<div class="row">
+          <span class="row-n">${esc(h.name)}<em>${esc(h.does)} ${big(h.monthly)} a month.</em></span>
+          ${own ? '<span class="row-v accent">Running</span>'
+            : !open ? `<span class="row-v" style="color:var(--faint)">Ch. ${h.chapter}</span>`
+            : `<button class="mini ${G.cash >= h.cost ? 'go' : ''}" data-hq="${h.id}" ${G.cash >= h.cost ? '' : 'disabled'}>${big(h.cost)}</button>`}
+        </div>`;
+      }).join('')}
+    </div>` : ''}`;
+
+  qsa('[data-branch]').forEach(b => b.onclick = () => { Snd.tap(); branchSheet(b.dataset.branch); });
+  $('openBranch').onclick = () => { Snd.tap(); view.open = { format: 'lot', city: null, mgr: null }; openSheet(); };
+  if ($('lastReport')) $('lastReport').onclick = reportSheet;
+  qsa('[data-hq]').forEach(b => b.onclick = () => {
+    const h = Em.HQ_BY_ID[b.dataset.hq];
+    confirmSheet(h.name, `${h.does} It costs ${big(h.cost)} to set up and ${big(h.monthly)} every month after, whatever the branches do.`,
+      `Set it up · ${big(h.cost)}`, () => {
+        const res = S.buyHQ(G, h.id);
+        if (!res.ok) return toast('Not enough in the bank.', 'bad');
+        Snd.cash(); toast(`${h.name} running.`, 'good'); render();
+      });
+  });
+  if ($('doFloat')) $('doFloat').onclick = () => confirmSheet('Float the group',
+    `A quarter of the group is sold on the stock market for about ${big(x.value * 0.25)}. The money goes into the business. From then on the market values the group a quarter higher, and you answer to shareholders.`,
+    'Ring the bell', () => {
+      const res = S.floatGroup(G);
+      if (!res.ok) return toast(res.reason === 'small' ? 'The market wants a group worth £25m.' : 'Not yet.', 'bad');
+      Snd.hammer(true); toast(`Floated. ${big(res.raised)} raised.`, 'good'); render();
+    });
+  if ($('doCrane')) $('doCrane').onclick = () => {
+    const price = Em.cranePrice(G);
+    const shares = Math.min(Em.shareRoom(G, x.value), Math.round(price * 0.5));
+    confirmSheet('Buy Crane Motor Group',
+      `${big(price)}: ${big(shares)} paid in new shares and ${big(price - shares)} in cash. Forty-one sites come with it, and Crane stops taking your customers for good.`,
+      'Buy him', () => {
+        const res = S.buyCrane(G);
+        if (!res.ok) return toast(`Needs ${big(res.need)} in cash. Draw on the floorplan.`, 'bad');
+        Snd.hammer(true); render();
+      });
+  };
+}
+
+function floatCard(x) {
+  const ok = x.value >= 2.5e7;
+  return `<div class="card big-move">
+    <div class="card-h">The stock market</div>
+    <p class="ch-p">Sell a quarter of the group. About <b>${big(x.value * 0.25)}</b> comes in, and the
+      market values everything a quarter higher from then on.</p>
+    <button class="cta" id="doFloat" ${ok ? '' : 'disabled'}><span class="cta-main">FLOAT THE GROUP</span>
+      <span class="cta-sub">${ok ? 'Ashe & Merrow are ready' : `Needs a group worth £25m — you are at ${big(x.value)}`}</span></button>
+  </div>`;
+}
+
+function takeoverCard(x) {
+  const price = Em.cranePrice(G);
+  const shares = Math.min(Em.shareRoom(G, x.value), Math.round(price * 0.5));
+  return `<div class="card big-move">
+    <div class="card-h">Crane Motor Group <b>${big(price)}</b></div>
+    <div class="kv"><span>In new shares</span><b>${big(shares)}</b></div>
+    <div class="kv"><span>In cash</span><b>${big(price - shares)}</b></div>
+    <div class="kv"><span>Room on the floorplan</span><b>${big(S.borrowRoom(G))}</b></div>
+    <p class="hint-line" style="margin:8px 0 10px">The price goes up every month.</p>
+    <button class="cta" id="doCrane"><span class="cta-main">BUY CRANE</span>
+      <span class="cta-sub">${G.cash >= price - shares ? 'You have the cash' : `${big(price - shares - G.cash)} short — draw it on Books`}</span></button>
+  </div>`;
+}
+
+function branchRow(b) {
+  const f = Em.FORMAT_BY_ID[b.format];
+  const fc = S.forecast(G, b);
+  const net = b.last == null ? fc.net : b.last;
+  const fr = b.franchise ? Em.FRANCHISE_BY_MAKE[b.franchise] : null;
+  return `<button class="branch-row" data-branch="${b.id}">
+    <div class="br-ic ${b.format}">${glyph(b.format === 'lot' ? 'car' : 'house')}</div>
+    <div class="br-main">
+      <div class="br-name">${esc(b.name)}${fr ? `<span class="tag accent">${esc(fr.name)}</span>` : ''}</div>
+      <div class="br-spec">${esc(f.name)} · ${f.slots} cars · ${b.manager ? `${esc(b.manager.name)} ${stars(b.manager.stars)}` : '<b style="color:var(--bad)">No manager</b>'}</div>
+      ${b.lastEvent ? `<div class="br-ev">${esc(b.lastEvent)}</div>` : ''}
+    </div>
+    <div class="br-v"><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${big(net)}</b>
+      <span>${b.last == null ? 'expected' : 'last month'}</span></div>
+  </button>`;
+}
+
+function branchSheet(id) {
+  const E = G.empire;
+  const b = E.branches.find(x => x.id === id);
+  if (!b) return closeSheet();
+  const f = Em.FORMAT_BY_ID[b.format];
+  const fc = S.forecast(G, b);
+  const up = Em.upgradeCost(b);
+  const upOpen = up && Em.formatOpen(G, up.to);
+  const city = S.CITIES.find(c => c.id === b.city);
+  const frOpen = Em.chapterAt(G, 'badge');
+  sheet(`<h3>${esc(b.name)}</h3>
+    <p class="sheet-sub">${esc(f.name)} · ${f.slots} cars · a town of ${city.size >= 1 ? 'decent' : 'modest'} size${
+      fc.crane ? ' · <b style="color:var(--bad)">Crane is here</b>' : ''}</p>
+    <div class="card flat">
+      <div class="kv"><span>Cars sold, a month</span><b>about ${fc.sold}</b></div>
+      <div class="kv"><span>Made on them</span><b>${big(fc.gross)}</b></div>
+      ${fc.newCars ? `<div class="kv"><span>New ${esc(Em.FRANCHISE_BY_MAKE[b.franchise].name)}s</span><b>${big(fc.newCars)}</b></div>` : ''}
+      <div class="kv"><span>Rent, crew and manager</span><b>${big(-fc.costs)}</b></div>
+      <div class="kv"><span>Expected each month</span><b class="${fc.net >= 0 ? 'good' : 'bad'}">${big(fc.net)}</b></div>
+      ${b.lifetime ? `<div class="kv"><span>Made since it opened</span><b>${big(b.lifetime)}</b></div>` : ''}
+    </div>
+    <div class="card-h" style="margin:12px 2px 6px">Manager</div>
+    ${b.manager ? `<div class="mgr cur"><div><b>${esc(b.manager.name)} ${stars(b.manager.stars)}</b>
+      <span>${esc(b.manager.past)}</span></div><em>${money(b.manager.wage)}/mo</em></div>`
+      : `<p class="hint-line bad-line" style="margin:0 0 8px">Nobody is running it. It sells less than half what it could.</p>`}
+    <div class="sub-h">${b.manager ? 'Replace with' : 'Who answered the advert'} · a month's wages to bring in</div>
+    ${E.pool.map(m => `<button class="mgr" data-hire="${m.id}"><div><b>${esc(m.name)} ${stars(m.stars)}</b>
+      <span>${esc(m.past)}</span></div><em>${money(m.wage)}/mo</em></button>`).join('')}
+
+    ${f.id !== 'lot' ? `<div class="card-h" style="margin:14px 2px 6px">Franchise</div>
+      ${!frOpen ? '<p class="hint-line">Opens in chapter 5 of the story.</p>'
+      : b.franchise ? `<p class="hint-line" style="margin:0">${esc(Em.FRANCHISE_BY_MAKE[b.franchise].name)} badge over the door.</p>`
+      : Em.FRANCHISES.map(fr => {
+          const can = Em.franchiseFor(G, b, fr.make);
+          return `<div class="row"><span class="row-n">${esc(fr.name)}<em>${big(fr.per[b.format] || 0)} a month in new cars · needs ${fr.rep} rep</em></span>
+            ${can.ok ? `<button class="mini go" data-fr="${fr.make}">${big(fr.fee)}</button>`
+              : `<span class="row-v" style="color:var(--faint);font-size:12px">${esc(can.why)}</span>`}</div>`;
+        }).join('')}` : `<p class="hint-line" style="margin:12px 0 0">A car lot cannot take a franchise. A showroom can.</p>`}
+
+    ${up ? `<button class="cta" id="brUp" ${upOpen && G.cash >= up.cost ? '' : 'disabled'} style="margin-top:14px">
+      <span class="cta-main">MAKE IT A ${esc(up.to.name.toUpperCase())}</span>
+      <span class="cta-sub">${upOpen ? `${big(up.cost)} · ${up.to.slots} cars` : `Opens in chapter ${up.to.chapter}`}</span></button>` : ''}
+    <button class="ghost" id="brSell" style="margin-top:8px">Sell it · ${big(Em.sellBack(b))} back</button>`);
+
+  qsa('[data-hire]').forEach(x => x.onclick = () => {
+    const r = S.hireManager(G, b.id, x.dataset.hire);
+    if (!r.ok) return toast(`Bringing them in costs ${money(r.need)}.`, 'bad');
+    Snd.cash(); toast('New manager in.', 'good'); render(); branchSheet(b.id);
+  });
+  qsa('[data-fr]').forEach(x => x.onclick = () => {
+    const r = S.signFranchise(G, b.id, x.dataset.fr);
+    if (!r.ok) return toast(r.reason || 'Not yet.', 'bad');
+    Snd.hammer(true); toast('Franchise signed.', 'good'); render(); branchSheet(b.id);
+  });
+  if ($('brUp')) $('brUp').onclick = () => {
+    const r = S.upgradeBranch(G, b.id);
+    if (!r.ok) return toast(r.reason === 'cash' ? `Needs ${big(r.need)}.` : 'Not yet.', 'bad');
+    Snd.cash(); render(); branchSheet(b.id);
+  };
+  $('brSell').onclick = () => confirmSheet(`Sell ${b.name}`,
+    `You get ${big(Em.sellBack(b))} back for the site and the stock. Crane will have a sign up by the weekend.`,
+    'Sell it', () => { S.sellBranch(G, b.id); render(); });
+}
+
+/** Open a branch: what, where and who, on one sheet. */
+function openSheet() {
+  const E = G.empire;
+  const o = view.open;
+  const f = Em.FORMAT_BY_ID[o.format];
+  const taken = new Set(E.branches.map(b => b.city));
+  const towns = S.CITIES.filter(c => c.id !== 'home').sort((a, b) => b.size - a.size);
+  const cost = Em.openCost(f);
+  const short = G.cash < cost;
+  sheet(`<h3>Open a branch</h3>
+    <p class="sheet-sub">The fit-out and the stock are your money, and the stock stays yours: sell
+      the branch and most of it comes back.</p>
+    <div class="sub-h">What</div>
+    <div class="pick-grid">${Em.FORMATS.map(x => {
+      const open = Em.formatOpen(G, x);
+      return `<button class="pick ${x.id === o.format ? 'on' : ''}" data-of="${x.id}" ${open ? '' : 'disabled'}>
+        <b>${esc(x.name)}</b><span>${open ? `${x.slots} cars · ${big(Em.openCost(x))}` : `Chapter ${x.chapter}`}</span></button>`;
+    }).join('')}</div>
+    <p class="hint-line" style="margin:6px 2px 0">${esc(f.blurb)}</p>
+    <div class="sub-h">Where</div>
+    <div class="town-list">${towns.map(c => {
+      const crane = E.crane.cities.includes(c.id) && !E.crane.bought;
+      const used = taken.has(c.id);
+      return `<button class="town ${o.city === c.id ? 'on' : ''} ${crane ? 'crane-town' : ''}" data-oc="${c.id}" ${used ? 'disabled' : ''}>
+        <b>${esc(c.name)}</b><span>${used ? 'Yours' : crane ? 'Crane is here' : `${c.size >= 1.05 ? 'Big' : c.size >= 0.85 ? 'Middling' : 'Small'} · ${c.km} km`}</span></button>`;
+    }).join('')}</div>
+    <div class="sub-h">Who runs it</div>
+    ${E.pool.map(m => `<button class="mgr ${o.mgr === m.id ? 'on' : ''}" data-om="${m.id}"><div><b>${esc(m.name)} ${stars(m.stars)}</b>
+      <span>${esc(m.past)}</span></div><em>${money(m.wage)}/mo</em></button>`).join('')}
+    <button class="cta sheet-go" id="doOpen" ${o.city && !short ? '' : 'disabled'} style="margin-top:12px">
+      <span class="cta-main">OPEN IT · ${big(cost)}</span>
+      <span class="cta-sub">${short ? `${big(cost - G.cash)} short — the floorplan on Books will lend it`
+        : !o.city ? 'Pick a town' : !o.mgr ? 'Nobody to run it yet — it will sell half as much' : 'Ready'}</span></button>`);
+  qsa('[data-of]').forEach(x => x.onclick = () => { o.format = x.dataset.of; openSheet(); });
+  qsa('[data-oc]').forEach(x => x.onclick = () => { o.city = x.dataset.oc; openSheet(); });
+  qsa('[data-om]').forEach(x => x.onclick = () => { o.mgr = o.mgr === x.dataset.om ? null : x.dataset.om; openSheet(); });
+  $('doOpen').onclick = () => {
+    const r = S.openBranch(G, o.city, o.format, o.mgr);
+    if (!r.ok) return toast(r.reason === 'cash' ? `Needs ${big(r.need)}.` : 'Cannot open there.', 'bad');
+    closeSheet(); Snd.hammer(true); toast(`${r.branch.name} is open.`, 'good');
+    view.bizTab = 'group'; save(); render();
+  };
+}
+
+function reportSheet() {
+  const r = G.empire.report;
+  if (!r) return;
+  sheet(`<h3>The month</h3>
+    <p class="sheet-sub">What each part of the group sent back, after its own rent and wages.</p>
+    <div class="card flat">
+      ${r.lines.map(l => `<div class="kv"><span>${esc(l.name)}${l.event ? `<em class="ev">${esc(l.event)}</em>` : ''}</span>
+        <b class="${l.net >= 0 ? 'good' : 'bad'}">${l.net >= 0 ? '+' : ''}${big(l.net)}</b></div>`).join('')}
+      <div class="kv total"><span>Into the account</span><b class="${r.total >= 0 ? 'good' : 'bad'}">${r.total >= 0 ? '+' : ''}${big(r.total)}</b></div>
+    </div>
+    <button class="cta" id="repOk"><span class="cta-main">GOOD</span></button>`);
+  $('repOk').onclick = closeSheet;
+}
 
 function renderHR() {
   if (!K.can(G, 'staff')) {
@@ -1403,6 +1819,10 @@ function renderProfile() {
 
   $('profileBody').innerHTML = `
     <h1 class="page">Profile</h1>
+    <button class="card rank rank-link" id="toStoryP">
+      <div class="rank-top"><span>What you are</span><b>${esc(S.rank(G).name)}</b></div>
+      <div class="rank-v">${big(S.groupValue(G))}<em>group value · chapter ${chapterNo()} of ${Em.CHAPTERS.length}</em></div>
+    </button>
 
     <div class="card">
       <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>
@@ -1745,9 +2165,9 @@ function drawIntro() {
 function wireIntro() {
   $('introNext').onclick = () => {
     if (page < PAGES.length - 1) { page++; drawIntro(); }
-    else { $('intro').hidden = true; Snd.unlock(); }
+    else { $('intro').hidden = true; Snd.unlock(); setTimeout(maybeLetter, 350); }
   };
-  $('introSkip').onclick = () => { $('intro').hidden = true; Snd.unlock(); };
+  $('introSkip').onclick = () => { $('intro').hidden = true; Snd.unlock(); setTimeout(maybeLetter, 350); };
 }
 
 boot();

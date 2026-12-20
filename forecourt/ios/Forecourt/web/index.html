@@ -619,6 +619,102 @@ h1.page{font-size:20px;margin:2px 2px 10px;letter-spacing:-.3px}
    left; a plain button keeps its label in the middle. */
 [data-skip],#doResearch,#doCheck,[data-train],[data-answer]{text-align:left;padding-left:15px;padding-right:15px}
 
+/* ===================================================== the story, the group */
+.stars{color:#E9A21B;letter-spacing:-1px;font-size:11px;margin-left:3px;white-space:nowrap}
+.stars i{font-style:normal;color:rgba(23,21,17,.14)}
+.next-step.story{background:linear-gradient(135deg,#1E1B16,#3A2414)}
+.next-step.story .ns-go{background:var(--accent)}
+.rank{display:block;width:100%;text-align:left;background:linear-gradient(140deg,#171511 0%,#2E2219 60%,#5A2C12 100%);
+  color:#fff;border:0}
+.rank-link{font:inherit;cursor:pointer}
+.rank-top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.rank-top b{font-size:13px;letter-spacing:0;text-transform:none;color:#FFB48A}
+.rank-v{font-size:30px;font-weight:800;letter-spacing:-.8px;margin-top:6px;font-variant-numeric:tabular-nums}
+.rank-v em{display:block;font-style:normal;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.55);letter-spacing:0;margin-top:1px}
+.rank .meter{background:rgba(255,255,255,.14);margin-top:12px}
+.rank-next{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.6);margin-top:7px}
+.chapter .ch-title{margin:2px 0 2px;font-size:21px;font-weight:800;letter-spacing:-.5px}
+.ch-from{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.ch-p{margin:2px 0 10px;font-size:13.5px;line-height:1.5;color:var(--ink2,#3a362f)}
+.chapter .ghost{margin-top:10px}
+.due{font-size:11px;font-weight:800;letter-spacing:0;text-transform:none;padding:3px 8px;border-radius:99px;
+  background:var(--card2);color:var(--muted)}
+.due.warn{background:var(--warn-soft);color:var(--warn)} .due.bad{background:var(--bad-soft);color:var(--bad)}
+.goal{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+.goal-main{flex:1;min-width:0}
+.goal-main b{font-size:13.5px;font-weight:700}
+.goal-main .meter{margin-top:6px}
+.goal-v{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.goal.done .goal-v{color:var(--go)}
+.bad-line{color:var(--bad)!important;font-weight:700}
+.crane{border-color:rgba(214,59,47,.25)}
+.crane .card-h b{color:var(--bad)}
+.crane.won .card-h b{color:var(--go)}
+
+.letter{padding:2px 2px 6px}
+.letter-done{background:var(--go-soft,#E3F7EE);color:var(--go);font-weight:800;font-size:12.5px;
+  border-radius:11px;padding:9px 12px;margin-bottom:12px}
+.letter-ch{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.letter h3{font-size:22px!important;margin:3px 0 10px!important;letter-spacing:-.5px}
+.letter-from{display:flex;flex-direction:column;border-left:3px solid var(--accent);padding:1px 0 1px 10px;margin-bottom:12px}
+.letter-from b{font-size:14px} .letter-from span{font-size:12px;color:var(--muted);font-weight:600}
+.letter p{font-family:Georgia,'Iowan Old Style',serif;font-size:15px;line-height:1.55;margin:0 0 11px;color:#2A2620}
+.letter-goals{background:var(--card2);border-radius:14px;padding:11px 13px;margin:12px 0 14px}
+.letter-goals .card-h{margin-bottom:6px}
+.lg{font-size:13.5px;font-weight:700;padding:4px 0 4px 18px;position:relative}
+.lg::before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:2px;background:var(--accent)}
+.lg.open{color:var(--go)} .lg.open::before{background:var(--go)}
+@media (max-height:720px){ .letter p{font-size:14px;margin-bottom:8px} .letter h3{font-size:19px!important} }
+
+.branch-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:11px 12px;margin-bottom:8px;font:inherit;color:inherit}
+.branch-row:active{transform:scale(.985)}
+.br-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);flex:0 0 auto}
+.br-ic .glyph-ic{width:22px;height:22px;background:var(--accent)}
+.br-ic.showroom{background:#E6EEF9} .br-ic.showroom .glyph-ic{background:#2F6FD0}
+.br-ic.super{background:#EDE7FA} .br-ic.super .glyph-ic{background:#6B46C8}
+.br-ic.village{background:#171511} .br-ic.village .glyph-ic{background:#FFB48A}
+.br-main{flex:1;min-width:0}
+.br-name{font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:6px}
+.br-spec{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-ev{font-size:11.5px;font-weight:700;color:var(--warn);margin-top:3px}
+.br-v{text-align:right;flex:0 0 auto}
+.br-v b{font-size:14px;font-weight:800;display:block;font-variant-numeric:tabular-nums}
+.br-v span{font-size:10.5px;color:var(--faint);font-weight:600}
+b.good,.br-v .good,.figures b.good{color:var(--go)} b.bad,.figures b.bad{color:var(--bad)}
+.report-btn{display:flex!important;align-items:center;gap:8px;margin-top:10px;text-align:left}
+.report-btn b{font-weight:800} .report-btn span{margin-left:auto;font-size:12px;color:var(--accent);font-weight:700}
+.big-move{border:1.5px solid var(--accent);margin-top:12px}
+.card.flat{box-shadow:none;background:var(--card2);border:0;margin:0}
+.kv .ev{display:block;font-style:normal;font-size:11px;color:var(--warn);font-weight:700}
+.kv.total{border-top:1.5px solid var(--line2);margin-top:4px;font-weight:800}
+.sub-h{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:14px 2px 7px}
+.mgr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line2);
+  border-radius:13px;padding:10px 12px;margin-bottom:6px;font:inherit;color:inherit}
+.mgr div{flex:1;min-width:0} .mgr b{font-size:13.5px;display:block}
+.mgr span:not(.stars){font-size:11.5px;color:var(--muted);font-weight:600;display:block;margin-top:2px}
+.mgr em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}
+.mgr.on{border-color:var(--go);background:#EEFBF4;box-shadow:0 0 0 1px var(--go) inset}
+.mgr.cur{background:var(--card2);border-color:transparent}
+.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pick{background:var(--card);border:1px solid var(--line2);border-radius:13px;padding:10px 11px;text-align:left;font:inherit;color:inherit}
+.pick b{display:block;font-size:13.5px} .pick span{font-size:11.5px;color:var(--muted);font-weight:600}
+.pick.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.pick:disabled,.town:disabled{opacity:.42}
+.town-list{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.town{background:var(--card);border:1px solid var(--line2);border-radius:11px;padding:8px 8px;text-align:left;font:inherit;color:inherit;min-width:0}
+.town b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.town span{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.town.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+#bizSeg{overflow-x:auto;scrollbar-width:none} #bizSeg::-webkit-scrollbar{display:none}
+#bizSeg button{padding:8px 11px}
+
+/* the one button a long sheet is for stays under the thumb */
+.sheet .sheet-go{position:sticky;bottom:calc(-1 * env(safe-area-inset-bottom) - 2px);z-index:2;
+  box-shadow:0 -10px 18px 6px var(--card)}
+.town.crane-town span{color:var(--bad);font-weight:700}
+
 </style>
 </head>
 <body>
@@ -2196,6 +2292,694 @@ function mileageCheck(h, car) {
 
 const CLOCKED_PENALTY = 0.62;
 
+/* ---- empire.js ---- */
+/* The bigger business, and the story that drags you into it.
+
+   The yard is where the game starts and where the player learns the trade by
+   hand. This module is everything after that: the chapters, the rival who
+   will not leave you alone, and the group you build to beat him — branches
+   run by managers you hire, a head office, manufacturer franchises, a stock
+   market listing and, at the end of it, the takeover.
+
+   Nothing in here touches the DOM, and nothing in here imports sim.js: sim
+   calls in with the state and a few helpers, which keeps the bundle's order
+   simple and lets the balance harness drive the whole campaign in Node. */
+
+const emClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const emRound = (v, to = 1) => Math.round(v / to) * to;
+const emGbp = n => {
+  const a = Math.abs(Math.round(n));
+  const s = a >= 1e9 ? `£${(a / 1e9).toFixed(a >= 1e10 ? 1 : 2)}bn`
+    : a >= 1e6 ? `£${(a / 1e6).toFixed(a >= 1e7 ? 1 : 2)}m`
+    : `£${a.toLocaleString('en-GB')}`;
+  return (n < 0 ? '-' : '') + s;
+};
+const bigMoney = emGbp;
+
+/** A month counter that survives year ends. */
+const monthIndex = S => S.clock.year * 12 + S.clock.month;
+
+/* ========================================================================
+   Branches
+   ======================================================================== */
+
+/**
+ * What a branch can be. A branch is run for you, so its numbers are monthly
+ * and in aggregate: so many cars on it, so many of them sold, so much made on
+ * each. The money to stock it is yours and is tied up for as long as it is
+ * open; that is what makes opening one a decision rather than a button.
+ *
+ * Bigger formats earn a little more on every pound put in and need one
+ * manager instead of five, which is why groups get big.
+ */
+const FORMATS = [
+  { id: 'lot',      name: 'Car lot',          slots: 10,  fit: 38000,   carValue: 7000,
+    rent: 1400,  crew: 2,  sell: 0.86, perCar: 1800, chapter: 3,
+    blurb: 'Ten cars on a corner plot. A manager and two lads.' },
+  { id: 'showroom', name: 'Showroom',         slots: 30,  fit: 230000,  carValue: 12000,
+    rent: 6200,  crew: 6,  sell: 0.92, perCar: 2150, chapter: 4,
+    blurb: 'Glass, a coffee machine and thirty cars indoors. Takes a franchise.' },
+  { id: 'super',    name: 'Car supermarket',  slots: 120, fit: 1500000, carValue: 11000,
+    rent: 28000, crew: 22, sell: 1.0,  perCar: 2050, chapter: 5,
+    blurb: 'A hundred and twenty cars, fixed prices, a queue on Saturdays.' },
+  { id: 'village',  name: 'Motor village',    slots: 400, fit: 8500000, carValue: 16000,
+    rent: 90000, crew: 64, sell: 1.06, perCar: 2700, chapter: 6,
+    blurb: 'Six brands on one site, a body shop and a valeting hall.' }
+];
+const FORMAT_BY_ID = Object.fromEntries(FORMATS.map(f => [f.id, f]));
+const CREW_WAGE = 1900;
+
+const stockCapital = f => f.slots * f.carValue;
+const openCost = f => f.fit + stockCapital(f);
+
+/** What a branch is worth on the books: the fit-out written down, and the stock. */
+const branchAssets = b => {
+  const f = FORMAT_BY_ID[b.format];
+  return Math.round(f.fit * 0.6 + stockCapital(f));
+};
+
+/* ---------------------------------------------------------- managers */
+
+const MGR_FIRST = ['Dev', 'Sandra', 'Gary', 'Priya', 'Lee', 'Joanne', 'Carl', 'Amira',
+  'Rob', 'Kerry', 'Tomasz', 'Helen', 'Wes', 'Nadia', 'Phil', 'Bev', 'Imran', 'Lorna'];
+const MGR_LAST = ['Okafor', 'Price', 'Whitlock', 'Shah', 'Doyle', 'Brennan', 'Marsh',
+  'Kowalczyk', 'Fenwick', 'Rahman', 'Hollis', 'Tate', 'Quinn', 'Barlow', 'Sato', 'Greaves'];
+const MGR_PAST = [
+  'Ran a used lot for a franchise group for six years.',
+  'Top salesperson at a supermarket site, wants a branch of their own.',
+  'Was a fleet buyer. Knows what a car is worth to the pound.',
+  'Came up through the workshop. Customers trust them.',
+  'Managed a phone shop. Has never sold a car, sells everything else.',
+  'Left Crane on bad terms. Knows how they work.',
+  'Twenty years in the trade and every one of them shows.',
+  'Young, sharp and in a hurry.'
+];
+
+const managerWage = stars => 1600 + stars * 900;
+/** How much of a branch's possible trade a manager actually gets out of it. */
+const managerPull = stars => 0.68 + stars * 0.1;
+
+function makeManager(rng, bias = 0) {
+  const r = rng() + bias;
+  const stars = r > 1.05 ? 5 : r > 0.82 ? 4 : r > 0.5 ? 3 : r > 0.22 ? 2 : 1;
+  return {
+    id: Math.floor(rng() * 1e9).toString(36),
+    name: `${MGR_FIRST[Math.floor(rng() * MGR_FIRST.length)]} ${MGR_LAST[Math.floor(rng() * MGR_LAST.length)]}`,
+    stars, wage: managerWage(stars),
+    past: MGR_PAST[Math.floor(rng() * MGR_PAST.length)]
+  };
+}
+
+function refreshManagers(E, rng, bias = 0) {
+  E.pool = Array.from({ length: 4 }, () => makeManager(rng, bias));
+}
+
+/* ------------------------------------------------------- head office */
+
+/**
+ * The central teams a group buys once it has enough branches to share them.
+ * Each one costs every month as well, so the first branch cannot carry them;
+ * at five or six they pay, and at fifteen they are the business.
+ */
+const HEAD_OFFICE = [
+  { id: 'buying',    name: 'Group buying desk',  cost: 160000,  monthly: 9000,  chapter: 4,
+    does: 'Buys stock for every branch at once. +8% on every car.' },
+  { id: 'marketing', name: 'Marketing department', cost: 220000, monthly: 14000, chapter: 4,
+    does: 'One name on every advert. +10% sales everywhere, the yard too, and Crane loses ground.' },
+  { id: 'audit',     name: 'Audit team',         cost: 110000,  monthly: 6500,  chapter: 4,
+    does: 'Somebody counts the keys. Stops managers skimming, and break-ins are insured.' },
+  { id: 'academy',   name: 'Training academy',   cost: 380000,  monthly: 12000, chapter: 5,
+    does: 'Every manager runs a branch a star better than they are.' },
+  { id: 'logistics', name: 'Logistics hub',      cost: 850000,  monthly: 28000, chapter: 5,
+    does: 'Cars move between branches overnight. +7% sold everywhere.' },
+  { id: 'data',      name: 'Pricing data team',  cost: 1200000, monthly: 38000, chapter: 6,
+    does: 'Every car priced from every sale the group has made. +6% on every car.' },
+  { id: 'finance',   name: 'Group finance house', cost: 2600000, monthly: 55000, chapter: 6,
+    does: 'You lend the customers the money yourself. +12% on every car.' }
+];
+const HQ_BY_ID = Object.fromEntries(HEAD_OFFICE.map(h => [h.id, h]));
+const hasHQ = (E, id) => !!(E.hq && E.hq[id]);
+
+/* --------------------------------------------------------- franchises */
+
+/**
+ * A manufacturer letting you put its badge over the door. It costs a fee and
+ * it needs a proper showroom and a name worth trusting, and then new cars sell
+ * every month on top of whatever the used side does.
+ */
+const FRANCHISES = [
+  { make: 'sunjo',   name: 'Sunjo',   fee: 350000,  rep: 58, per: { showroom: 26000, super: 64000,  village: 170000 } },
+  { make: 'daiko',   name: 'Daiko',   fee: 420000,  rep: 60, per: { showroom: 30000, super: 72000,  village: 190000 } },
+  { make: 'wolka',   name: 'Wolka',   fee: 300000,  rep: 55, per: { showroom: 22000, super: 58000,  village: 150000 } },
+  { make: 'halvard', name: 'Halvard', fee: 900000,  rep: 68, per: { showroom: 44000, super: 108000, village: 290000 } },
+  { make: 'arden',   name: 'Arden',   fee: 1800000, rep: 74, per: { showroom: 70000, super: 160000, village: 430000 } },
+  { make: 'brecken', name: 'Brecken', fee: 2100000, rep: 77, per: { showroom: 80000, super: 180000, village: 480000 } },
+  { make: 'tessara', name: 'Tessara', fee: 2600000, rep: 80, per: { showroom: 88000, super: 200000, village: 540000 } },
+  { make: 'avanti',  name: 'Avanti',  fee: 4200000, rep: 86, per: { showroom: 120000, super: 0,     village: 720000 } }
+];
+const FRANCHISE_BY_MAKE = Object.fromEntries(FRANCHISES.map(f => [f.make, f]));
+
+/* ========================================================================
+   The rival
+   ======================================================================== */
+
+/**
+ * Crane Motor Group. He is the reason standing still is not an option: every
+ * month he is a little bigger, every missed chapter puts him in another town,
+ * and the bigger he gets the fewer people walk onto your pitch. Branches,
+ * marketing and a good name push him back. Buying him ends it.
+ */
+const CRANE_START = ['oster', 'stram'];
+/**
+ * How hard he can squeeze. While you have only the one pitch he is a nuisance,
+ * not a death sentence — a quarter off the footfall of a dealer with four cars
+ * would end the game before it started. Once you are a group he fights you as
+ * one, and he can take up to a third.
+ */
+const craneCap = E => E.branches.length ? 0.34 : E.chapter >= 2 ? 0.16 : 0.1;
+const cranePressure = S => (S.empire && !S.empire.crane.bought) ? S.empire.crane.pressure : 0;
+
+/* ========================================================================
+   The story
+   ======================================================================== */
+
+/**
+ * Eight chapters, each a letter and a few things to get done before a date.
+ * Missing the date does not end the game — the trade does not stop because
+ * you were late — but Crane moves into another town and you get longer to do
+ * it under worse conditions.
+ *
+ * `goals` are measured against `x`, which sim fills in: worth, value,
+ * monthly profit, branches and the rest. Each returns [have, need].
+ */
+const CHAPTERS = [
+  {
+    id: 'yard', title: "Ray's yard", months: 3,
+    from: 'Maureen Hale', role: "Your uncle's bookkeeper, for thirty-one years",
+    letter: [
+      'Ray left you the yard. I know you did not expect it, and I know you have never sold a car in your life, but he said you were the only one in the family who could add up.',
+      'There are four spaces, a Portakabin with a kettle in it, and twenty-four thousand pounds in the account. That is all of it. He was a good dealer and a terrible businessman.',
+      'Buy cheap, tell people the truth about what they are buying, and sell for more. That was the whole of his advice and he never once took it.',
+      'One more thing. A man called Victor Crane has been round twice since the funeral. Do not sign anything he gives you.'
+    ],
+    goals: [
+      { text: 'Sell three cars', test: (S, x) => [S.stats.sold, 3] },
+      { text: 'Get the business to £30,000', test: (S, x) => [x.worth, 30000], money: true }
+    ],
+    reward: { cash: 2500, rep: 2 },
+    done: 'Three cars gone and the lights still on. Ray would have been astonished. — M.',
+    late: 'It is slower than it should be. Crane has noticed. — M.'
+  },
+  {
+    id: 'crane', title: 'Victor Crane', months: 5,
+    from: 'Victor Crane', role: 'Chairman, Crane Motor Group',
+    letter: [
+      'I was sorry to hear about Ray. We did not always see eye to eye, but he knew a car.',
+      'I will be plain with you. Crane Motor Group has forty-one sites and I would like the yard at Ardwick to be the forty-second. I am offering forty-five thousand pounds, which is more than it is worth, as I expect your accountant will tell you.',
+      'The used trade is not what it was. Small dealers are finding it very hard to compete with a group that buys a thousand cars a month. I would hate to see Ray\u2019s name go the way of the others.',
+      'The offer stands until the end of the month.'
+    ],
+    goals: [
+      { text: 'Move up from the old yard', test: S => [S.pitch, 1] },
+      { text: 'Get the business to £70,000', test: (S, x) => [x.worth, 70000], money: true }
+    ],
+    reward: { cash: 5000, rep: 3 },
+    start: 'crane',
+    done: 'He rang. I told him you were busy. — M.',
+    late: 'Crane has opened in another town and he is buying adverts in yours. — M.'
+  },
+  {
+    id: 'branch', title: 'A second gate', months: 7,
+    from: 'Maureen Hale', role: 'Bookkeeper, and by now something more',
+    letter: [
+      'Crane has a lot in Osterley and another in Stramore and he is pricing every car on them to lose money, because he can afford to and you cannot.',
+      'One pitch cannot fight a group. Ray tried for twenty years. You need another gate, somewhere he is not, with somebody you trust standing at it.',
+      'Open a lot in another town. Find a manager who is better than you at the bits you are bad at, and leave them to it. That is the hard part. You will want to ring them every hour.',
+      'The Group page is open. I have put the managers who answered the advert in it.'
+    ],
+    goals: [
+      { text: 'Open a branch', test: (S, x) => [x.branches, 1] },
+      { text: 'Get the business to £160,000', test: (S, x) => [x.worth, 160000], money: true }
+    ],
+    reward: { cash: 15000, rep: 3 },
+    unlock: 'Branches: car lots in any town',
+    done: 'Two gates. Ray had one for twenty years. — M.',
+    late: 'Crane is in another town. Your footfall is down and you know why. — M.'
+  },
+  {
+    id: 'three', title: 'Three towns', months: 9,
+    from: 'Tom Pryce', role: 'Business banking, Ardwick',
+    letter: [
+      'Congratulations on the second site. We have been watching the account with interest, which in my line of work is a compliment.',
+      'Two sites is a dealer. Three is a group, and a group is something the bank can lend to properly: the floorplan grows with what you own, branches included.',
+      'At three sites a head office starts to pay for itself — one buyer for every branch, one marketing budget, one person counting the keys. I would also look at a proper showroom. The lots are where you learn. The showrooms are where the money is.',
+      'My door is open.'
+    ],
+    goals: [
+      { text: 'Run three branches', test: (S, x) => [x.branches, 3] },
+      { text: 'Make £20,000 a month across the group', test: (S, x) => [x.monthly, 20000], money: true }
+    ],
+    reward: { cash: 40000, rep: 3 },
+    unlock: 'Showrooms and a head office',
+    done: 'Three towns and a head office. The bank has started calling you sir. — M.',
+    late: 'Crane took a site you were looking at. — M.'
+  },
+  {
+    id: 'badge', title: 'The badge over the door', months: 12,
+    from: 'Hana Sato', role: 'Regional director, Sunjo UK',
+    letter: [
+      'Sunjo is reviewing its dealer network in your region. Our current partner is Crane Motor Group, and frankly we are not happy with how our customers are treated there.',
+      'A franchise is not cheap. There is a fee, there are standards, and we only put our name over a proper showroom run by people with a reputation worth borrowing. But a franchised showroom sells new cars every month on top of everything else, and the customers come back.',
+      'Sunjo is the first door. There are others — Daiko, Halvard, and in time the German and Italian brands, who will be watching what you do with ours.',
+      'I would like to visit in the spring.'
+    ],
+    goals: [
+      { text: 'Sign a manufacturer franchise', test: (S, x) => [x.franchises, 1] },
+      { text: 'Build a group worth £5 million', test: (S, x) => [x.value, 5e6], money: true }
+    ],
+    reward: { cash: 250000, rep: 4 },
+    unlock: 'Franchises, car supermarkets, the academy and the logistics hub',
+    done: 'There is a badge over the door that is not ours, and it is the best thing that has happened to us. — M.',
+    late: 'Sunjo gave a second region to Crane. They are still waiting for us in this one. — M.'
+  },
+  {
+    id: 'ten', title: 'Ten flags', months: 15,
+    from: 'Maureen Hale', role: 'Group finance director, if you please',
+    letter: [
+      'Crane has stopped laughing. He has started losing managers to us, which tells you more than any set of accounts.',
+      'There are fourteen towns worth having within a day of Ardwick. He is in some of them. We should be in most of them.',
+      'Ten branches. And the big sites now — a motor village takes six brands and a body shop and turns over more in a month than Ray did in his life.',
+      'I am sixty-eight. I would like to see this before I go.'
+    ],
+    goals: [
+      { text: 'Run ten branches', test: (S, x) => [x.branches, 10] },
+      { text: 'Build a group worth £30 million', test: (S, x) => [x.value, 3e7], money: true }
+    ],
+    reward: { cash: 1000000, rep: 4 },
+    unlock: 'Motor villages, the data team and the finance house',
+    done: 'Ten flags. Maureen has framed the list of towns. — ',
+    late: 'Crane has gone into two towns at once, on borrowed money. He is frightened. — M.'
+  },
+  {
+    id: 'float', title: 'The bell', months: 12,
+    from: 'Julian Ashe', role: 'Corporate finance, Ashe & Merrow',
+    letter: [
+      'A group of your size has a choice. It can keep growing as fast as its profits allow, or it can sell a share of itself on the stock market and grow as fast as it likes.',
+      'We would float a quarter of the company. The money raised goes into the business, not your pocket, and the market will value the whole group at a premium because it can see every number.',
+      'You would answer to shareholders. They are less forgiving than customers, and they read the accounts.',
+      'There is a further reason. Crane Motor Group is in difficulty, and the only thing big enough to buy it is a listed company.'
+    ],
+    goals: [
+      { text: 'Float the group on the stock market', test: (S, x) => [x.floated ? 1 : 0, 1] },
+      { text: 'Build a group worth £60 million', test: (S, x) => [x.value, 6e7], money: true }
+    ],
+    reward: { cash: 0, rep: 5 },
+    unlock: 'Flotation',
+    done: 'You rang the bell. Maureen cried and said it was the air conditioning. — ',
+    late: 'The market is waiting, and so is Crane\u2019s bank. — Julian Ashe'
+  },
+  {
+    id: 'takeover', title: 'Crane Motor Group', months: 18,
+    from: 'Victor Crane', role: 'Chairman, Crane Motor Group, for now',
+    letter: [
+      'I owe you an apology, and I am not a man who writes many.',
+      'I built Crane on borrowed money and the bank wants it back. My board would like to sell the group, and I would rather it went to somebody who knows a car than to a fund that knows a spreadsheet.',
+      'Forty-one sites, the Sunjo and Daiko contracts, and every one of my managers who has not already gone to you. The price is what the market says it is.',
+      'Ray would have laughed at this. I find I miss him.'
+    ],
+    goals: [
+      { text: 'Buy Crane Motor Group', test: (S, x) => [x.craneBought ? 1 : 0, 1] }
+    ],
+    reward: { cash: 0, rep: 8 },
+    unlock: 'The takeover',
+    done: 'Crane Motor Group is yours. There is a yard in Ardwick with four spaces and a Portakabin, and you have kept it.',
+    late: 'The price goes up every month you wait. — Julian Ashe'
+  }
+];
+const CHAPTER_BY_ID = Object.fromEntries(CHAPTERS.map(c => [c.id, c]));
+
+/** What you are called, by the size of what you have built. */
+const RANKS = [
+  { at: 0,     name: 'A man with a yard' },
+  { at: 50e3,  name: 'Trader' },
+  { at: 150e3, name: 'Dealer' },
+  { at: 600e3, name: 'Dealer group' },
+  { at: 3e6,   name: 'Regional group' },
+  { at: 15e6,  name: 'National group' },
+  { at: 60e6,  name: 'Motor plc' },
+  { at: 250e6, name: 'The biggest name in the trade' },
+  { at: 1e9,   name: 'Billion-pound dealer' }
+];
+function rankOf(value) {
+  let r = RANKS[0], i = 0;
+  RANKS.forEach((x, n) => { if (value >= x.at) { r = x; i = n; } });
+  const next = RANKS[i + 1] || null;
+  return { ...r, index: i, next };
+}
+
+/* ========================================================================
+   State
+   ======================================================================== */
+
+function newEmpire(S, rng) {
+  const E = {
+    chapter: 0, started: monthIndex(S), due: monthIndex(S) + CHAPTERS[0].months,
+    missed: 0, done: [], letter: 'yard',
+    branches: [], hq: {}, pool: [],
+    history: [],           // the last twelve months of group profit
+    report: null,
+    floated: false, sharesSold: 0,
+    crane: { started: false, pressure: 0, cities: [], value: 52e6, bought: false, division: 0 },
+    finished: false, seq: 0
+  };
+  refreshManagers(E, rng);
+  return E;
+}
+
+const chapter = S => S.empire && CHAPTERS[S.empire.chapter] || null;
+const chapterAt = (S, id) => {
+  const i = CHAPTERS.findIndex(c => c.id === id);
+  return S.empire && (S.empire.chapter >= i || S.empire.finished);
+};
+const formatOpen = (S, f) => chapterAt(S, CHAPTERS[f.chapter - 1].id);
+const hqOpen = (S, h) => chapterAt(S, CHAPTERS[h.chapter - 1].id);
+
+/** Months left on the chapter, never negative. */
+const monthsLeft = S => Math.max(0, S.empire.due - monthIndex(S));
+
+/* ========================================================================
+   A month of a branch
+   ======================================================================== */
+
+function cityPull(city) { return 0.6 + 0.4 * (city ? city.size : 1); }
+
+/** The month a branch is likely to have, before the dice. Used for the screen too. */
+function branchForecast(S, b, cityById) {
+  const E = S.empire;
+  const f = FORMAT_BY_ID[b.format];
+  const city = cityById[b.city];
+  const m = b.manager;
+  const stars = m ? Math.min(5, m.stars + (hasHQ(E, 'academy') ? 1 : 0)) : 0;
+  const pull = m ? managerPull(stars) : 0.42;
+  const rep = 0.55 + 0.9 * S.rep / 100;
+  const crane = !E.crane.bought && E.crane.cities.includes(b.city) ? 0.78 : 1;
+  const sellMult = (hasHQ(E, 'marketing') ? 1.10 : 1) * (hasHQ(E, 'logistics') ? 1.07 : 1);
+  const carMult = (hasHQ(E, 'buying') ? 1.08 : 1) * (hasHQ(E, 'data') ? 1.06 : 1)
+    * (hasHQ(E, 'finance') ? 1.12 : 1);
+  const sold = f.slots * f.sell * pull * rep * crane * cityPull(city) * sellMult;
+  const gross = sold * f.perCar * carMult;
+  const fr = b.franchise ? FRANCHISE_BY_MAKE[b.franchise] : null;
+  const newCars = fr ? (fr.per[b.format] || 0) * pull * crane * (0.8 + 0.2 * rep) : 0;
+  const costs = f.rent + f.crew * CREW_WAGE + (m ? m.wage : 0);
+  return {
+    sold: Math.round(sold), gross: Math.round(gross), newCars: Math.round(newCars),
+    costs: Math.round(costs), net: Math.round(gross + newCars - costs), crane: crane < 1, stars
+  };
+}
+
+/* ========================================================================
+   The month turning over
+   ======================================================================== */
+
+/**
+ * Settles every branch, head office and the Crane division, moves Crane on,
+ * and returns a report the screen can show. `h` carries what sim knows that
+ * this module does not: note(), the cities, and the numbers chapters ask for.
+ */
+function monthEnd(S, rng, h) {
+  const E = S.empire;
+  if (!E) return null;
+  const lines = [];
+  let total = 0;
+
+  for (const b of E.branches) {
+    const fc = branchForecast(S, b, h.cities);
+    const swing = 0.86 + rng() * 0.28;
+    let net = Math.round((fc.gross + fc.newCars) * swing - fc.costs);
+    let event = '';
+    const r = rng();
+    if (r < 0.035) { net += Math.round(fc.gross * 0.35); event = 'Record month'; }
+    else if (r < 0.06 && !hasHQ(E, 'audit')) {
+      const lost = Math.round(FORMAT_BY_ID[b.format].slots * FORMAT_BY_ID[b.format].carValue * 0.05);
+      net -= lost; event = `Break-in, ${emGbp(lost)} of stock gone`;
+    } else if (r < 0.09 && !hasHQ(E, 'audit') && b.manager) {
+      const lost = Math.round(fc.gross * 0.09);
+      net -= lost; event = `${emGbp(lost)} unaccounted for`;
+    } else if (r < 0.13 && fc.crane && b.manager && b.manager.stars >= 4) {
+      event = `${b.manager.name} has gone to Crane`;
+      h.note(S, `${b.manager.name} has left ${b.name} for Crane Motor Group. The branch needs a manager.`, 'bad');
+      b.manager = null;
+    }
+    if (!b.manager && !event) event = 'No manager';
+    b.last = net; b.lastEvent = event;
+    b.lifetime = (b.lifetime || 0) + net;
+    total += net;
+    lines.push({ name: b.name, net, event });
+  }
+
+  const hqCost = Object.keys(E.hq).filter(k => E.hq[k]).reduce((a, k) => a + HQ_BY_ID[k].monthly, 0);
+  if (hqCost) { total -= hqCost; lines.push({ name: 'Head office', net: -hqCost, event: '' }); }
+
+  if (E.crane.bought) {
+    const d = Math.round(E.crane.division * (0.9 + rng() * 0.2));
+    total += d;
+    lines.push({ name: 'Crane Motor Group', net: d, event: '' });
+  }
+
+  S.cash += total;
+  E.history.push(total);
+  if (E.history.length > 12) E.history.shift();
+
+  // Crane, every month, a little bigger
+  if (E.crane.started && !E.crane.bought) {
+    E.crane.pressure = emClamp(E.crane.pressure + 0.007 - (hasHQ(E, 'marketing') ? 0.004 : 0), 0, craneCap(E));
+    E.crane.value = Math.round(E.crane.value * (1.009 + rng() * 0.008));
+  }
+
+  refreshManagers(E, rng, hasHQ(E, 'academy') ? 0.15 : 0);
+  E.report = E.branches.length || hqCost || E.crane.bought
+    ? { lines, total, month: monthIndex(S), seq: ++E.seq } : null;
+  return E.report;
+}
+
+/** A missed deadline: Crane moves in and the clock is reset with less time. */
+function chapterLate(S, rng, h) {
+  const E = S.empire;
+  const ch = chapter(S);
+  E.missed++;
+  E.due = monthIndex(S) + Math.max(2, Math.ceil(ch.months / 2));
+  if (E.crane.started && !E.crane.bought) {
+    E.crane.pressure = emClamp(E.crane.pressure + 0.04, 0, craneCap(E));
+    // He goes where it hurts: a town you are in, if there is one he is not already in
+    const mine = E.branches.map(b => b.city).filter(c => !E.crane.cities.includes(c));
+    const free = h.cityIds.filter(c => c !== 'home' && !E.crane.cities.includes(c));
+    const pick = mine.length ? mine[Math.floor(rng() * mine.length)]
+      : free[Math.floor(rng() * free.length)];
+    if (pick) E.crane.cities.push(pick);
+  }
+  h.note(S, `${ch.title}: missed. ${ch.late}`, 'bad');
+  return { kind: 'late', chapter: ch.id };
+}
+
+/** Checks the current chapter. Returns an event when one closes. */
+function checkChapter(S, h) {
+  const E = S.empire;
+  if (!E || E.finished) return null;
+  const ch = chapter(S);
+  const x = h.numbers(S);
+  const all = ch.goals.every(g => { const [have, need] = g.test(S, x); return have >= need; });
+  if (!all) return null;
+  E.done.push({ id: ch.id, month: monthIndex(S), late: E.missed });
+  S.cash += ch.reward.cash;
+  S.rep = emClamp(S.rep + ch.reward.rep, 0, 100);
+  h.note(S, `${ch.title} \u2014 done.${ch.reward.cash ? ` ${emGbp(ch.reward.cash)}.` : ''}`, 'good');
+  E.missed = 0;
+  if (E.chapter + 1 >= CHAPTERS.length) {
+    E.finished = true; E.letter = 'end';
+  } else {
+    E.chapter++;
+    const next = CHAPTERS[E.chapter];
+    E.due = monthIndex(S) + next.months;
+    E.letter = next.id;
+    if (next.start === 'crane' && !E.crane.started) {
+      E.crane.started = true;
+      E.crane.cities = [...CRANE_START];
+      E.crane.pressure = 0.03;
+    }
+  }
+  return { kind: 'chapter', done: ch, next: CHAPTERS[E.chapter] };
+}
+
+/** The numbers chapters are measured against, worked out from sim's figures. */
+function emGroupValue(S, worth) {
+  const E = S.empire;
+  if (!E) return worth;
+  const hist = E.history.slice(-3);
+  const avg = hist.length ? hist.reduce((a, n) => a + n, 0) / hist.length : 0;
+  // A business that makes money is worth more than what is in it: about two
+  // years of what it makes, on top, and the stock market pays a premium for
+  // being able to see the books.
+  const goodwill = Math.max(0, avg) * 24;
+  return Math.round((worth + goodwill) * (E.floated ? 1.25 : 1));
+}
+const monthlyRun = S => {
+  const E = S.empire;
+  if (!E || !E.history.length) return 0;
+  const hist = E.history.slice(-3);
+  return Math.round(hist.reduce((a, n) => a + n, 0) / hist.length);
+};
+
+/* ========================================================================
+   What the player does
+   ======================================================================== */
+
+function emOpenBranch(S, cityId, formatId, managerId, h) {
+  const E = S.empire;
+  const f = FORMAT_BY_ID[formatId];
+  if (!E || !f || !formatOpen(S, f)) return { ok: false, reason: 'locked' };
+  if (cityId === 'home' || !h.cities[cityId]) return { ok: false, reason: 'city' };
+  if (E.branches.some(b => b.city === cityId)) return { ok: false, reason: 'taken' };
+  const cost = openCost(f);
+  if (S.cash < cost) return { ok: false, reason: 'cash', need: cost };
+  const m = E.pool.find(p => p.id === managerId) || null;
+  S.cash -= cost;
+  const b = {
+    id: `B${Date.now().toString(36)}${E.branches.length}`,
+    city: cityId, name: `${h.cities[cityId].name}`, format: formatId,
+    manager: m, franchise: null, opened: monthIndex(S), last: null, lifetime: 0
+  };
+  E.branches.push(b);
+  if (m) E.pool = E.pool.filter(p => p !== m);
+  if (E.crane.started && !E.crane.bought)
+    E.crane.pressure = emClamp(E.crane.pressure - 0.025, 0, 0.34);
+  h.note(S, `${f.name} opened in ${b.name}${m ? `, run by ${m.name}` : ' with nobody running it'}. ${emGbp(cost)} in.`, 'good');
+  return { ok: true, branch: b };
+}
+
+function emHireManager(S, branchId, managerId, h) {
+  const E = S.empire;
+  const b = E.branches.find(x => x.id === branchId);
+  const m = E.pool.find(p => p.id === managerId);
+  if (!b || !m) return { ok: false };
+  // A new manager costs a month's wages to bring in, and the old one gets a month's notice
+  const cost = m.wage + (b.manager ? b.manager.wage : 0);
+  if (S.cash < cost) return { ok: false, reason: 'cash', need: cost };
+  S.cash -= cost;
+  const old = b.manager;
+  b.manager = m;
+  E.pool = E.pool.filter(p => p !== m);
+  h.note(S, old ? `${m.name} takes over ${b.name} from ${old.name}.` : `${m.name} is running ${b.name}.`, 'good');
+  return { ok: true };
+}
+
+const upgradeCost = b => {
+  const i = FORMATS.findIndex(f => f.id === b.format);
+  const next = FORMATS[i + 1];
+  if (!next) return null;
+  const now = FORMATS[i];
+  return { to: next, cost: Math.round(next.fit + stockCapital(next) - stockCapital(now) - now.fit * 0.3) };
+};
+
+function emUpgradeBranch(S, branchId, h) {
+  const E = S.empire;
+  const b = E.branches.find(x => x.id === branchId);
+  const up = b && upgradeCost(b);
+  if (!up || !formatOpen(S, up.to)) return { ok: false, reason: 'locked' };
+  if (S.cash < up.cost) return { ok: false, reason: 'cash', need: up.cost };
+  S.cash -= up.cost;
+  b.format = up.to.id;
+  if (b.franchise && !FRANCHISE_BY_MAKE[b.franchise].per[b.format]) b.franchise = null;
+  h.note(S, `${b.name} is now a ${up.to.name.toLowerCase()}. ${emGbp(up.cost)}.`, 'good');
+  return { ok: true };
+}
+
+function emSellBranch(S, branchId, h) {
+  const E = S.empire;
+  const b = E.branches.find(x => x.id === branchId);
+  if (!b) return { ok: false };
+  const f = FORMAT_BY_ID[b.format];
+  const back = Math.round(f.fit * 0.45 + stockCapital(f) * 0.9);
+  S.cash += back;
+  E.branches = E.branches.filter(x => x !== b);
+  if (E.crane.started && !E.crane.bought && !E.crane.cities.includes(b.city)) E.crane.cities.push(b.city);
+  h.note(S, `Sold ${b.name} for ${emGbp(back)}. Crane had a sign up by the weekend.`, 'bad');
+  return { ok: true, back };
+}
+const sellBack = b => {
+  const f = FORMAT_BY_ID[b.format];
+  return Math.round(f.fit * 0.45 + stockCapital(f) * 0.9);
+};
+
+function franchiseFor(S, b, make) {
+  const fr = FRANCHISE_BY_MAKE[make];
+  if (!fr) return { ok: false, why: 'unknown' };
+  if (!chapterAt(S, 'badge')) return { ok: false, why: 'Not yet' };
+  if (!fr.per[b.format]) return { ok: false, why: b.format === 'lot' ? 'Needs a showroom' : `${fr.name} will not go in a ${FORMAT_BY_ID[b.format].name.toLowerCase()}` };
+  if (S.rep < fr.rep) return { ok: false, why: `Needs ${fr.rep} reputation` };
+  const elsewhere = S.empire.branches.some(x => x !== b && x.franchise === make && x.city === b.city);
+  if (elsewhere) return { ok: false, why: 'Already in this town' };
+  if (S.cash < fr.fee) return { ok: false, why: `${emGbp(fr.fee)} fee`, cash: true };
+  return { ok: true };
+}
+
+function emSignFranchise(S, branchId, make, h) {
+  const E = S.empire;
+  const b = E.branches.find(x => x.id === branchId);
+  if (!b) return { ok: false };
+  const can = franchiseFor(S, b, make);
+  if (!can.ok) return { ok: false, reason: can.why };
+  const fr = FRANCHISE_BY_MAKE[make];
+  S.cash -= fr.fee;
+  b.franchise = make;
+  h.note(S, `${fr.name} badge over the door at ${b.name}. ${emGbp(fr.fee)}.`, 'good');
+  return { ok: true };
+}
+
+function emBuyHQ(S, id, h) {
+  const E = S.empire;
+  const item = HQ_BY_ID[id];
+  if (!item || E.hq[id] || !hqOpen(S, item)) return { ok: false, reason: 'locked' };
+  if (S.cash < item.cost) return { ok: false, reason: 'cash', need: item.cost };
+  S.cash -= item.cost;
+  E.hq[id] = true;
+  if (id === 'marketing' && E.crane.started) E.crane.pressure = emClamp(E.crane.pressure - 0.04, 0, 0.34);
+  h.note(S, `${item.name} set up \u2014 ${emGbp(item.cost)}, then ${emGbp(item.monthly)} a month.`, 'good');
+  return { ok: true };
+}
+
+/** Sells a quarter of the company. The money goes to the business. */
+function emFloatGroup(S, value, h) {
+  const E = S.empire;
+  if (E.floated || !chapterAt(S, 'float')) return { ok: false, reason: 'locked' };
+  if (value < 2.5e7) return { ok: false, reason: 'small' };
+  const raised = Math.round(value * 0.25);
+  S.cash += raised;
+  E.floated = true; E.sharesSold = 0.25;
+  h.note(S, `Floated. A quarter of the group sold for ${emGbp(raised)}, all of it into the business.`, 'good');
+  return { ok: true, raised };
+}
+
+/** What Crane costs, and how much of it new shares could pay for. */
+const cranePrice = S => S.empire.crane.value;
+const shareRoom = (S, value) => S.empire.floated ? Math.round(value * 0.35) : 0;
+
+function emBuyCrane(S, value, h) {
+  const E = S.empire;
+  if (E.crane.bought || !chapterAt(S, 'takeover')) return { ok: false, reason: 'locked' };
+  const price = cranePrice(S);
+  const shares = Math.min(shareRoom(S, value), Math.round(price * 0.5));
+  const cashPart = price - shares;
+  if (S.cash < cashPart) return { ok: false, reason: 'cash', need: cashPart, shares };
+  S.cash -= cashPart;
+  E.sharesSold = Math.min(0.9, E.sharesSold + shares / Math.max(1, value + price));
+  E.crane.bought = true;
+  E.crane.pressure = 0;
+  // Forty-one sites, run as their own division: about 0.6% of the price a month
+  E.crane.division = Math.round(price * 0.0062);
+  h.note(S, `Crane Motor Group is yours: ${emGbp(cashPart)} in cash and ${emGbp(shares)} in new shares.`, 'good');
+  return { ok: true, cashPart, shares };
+}
+
 /* ---- art.js ---- */
 /* Drawing the cars.
 
@@ -2757,6 +3541,7 @@ function newGame(seed = Date.now() & 0xffffffff) {
     best: { profit: 0, bargain: 0 },
     over: false
   };
+  S.empire = E.newEmpire(S, rngOf(S));
   refreshCarBay(S, 9);
   rollTasks(S);
   note(S, 'You have the keys to the old yard and twenty-four thousand pounds.', 'good');
@@ -2770,6 +3555,9 @@ function resume(saved) {
   S.incoming = S.incoming || []; S.threads = S.threads || [];
   S.property = S.property || []; S.badges = S.badges || []; S.steps = S.steps || [];
   if (!S.clock) S.clock = C.newClock();
+  // a save from before the story starts it at the beginning; the chapters it
+  // has already earned close one after another as soon as it is checked
+  if (!S.empire) S.empire = E.newEmpire(S, rngOf(S));
   return S;
 }
 
@@ -2833,8 +3621,50 @@ const slots = S => pitch(S).slots;
 const spareSlots = S => slots(S) - S.stock.length - S.incoming.length;
 const bays = S => pitch(S).bays + (S.owns.ramp ? 1 : 0);
 const stockValue = S => S.stock.reduce((a, c) => a + trade(S, c), 0);
+const branchValue = S => S.empire
+  ? S.empire.branches.reduce((a, b) => a + E.branchAssets(b), 0) : 0;
 const netWorth = S => S.cash + stockValue(S)
-  + S.property.reduce((a, p) => a + p.value - (p.loan || 0), 0) - S.debt;
+  + S.property.reduce((a, p) => a + p.value - (p.loan || 0), 0) + branchValue(S) - S.debt;
+
+/* ========================================================================
+   The group, and the story
+   ======================================================================== */
+
+/** What the empire module needs from here, in one bundle. */
+const groupHelp = {
+  note: (S, t, k) => note(S, t, k),
+  cities: CITY_BY_ID,
+  cityIds: CITIES.map(c => c.id),
+  numbers: S => groupNumbers(S)
+};
+function groupNumbers(S) {
+  const worth = netWorth(S);
+  const Em = S.empire;
+  return {
+    worth,
+    value: E.emGroupValue(S, worth),
+    monthly: E.monthlyRun(S),
+    branches: Em ? Em.branches.length : 0,
+    franchises: Em ? Em.branches.filter(b => b.franchise).length : 0,
+    floated: !!(Em && Em.floated),
+    craneBought: !!(Em && Em.crane.bought)
+  };
+}
+const groupValue = S => E.emGroupValue(S, netWorth(S));
+const rank = S => E.rankOf(groupValue(S));
+/** Run after anything the player does that might finish a chapter. */
+const storyCheck = S => E.checkChapter(S, groupHelp);
+const openBranch = (S, city, format, mgr) => {
+  const r = E.emOpenBranch(S, city, format, mgr, groupHelp); storyCheck(S); return r; };
+const hireManager = (S, b, m) => E.emHireManager(S, b, m, groupHelp);
+const upgradeBranch = (S, b) => { const r = E.emUpgradeBranch(S, b, groupHelp); storyCheck(S); return r; };
+const sellBranch = (S, b) => E.emSellBranch(S, b, groupHelp);
+const signFranchise = (S, b, make) => {
+  const r = E.emSignFranchise(S, b, make, groupHelp); storyCheck(S); return r; };
+const buyHQ = (S, id) => E.emBuyHQ(S, id, groupHelp);
+const floatGroup = S => { const r = E.emFloatGroup(S, groupValue(S), groupHelp); storyCheck(S); return r; };
+const buyCrane = S => { const r = E.emBuyCrane(S, groupValue(S), groupHelp); storyCheck(S); return r; };
+const forecast = (S, b) => E.branchForecast(S, b, CITY_BY_ID);
 const monthlyBills = S => pitch(S).rent
   + Object.keys(S.staff).filter(k => S.staff[k]).reduce((a, k) => a + STAFF_BY_ID[k].wage, 0)
   + Object.keys(S.owns).filter(k => S.owns[k] && FLEET_UPKEEP[k]).reduce((a, k) => a + FLEET_UPKEEP[k], 0)
@@ -3327,7 +4157,11 @@ function enquiryRate(S) {
     // not true and made lying nearly free.
     * (0.25 + 1.05 * S.rep / 100)
     * (S.staff.sales ? 1.22 : 1)
-    * K.value(S, 'mgmt');
+    * K.value(S, 'mgmt')
+    // Crane on every billboard in town takes people off your pitch, and the
+    // group's own marketing puts some of them back
+    * (1 - E.cranePressure(S))
+    * (S.empire && S.empire.hq.marketing ? 1.10 : 1);
   // Deliberately not multiplied by how worn out you are. People walk onto a
   // forecourt because it is open and there is something on it, not because of
   // the mood of whoever is standing there. Being exhausted costs you in
@@ -3855,6 +4689,8 @@ function tick(S, hours) {
       // leads go cold
       S.leads = S.leads.filter(l => !l.done && now - l.at < 72);
       refreshCarBay(S);
+      const ch = storyCheck(S);
+      if (ch) events.push(ch);
     }
 
     // --- the month turning over
@@ -3866,6 +4702,14 @@ function tick(S, hours) {
       settleTasks(S);
       rollTasks(S);
       events.push({ kind: 'month', bills });
+      if (S.empire) {
+        const report = E.monthEnd(S, rngOf(S), groupHelp);
+        if (report) events.push({ kind: 'report', report });
+        const ch = storyCheck(S);
+        if (ch) events.push(ch);
+        if (!S.empire.finished && E.monthIndex(S) >= S.empire.due)
+          events.push(E.chapterLate(S, rngOf(S), groupHelp));
+      }
     }
 
     if (S.cash < -2000 && netWorth(S) < 0) {
@@ -4165,8 +5009,9 @@ function inspectCar(S, carId) {
 /* ---- module namespaces, rebuilt from each module's exports ---- */
 const C = { DAY_NAMES, MONTHS, SHORT_MONTHS, monthLength, newClock, stamp, advance, isOpen, untilOpen, untilClose, hoursOpen, clockFace, dateLine, fullLine, span, STRESS_PER_HOUR, ENERGY_PER_HOUR, recoveryFor, energyFor, sharpness, howYouAre };
 const K = { CATEGORIES, SKILLS, SKILL_BY_ID, MAX_LEVEL, levelCost, value, has, unlockList, newSkills, GATES, can, gateNote };
+const E = { bigMoney, monthIndex, FORMATS, FORMAT_BY_ID, stockCapital, openCost, branchAssets, managerWage, managerPull, refreshManagers, HEAD_OFFICE, HQ_BY_ID, FRANCHISES, FRANCHISE_BY_MAKE, CRANE_START, cranePressure, CHAPTERS, CHAPTER_BY_ID, RANKS, rankOf, newEmpire, chapter, chapterAt, formatOpen, hqOpen, monthsLeft, branchForecast, monthEnd, chapterLate, checkChapter, emGroupValue, monthlyRun, emOpenBranch, emHireManager, upgradeCost, emUpgradeBranch, emSellBranch, sellBack, franchiseFor, emSignFranchise, emBuyHQ, emFloatGroup, cranePrice, shareRoom, emBuyCrane };
 const Snd = { unlock, setEnabled, haptic, bidAgainst, bidYours, hammer, cash, walk, spanner, shutter, chime, tap };
-const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, netWorth, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, restingUntil, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
+const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALET_HOURS, INSPECTION_FEE, TRADE_DISCOUNT, FINANCE_COMMISSION, FINANCE_APR, FINANCE_TERM, PITCHES, STAFF, STAFF_BY_ID, PROSHOP, newGame, resume, note, today, demand, retail, trade, condition, estimate, pitch, slots, spareSlots, bays, stockValue, branchValue, netWorth, groupNumbers, groupValue, rank, storyCheck, openBranch, hireManager, upgradeBranch, sellBranch, signFranchise, buyHQ, floatGroup, buyCrane, forecast, monthlyBills, refreshCarBay, advertFaults, fromPhotos, research, checkRegister, crashFactor, offer, pickupOptions, buy, HANDOVER, inspectArrival, acceptArrival, startRepair, valet, takePhotos, retrofit, canRetrofit, discloseAll, listCar, unlist, sellToTrade, estimatedProfit, daysInStock, standingCost, soFar, restingUntil, enquiryRate, offerPx, monthly, setFinance, OBJECTIONS, answer, counter, discloseClock, disclose, tick, skipTo, setHours, borrowRoom, borrow, repay, movePitch, hire, letGo, buyKit, train, PROPERTY, propertyList, buyProperty, rollTasks, bumpTask, FIRST_STEPS, firstStep, firstStepsLeft, BADGES, checkBadges, repairCostOf, inspectCar, clock: C, skills: K, empire: E, summarise, mileageCheck, movers, carTitle, carName, specLine, FAULT_BY_ID, SEGMENTS, CITIES, PICKUP };
 
 /* ---- app.js, in a scope of its own ---- */
 (() => {
@@ -4191,6 +5036,8 @@ const S = { money, START_CASH, RESEARCH_HOURS, HANDOVER_HOURS, PHOTO_HOURS, VALE
 const $ = id => document.getElementById(id);
 const qsa = sel => [...document.querySelectorAll(sel)];
 const money = S.money;
+const Em = S.empire;
+const big = n => Math.abs(n) >= 1e6 ? Em.bigMoney(n) : money(n);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const SAVE = 'forecourt.v2';
@@ -4201,7 +5048,7 @@ const view = {
   tab: 'vehicles',
   deep: null,                 // 'listing' | 'car' | 'deal' | 'arrival'
   listingId: null, carId: null, leadId: null, arrivalId: null,
-  bizTab: 'finance', skillCat: 'buying', carTab: 'sale', browserSite: null,
+  bizTab: 'story', skillCat: 'buying', carTab: 'sale', browserSite: null,
   talk: [], pad: '', artCars: {}
 };
 
@@ -4260,7 +5107,11 @@ function render() {
     shop: renderShop, profile: renderProfile
   })[view.tab]();
 
+  const toStory = () => { Snd.tap(); view.bizTab = 'story'; go('business'); };
+  if ($('storyGo')) $('storyGo').onclick = toStory;
+  if ($('toStoryP')) $('toStoryP').onclick = toStory;
   nativise();
+  maybeLetter();
   const scroll = document.querySelector('.screen.on .scroll');
   if (scroll && view.keepScroll) { scroll.scrollTop = view.keepScroll; view.keepScroll = 0; }
   paintAll();
@@ -4320,7 +5171,7 @@ function renderTop() {
   $('tTime').textContent = C.clockFace(G.clock);
   $('tDate').textContent = resting ? `Shut · ${resting}d` : C.dateLine(G.clock).replace(/, \d{4}$/, '');
   $('tClock').className = 'clock ' + (resting ? 'shut' : open ? 'open' : '');
-  $('tCash').textContent = money(G.cash);
+  $('tCash').textContent = Math.abs(G.cash) >= 1e7 ? big(G.cash) : money(G.cash);
   $('tCash').style.color = G.cash < 0 ? 'var(--bad)' : '';
   $('tRep').textContent = Math.round(G.rep);
   $('tStock').textContent = `${G.stock.length}/${S.slots(G)} cars`;
@@ -4348,10 +5199,24 @@ function runTime(hours, why) {
   if (arrived) bits.push(`${arrived} ${arrived === 1 ? 'car' : 'cars'} arrived`);
   const month = events.find(e => e.kind === 'month');
   if (month) bits.push(`bills ${money(month.bills)}`);
-  if (bits.length) toast(bits.join(' · '), leads ? 'good' : '');
+  const report = events.find(e => e.kind === 'report');
+  if (report) bits.push(`group ${report.report.total >= 0 ? '+' : ''}${big(report.report.total)}`);
+  const closed = events.find(e => e.kind === 'chapter');
+  if (closed) { Snd.hammer(true); bits.unshift(`${closed.done.title} — done`); }
+  if (events.some(e => e.kind === 'late')) bits.unshift('Chapter missed — Crane moves in');
+  if (report && why === 'month') view.showReport = true;
+  if (bits.length) toast(bits.join(' · '), leads || closed ? 'good' : '');
   if (events.some(e => e.kind === 'over')) toast('That is the end of it.', 'bad');
   render();
+  if (view.showReport && !G.empire.letter && $('sheetWrap').hidden) { view.showReport = false; reportSheet(); }
   return events;
+}
+
+/** Hours to midnight on the last day of the month, and a minute past. */
+function untilMonth() {
+  const c = G.clock;
+  const days = C.monthLength(c.year, c.month) - c.day;
+  return days * 24 + (24 - c.hour - (c.minute || 0) / 60) + 0.1;
 }
 
 function skipSheet() {
@@ -4363,13 +5228,14 @@ function skipSheet() {
   rows.push([C.isOpen(G.clock) ? 'Until tomorrow morning' : 'Until the gate opens', open]);
   rows.push(['An hour', 1], ['Four hours', 4]);
   if (soonest > 0) rows.push(['Until the next car lands', soonest + 0.1]);
+  if (G.empire.branches.length || G.empire.crane.bought) rows.push(['To the 1st of next month', untilMonth(), 'month']);
   sheet(`<h3>Skip time</h3>
     <p class="sheet-sub">Nothing happens on a forecourt while you are standing still, so
       moving the clock is how enquiries come in and cars turn up. You still wear out.</p>
-    ${rows.map(([label, h], i) => `<button class="ghost" data-skip="${h}">
+    ${rows.map(([label, h, why]) => `<button class="ghost" data-skip="${h}" data-why="${why || ''}">
       ${label} <b style="float:right;font-weight:800">${C.span(Math.max(0.25, h))}</b></button>`).join('')}`);
   qsa('[data-skip]').forEach(b => b.onclick = () => {
-    closeSheet(); runTime(Math.max(0.25, +b.dataset.skip));
+    closeSheet(); runTime(Math.max(0.25, +b.dataset.skip), b.dataset.why);
   });
 }
 
@@ -4428,7 +5294,7 @@ function renderVehicles() {
 
   $('vehiclesBody').innerHTML = `
     <h1 class="page">Vehicles</h1>
-    ${stepsCard(true)}
+    ${G.empire.chapter >= 1 ? storyLine() : stepsCard(true) || storyLine()}
     <div class="figures">
       <div><b>${G.stock.length}/${S.slots(G)}</b><span>on the pitch</span></div>
       <div><b class="${up.length ? 'good' : ''}">${up.length}</b><span>for sale</span></div>
@@ -5310,14 +6176,14 @@ function pickupSheet(l) {
    ====================================================================== */
 
 function renderBusiness() {
-  const tabs = [['finance', 'Finance'], ['location', 'Location'], ['property', 'Property']];
+  const tabs = [['story', 'Story'], ['group', 'Group'], ['finance', 'Books'], ['location', 'Pitch'], ['property', 'Property']];
   $('businessBody').innerHTML = `
     <h1 class="page">Business</h1>
     <div class="seg" id="bizSeg">${tabs.map(([id, n]) =>
       `<button data-bt="${id}" class="${view.bizTab === id ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div id="bizTab"></div>`;
   qsa('[data-bt]').forEach(b => b.onclick = () => { view.bizTab = b.dataset.bt; render(); });
-  ({ finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
+  ({ story: bizStory, group: bizGroup, finance: bizFinance, location: bizLocation, property: bizProperty })[view.bizTab]();
 }
 
 function bizFinance() {
@@ -5442,6 +6308,401 @@ function bizProperty() {
 /* ======================================================================
    HR
    ====================================================================== */
+
+/* ======================================================================
+   The story, and the group
+   ====================================================================== */
+
+const stars = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+const chapterNo = () => Math.min(Em.CHAPTERS.length, G.empire.chapter + 1);
+
+/** One goal as a line with a bar under it. */
+function goalLine(g, x) {
+  const [have, need] = g.test(G, x);
+  const done = have >= need;
+  const pct = Math.max(0, Math.min(100, have / need * 100));
+  const show = g.money ? `${big(Math.max(0, have))} / ${big(need)}` : `${Math.min(have, need)} / ${need}`;
+  return `<div class="goal ${done ? 'done' : ''}">
+    <i class="tick ${done ? 'on' : ''}"></i>
+    <div class="goal-main"><b>${esc(g.text)}</b>
+      <div class="meter"><i class="${done ? 'good' : ''}" style="width:${pct.toFixed(0)}%"></i></div></div>
+    <span class="goal-v">${done ? 'Done' : show}</span>
+  </div>`;
+}
+
+function dueLine() {
+  const left = Em.monthsLeft(G);
+  const cls = left <= 1 ? 'bad' : left <= 2 ? 'warn' : '';
+  const word = left === 0 ? 'Due this month' : `${left} month${left === 1 ? '' : 's'} left`;
+  return `<span class="due ${cls}">${word}</span>`;
+}
+
+/** The one line on Vehicles that says what the story wants next. */
+function storyLine() {
+  const E = G.empire;
+  if (E.finished) return '';
+  const ch = Em.chapter(G);
+  const x = S.groupNumbers(G);
+  const g = ch.goals.find(g => { const [h, n] = g.test(G, x); return h < n; }) || ch.goals[0];
+  const [have, need] = g.test(G, x);
+  return `<button class="next-step story" id="storyGo">
+    <div class="ns-n">
+      <span>Chapter ${chapterNo()} · ${esc(ch.title)} · ${Em.monthsLeft(G)} mo left</span>
+      <b>${esc(g.text)}</b>
+      <div class="ns-bar"><i style="width:${Math.max(0, Math.min(100, have / need * 100)).toFixed(0)}%"></i></div>
+    </div>
+    <span class="ns-go">Story</span>
+  </button>`;
+}
+
+function bizStory() {
+  const E = G.empire;
+  const x = S.groupNumbers(G);
+  const rk = S.rank(G);
+  const ch = Em.chapter(G);
+  const crane = E.crane;
+  const toNext = rk.next ? Math.max(0, Math.min(100, (x.value - rk.at) / (rk.next.at - rk.at) * 100)) : 100;
+  $('bizTab').innerHTML = `
+    <div class="card rank">
+      <div class="rank-top"><span>What you are</span><b>${esc(rk.name)}</b></div>
+      <div class="rank-v">${big(x.value)}<em>group value</em></div>
+      ${rk.next ? `<div class="meter"><i style="width:${toNext.toFixed(0)}%"></i></div>
+        <div class="rank-next">Next: ${esc(rk.next.name)} at ${big(rk.next.at)}</div>` : ''}
+    </div>
+
+    ${E.finished ? `<div class="card chapter">
+        <div class="card-h">The end of the story <b>8/8</b></div>
+        <p class="ch-p">Crane Motor Group is yours. Nothing is stopping you now except
+          the next town and the one after it. The ranks go up to a billion.</p>
+        <button class="ghost" id="readLetter">Read the last letter</button>
+      </div>`
+    : `<div class="card chapter">
+      <div class="card-h">Chapter ${chapterNo()} of ${Em.CHAPTERS.length} ${dueLine()}</div>
+      <h2 class="ch-title">${esc(ch.title)}</h2>
+      <div class="ch-from">From ${esc(ch.from)}</div>
+      ${ch.goals.map(g => goalLine(g, x)).join('')}
+      <div class="kv"><span>When it is done</span><b>${[
+        ch.reward.cash ? big(ch.reward.cash) : '', ch.reward.rep ? `+${ch.reward.rep} reputation` : '',
+        Em.CHAPTERS[E.chapter + 1] && Em.CHAPTERS[E.chapter + 1].unlock ? `opens ${Em.CHAPTERS[E.chapter + 1].unlock.toLowerCase()}` : ''
+      ].filter(Boolean).join(' · ') || 'The next chapter'}</b></div>
+      ${E.missed ? `<p class="hint-line bad-line">Missed ${E.missed} time${E.missed > 1 ? 's' : ''}.
+        Each time Crane moves into another town.</p>` : ''}
+      <button class="ghost" id="readLetter">Read the letter again</button>
+    </div>`}
+
+    ${crane.started ? `<div class="card crane ${crane.bought ? 'won' : ''}">
+      <div class="card-h">Crane Motor Group <b>${crane.bought ? 'Yours' : big(crane.value)}</b></div>
+      ${crane.bought ? `<p class="ch-p">Forty-one sites, run as a division of the group:
+          about ${big(crane.division)} a month.</p>`
+      : `<div class="row" style="border:0;padding-bottom:2px">
+          <span class="row-n" style="flex:1">Taking your customers
+            <div class="meter"><i class="bad" style="width:${(crane.pressure / 0.34 * 100).toFixed(0)}%"></i></div></span>
+          <span class="row-v" style="color:var(--bad)">−${Math.round(crane.pressure * 100)}%</span></div>
+        <p class="hint-line" style="margin:6px 0 0">Every month he is bigger. He is in
+          ${crane.cities.map(id => esc(S.CITIES.find(c => c.id === id).name)).join(', ')}.
+          A branch of yours, his town or not, and a marketing department push him back.
+          A branch in a town he is in sells a fifth less.</p>`}
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-h">The story so far</div>
+      ${Em.CHAPTERS.map((c, i) => {
+        const done = E.done.find(d => d.id === c.id);
+        const now = i === E.chapter && !E.finished;
+        return `<div class="task ${done ? 'done' : ''}">
+          <i class="tick ${done ? 'on' : ''}"></i>
+          <div class="task-main"><b>${i <= E.chapter || E.finished ? esc(c.title) : `Chapter ${i + 1}`}</b>
+            <div class="prog">${done ? `Done${done.late ? ' late' : ''}` : now ? 'Now' : c.unlock ? `Opens ${esc(c.unlock.toLowerCase())}` : ''}</div></div>
+          ${done ? '<span class="pay">✓</span>' : ''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  $('readLetter').onclick = () => { G.empire.letter = E.finished ? 'end' : ch.id; maybeLetter(true); };
+}
+
+/** The letter that opens a chapter. Shown once, on whatever screen you are on. */
+function maybeLetter(force = false) {
+  const E = G.empire;
+  if (!E || !E.letter) return;
+  if (!force && (!$('sheetWrap').hidden || !$('intro').hidden)) return;
+  const id = E.letter;
+  const ch = id === 'end' ? Em.CHAPTERS[Em.CHAPTERS.length - 1] : Em.CHAPTER_BY_ID[id];
+  if (!ch) { E.letter = null; return; }
+  const ending = id === 'end';
+  const n = Em.CHAPTERS.indexOf(ch) + 1;
+  const prev = !ending && n > 1 ? Em.CHAPTERS[n - 2] : null;
+  const x = S.groupNumbers(G);
+  sheet(`<div class="letter">
+      ${prev && E.done.some(d => d.id === prev.id) ? `<div class="letter-done">${esc(prev.title)} — done.
+        ${prev.reward.cash ? big(prev.reward.cash) + ' in the account.' : ''}</div>` : ''}
+      <div class="letter-ch">${ending ? 'The end' : `Chapter ${n} of ${Em.CHAPTERS.length}`}</div>
+      <h3>${esc(ending ? 'The yard at Ardwick' : ch.title)}</h3>
+      ${ending ? `<p>${esc(ch.done)}</p>
+        <p>You are worth ${esc(big(x.value))}. Ray had four spaces and a kettle.</p>
+        <p>The story is over and the business is not. There is a rank for a billion.</p>`
+      : `<div class="letter-from"><b>${esc(ch.from)}</b><span>${esc(ch.role)}</span></div>
+        ${ch.letter.map(p => `<p>${esc(p)}</p>`).join('')}
+        <div class="letter-goals"><div class="card-h">To do · ${ch.months} months</div>
+          ${ch.goals.map(g => `<div class="lg">${esc(g.text)}</div>`).join('')}
+          ${ch.unlock ? `<div class="lg open">Opens: ${esc(ch.unlock)}</div>` : ''}</div>`}
+    </div>
+    <button class="cta" id="letterOk"><span class="cta-main">${ending ? 'CARRY ON' : 'RIGHT THEN'}</span></button>`, false);
+  $('letterOk').onclick = () => {
+    E.letter = null; save(); closeSheet(); Snd.tap();
+    if (view.showReport) { view.showReport = false; reportSheet(); }
+  };
+  Snd.chime();
+}
+
+/* ----------------------------------------------------------- the group */
+
+function bizGroup() {
+  const E = G.empire;
+  if (!Em.chapterAt(G, 'branch')) {
+    $('bizTab').innerHTML = `<div class="locked">
+      <div class="pad-lock">${glyph('lock')}</div>
+      <b>The group</b>
+      <p>Branches in other towns, run by managers you hire; a head office; manufacturer
+        franchises; the stock market. One pitch cannot fight Crane for ever.</p>
+      <p style="color:var(--accent);font-weight:700">Opens in chapter 3 of the story</p>
+      <button class="cta ghost-cta" id="toStory" style="margin:0"><span class="cta-main">OPEN THE STORY</span></button>
+    </div>`;
+    $('toStory').onclick = () => { view.bizTab = 'story'; render(); };
+    return;
+  }
+  const x = S.groupNumbers(G);
+  const r = E.report;
+  const ch = Em.chapter(G);
+  $('bizTab').innerHTML = `
+    <div class="figures">
+      <div><b>${big(x.value)}</b><span>group value</span></div>
+      <div><b class="${x.monthly > 0 ? 'good' : x.monthly < 0 ? 'bad' : ''}">${big(x.monthly)}</b><span>a month</span></div>
+      <div><b>${x.branches}</b><span>branches</span></div>
+      <div><b>${x.franchises}</b><span>franchises</span></div>
+    </div>
+    ${r ? `<button class="ghost report-btn" id="lastReport">Last month: <b class="${r.total >= 0 ? 'good' : 'bad'}">${
+      r.total >= 0 ? '+' : ''}${big(r.total)}</b><span>See the figures</span></button>` : ''}
+
+    ${ch && ch.id === 'float' && !E.floated ? floatCard(x) : ''}
+    ${ch && ch.id === 'takeover' && !E.crane.bought ? takeoverCard(x) : ''}
+
+    <div class="card-h" style="margin:14px 2px 8px">Branches</div>
+    ${E.branches.length ? E.branches.map(branchRow).join('')
+      : `<div class="empty"><div class="glyph">${glyph('house')}</div><b>No branches yet.</b>
+         <p>A branch is a site in another town with a manager running it. You put up the
+           money for the fit-out and the stock; they send you what is left each month.</p></div>`}
+    <button class="cta" id="openBranch" data-dock style="margin-top:12px">
+      <span class="cta-main">OPEN A BRANCH</span>
+      <span class="cta-sub">From ${big(Em.openCost(Em.FORMATS[0]))} · ${14 - E.branches.length} towns left</span></button>
+
+    ${Em.chapterAt(G, 'three') ? `<div class="card" style="margin-top:14px">
+      <div class="card-h">Head office</div>
+      ${Em.HEAD_OFFICE.map(h => {
+        const own = E.hq[h.id], open = Em.hqOpen(G, h);
+        return `<div class="row">
+          <span class="row-n">${esc(h.name)}<em>${esc(h.does)} ${big(h.monthly)} a month.</em></span>
+          ${own ? '<span class="row-v accent">Running</span>'
+            : !open ? `<span class="row-v" style="color:var(--faint)">Ch. ${h.chapter}</span>`
+            : `<button class="mini ${G.cash >= h.cost ? 'go' : ''}" data-hq="${h.id}" ${G.cash >= h.cost ? '' : 'disabled'}>${big(h.cost)}</button>`}
+        </div>`;
+      }).join('')}
+    </div>` : ''}`;
+
+  qsa('[data-branch]').forEach(b => b.onclick = () => { Snd.tap(); branchSheet(b.dataset.branch); });
+  $('openBranch').onclick = () => { Snd.tap(); view.open = { format: 'lot', city: null, mgr: null }; openSheet(); };
+  if ($('lastReport')) $('lastReport').onclick = reportSheet;
+  qsa('[data-hq]').forEach(b => b.onclick = () => {
+    const h = Em.HQ_BY_ID[b.dataset.hq];
+    confirmSheet(h.name, `${h.does} It costs ${big(h.cost)} to set up and ${big(h.monthly)} every month after, whatever the branches do.`,
+      `Set it up · ${big(h.cost)}`, () => {
+        const res = S.buyHQ(G, h.id);
+        if (!res.ok) return toast('Not enough in the bank.', 'bad');
+        Snd.cash(); toast(`${h.name} running.`, 'good'); render();
+      });
+  });
+  if ($('doFloat')) $('doFloat').onclick = () => confirmSheet('Float the group',
+    `A quarter of the group is sold on the stock market for about ${big(x.value * 0.25)}. The money goes into the business. From then on the market values the group a quarter higher, and you answer to shareholders.`,
+    'Ring the bell', () => {
+      const res = S.floatGroup(G);
+      if (!res.ok) return toast(res.reason === 'small' ? 'The market wants a group worth £25m.' : 'Not yet.', 'bad');
+      Snd.hammer(true); toast(`Floated. ${big(res.raised)} raised.`, 'good'); render();
+    });
+  if ($('doCrane')) $('doCrane').onclick = () => {
+    const price = Em.cranePrice(G);
+    const shares = Math.min(Em.shareRoom(G, x.value), Math.round(price * 0.5));
+    confirmSheet('Buy Crane Motor Group',
+      `${big(price)}: ${big(shares)} paid in new shares and ${big(price - shares)} in cash. Forty-one sites come with it, and Crane stops taking your customers for good.`,
+      'Buy him', () => {
+        const res = S.buyCrane(G);
+        if (!res.ok) return toast(`Needs ${big(res.need)} in cash. Draw on the floorplan.`, 'bad');
+        Snd.hammer(true); render();
+      });
+  };
+}
+
+function floatCard(x) {
+  const ok = x.value >= 2.5e7;
+  return `<div class="card big-move">
+    <div class="card-h">The stock market</div>
+    <p class="ch-p">Sell a quarter of the group. About <b>${big(x.value * 0.25)}</b> comes in, and the
+      market values everything a quarter higher from then on.</p>
+    <button class="cta" id="doFloat" ${ok ? '' : 'disabled'}><span class="cta-main">FLOAT THE GROUP</span>
+      <span class="cta-sub">${ok ? 'Ashe & Merrow are ready' : `Needs a group worth £25m — you are at ${big(x.value)}`}</span></button>
+  </div>`;
+}
+
+function takeoverCard(x) {
+  const price = Em.cranePrice(G);
+  const shares = Math.min(Em.shareRoom(G, x.value), Math.round(price * 0.5));
+  return `<div class="card big-move">
+    <div class="card-h">Crane Motor Group <b>${big(price)}</b></div>
+    <div class="kv"><span>In new shares</span><b>${big(shares)}</b></div>
+    <div class="kv"><span>In cash</span><b>${big(price - shares)}</b></div>
+    <div class="kv"><span>Room on the floorplan</span><b>${big(S.borrowRoom(G))}</b></div>
+    <p class="hint-line" style="margin:8px 0 10px">The price goes up every month.</p>
+    <button class="cta" id="doCrane"><span class="cta-main">BUY CRANE</span>
+      <span class="cta-sub">${G.cash >= price - shares ? 'You have the cash' : `${big(price - shares - G.cash)} short — draw it on Books`}</span></button>
+  </div>`;
+}
+
+function branchRow(b) {
+  const f = Em.FORMAT_BY_ID[b.format];
+  const fc = S.forecast(G, b);
+  const net = b.last == null ? fc.net : b.last;
+  const fr = b.franchise ? Em.FRANCHISE_BY_MAKE[b.franchise] : null;
+  return `<button class="branch-row" data-branch="${b.id}">
+    <div class="br-ic ${b.format}">${glyph(b.format === 'lot' ? 'car' : 'house')}</div>
+    <div class="br-main">
+      <div class="br-name">${esc(b.name)}${fr ? `<span class="tag accent">${esc(fr.name)}</span>` : ''}</div>
+      <div class="br-spec">${esc(f.name)} · ${f.slots} cars · ${b.manager ? `${esc(b.manager.name)} ${stars(b.manager.stars)}` : '<b style="color:var(--bad)">No manager</b>'}</div>
+      ${b.lastEvent ? `<div class="br-ev">${esc(b.lastEvent)}</div>` : ''}
+    </div>
+    <div class="br-v"><b class="${net >= 0 ? 'good' : 'bad'}">${net >= 0 ? '+' : ''}${big(net)}</b>
+      <span>${b.last == null ? 'expected' : 'last month'}</span></div>
+  </button>`;
+}
+
+function branchSheet(id) {
+  const E = G.empire;
+  const b = E.branches.find(x => x.id === id);
+  if (!b) return closeSheet();
+  const f = Em.FORMAT_BY_ID[b.format];
+  const fc = S.forecast(G, b);
+  const up = Em.upgradeCost(b);
+  const upOpen = up && Em.formatOpen(G, up.to);
+  const city = S.CITIES.find(c => c.id === b.city);
+  const frOpen = Em.chapterAt(G, 'badge');
+  sheet(`<h3>${esc(b.name)}</h3>
+    <p class="sheet-sub">${esc(f.name)} · ${f.slots} cars · a town of ${city.size >= 1 ? 'decent' : 'modest'} size${
+      fc.crane ? ' · <b style="color:var(--bad)">Crane is here</b>' : ''}</p>
+    <div class="card flat">
+      <div class="kv"><span>Cars sold, a month</span><b>about ${fc.sold}</b></div>
+      <div class="kv"><span>Made on them</span><b>${big(fc.gross)}</b></div>
+      ${fc.newCars ? `<div class="kv"><span>New ${esc(Em.FRANCHISE_BY_MAKE[b.franchise].name)}s</span><b>${big(fc.newCars)}</b></div>` : ''}
+      <div class="kv"><span>Rent, crew and manager</span><b>${big(-fc.costs)}</b></div>
+      <div class="kv"><span>Expected each month</span><b class="${fc.net >= 0 ? 'good' : 'bad'}">${big(fc.net)}</b></div>
+      ${b.lifetime ? `<div class="kv"><span>Made since it opened</span><b>${big(b.lifetime)}</b></div>` : ''}
+    </div>
+    <div class="card-h" style="margin:12px 2px 6px">Manager</div>
+    ${b.manager ? `<div class="mgr cur"><div><b>${esc(b.manager.name)} ${stars(b.manager.stars)}</b>
+      <span>${esc(b.manager.past)}</span></div><em>${money(b.manager.wage)}/mo</em></div>`
+      : `<p class="hint-line bad-line" style="margin:0 0 8px">Nobody is running it. It sells less than half what it could.</p>`}
+    <div class="sub-h">${b.manager ? 'Replace with' : 'Who answered the advert'} · a month's wages to bring in</div>
+    ${E.pool.map(m => `<button class="mgr" data-hire="${m.id}"><div><b>${esc(m.name)} ${stars(m.stars)}</b>
+      <span>${esc(m.past)}</span></div><em>${money(m.wage)}/mo</em></button>`).join('')}
+
+    ${f.id !== 'lot' ? `<div class="card-h" style="margin:14px 2px 6px">Franchise</div>
+      ${!frOpen ? '<p class="hint-line">Opens in chapter 5 of the story.</p>'
+      : b.franchise ? `<p class="hint-line" style="margin:0">${esc(Em.FRANCHISE_BY_MAKE[b.franchise].name)} badge over the door.</p>`
+      : Em.FRANCHISES.map(fr => {
+          const can = Em.franchiseFor(G, b, fr.make);
+          return `<div class="row"><span class="row-n">${esc(fr.name)}<em>${big(fr.per[b.format] || 0)} a month in new cars · needs ${fr.rep} rep</em></span>
+            ${can.ok ? `<button class="mini go" data-fr="${fr.make}">${big(fr.fee)}</button>`
+              : `<span class="row-v" style="color:var(--faint);font-size:12px">${esc(can.why)}</span>`}</div>`;
+        }).join('')}` : `<p class="hint-line" style="margin:12px 0 0">A car lot cannot take a franchise. A showroom can.</p>`}
+
+    ${up ? `<button class="cta" id="brUp" ${upOpen && G.cash >= up.cost ? '' : 'disabled'} style="margin-top:14px">
+      <span class="cta-main">MAKE IT A ${esc(up.to.name.toUpperCase())}</span>
+      <span class="cta-sub">${upOpen ? `${big(up.cost)} · ${up.to.slots} cars` : `Opens in chapter ${up.to.chapter}`}</span></button>` : ''}
+    <button class="ghost" id="brSell" style="margin-top:8px">Sell it · ${big(Em.sellBack(b))} back</button>`);
+
+  qsa('[data-hire]').forEach(x => x.onclick = () => {
+    const r = S.hireManager(G, b.id, x.dataset.hire);
+    if (!r.ok) return toast(`Bringing them in costs ${money(r.need)}.`, 'bad');
+    Snd.cash(); toast('New manager in.', 'good'); render(); branchSheet(b.id);
+  });
+  qsa('[data-fr]').forEach(x => x.onclick = () => {
+    const r = S.signFranchise(G, b.id, x.dataset.fr);
+    if (!r.ok) return toast(r.reason || 'Not yet.', 'bad');
+    Snd.hammer(true); toast('Franchise signed.', 'good'); render(); branchSheet(b.id);
+  });
+  if ($('brUp')) $('brUp').onclick = () => {
+    const r = S.upgradeBranch(G, b.id);
+    if (!r.ok) return toast(r.reason === 'cash' ? `Needs ${big(r.need)}.` : 'Not yet.', 'bad');
+    Snd.cash(); render(); branchSheet(b.id);
+  };
+  $('brSell').onclick = () => confirmSheet(`Sell ${b.name}`,
+    `You get ${big(Em.sellBack(b))} back for the site and the stock. Crane will have a sign up by the weekend.`,
+    'Sell it', () => { S.sellBranch(G, b.id); render(); });
+}
+
+/** Open a branch: what, where and who, on one sheet. */
+function openSheet() {
+  const E = G.empire;
+  const o = view.open;
+  const f = Em.FORMAT_BY_ID[o.format];
+  const taken = new Set(E.branches.map(b => b.city));
+  const towns = S.CITIES.filter(c => c.id !== 'home').sort((a, b) => b.size - a.size);
+  const cost = Em.openCost(f);
+  const short = G.cash < cost;
+  sheet(`<h3>Open a branch</h3>
+    <p class="sheet-sub">The fit-out and the stock are your money, and the stock stays yours: sell
+      the branch and most of it comes back.</p>
+    <div class="sub-h">What</div>
+    <div class="pick-grid">${Em.FORMATS.map(x => {
+      const open = Em.formatOpen(G, x);
+      return `<button class="pick ${x.id === o.format ? 'on' : ''}" data-of="${x.id}" ${open ? '' : 'disabled'}>
+        <b>${esc(x.name)}</b><span>${open ? `${x.slots} cars · ${big(Em.openCost(x))}` : `Chapter ${x.chapter}`}</span></button>`;
+    }).join('')}</div>
+    <p class="hint-line" style="margin:6px 2px 0">${esc(f.blurb)}</p>
+    <div class="sub-h">Where</div>
+    <div class="town-list">${towns.map(c => {
+      const crane = E.crane.cities.includes(c.id) && !E.crane.bought;
+      const used = taken.has(c.id);
+      return `<button class="town ${o.city === c.id ? 'on' : ''} ${crane ? 'crane-town' : ''}" data-oc="${c.id}" ${used ? 'disabled' : ''}>
+        <b>${esc(c.name)}</b><span>${used ? 'Yours' : crane ? 'Crane is here' : `${c.size >= 1.05 ? 'Big' : c.size >= 0.85 ? 'Middling' : 'Small'} · ${c.km} km`}</span></button>`;
+    }).join('')}</div>
+    <div class="sub-h">Who runs it</div>
+    ${E.pool.map(m => `<button class="mgr ${o.mgr === m.id ? 'on' : ''}" data-om="${m.id}"><div><b>${esc(m.name)} ${stars(m.stars)}</b>
+      <span>${esc(m.past)}</span></div><em>${money(m.wage)}/mo</em></button>`).join('')}
+    <button class="cta sheet-go" id="doOpen" ${o.city && !short ? '' : 'disabled'} style="margin-top:12px">
+      <span class="cta-main">OPEN IT · ${big(cost)}</span>
+      <span class="cta-sub">${short ? `${big(cost - G.cash)} short — the floorplan on Books will lend it`
+        : !o.city ? 'Pick a town' : !o.mgr ? 'Nobody to run it yet — it will sell half as much' : 'Ready'}</span></button>`);
+  qsa('[data-of]').forEach(x => x.onclick = () => { o.format = x.dataset.of; openSheet(); });
+  qsa('[data-oc]').forEach(x => x.onclick = () => { o.city = x.dataset.oc; openSheet(); });
+  qsa('[data-om]').forEach(x => x.onclick = () => { o.mgr = o.mgr === x.dataset.om ? null : x.dataset.om; openSheet(); });
+  $('doOpen').onclick = () => {
+    const r = S.openBranch(G, o.city, o.format, o.mgr);
+    if (!r.ok) return toast(r.reason === 'cash' ? `Needs ${big(r.need)}.` : 'Cannot open there.', 'bad');
+    closeSheet(); Snd.hammer(true); toast(`${r.branch.name} is open.`, 'good');
+    view.bizTab = 'group'; save(); render();
+  };
+}
+
+function reportSheet() {
+  const r = G.empire.report;
+  if (!r) return;
+  sheet(`<h3>The month</h3>
+    <p class="sheet-sub">What each part of the group sent back, after its own rent and wages.</p>
+    <div class="card flat">
+      ${r.lines.map(l => `<div class="kv"><span>${esc(l.name)}${l.event ? `<em class="ev">${esc(l.event)}</em>` : ''}</span>
+        <b class="${l.net >= 0 ? 'good' : 'bad'}">${l.net >= 0 ? '+' : ''}${big(l.net)}</b></div>`).join('')}
+      <div class="kv total"><span>Into the account</span><b class="${r.total >= 0 ? 'good' : 'bad'}">${r.total >= 0 ? '+' : ''}${big(r.total)}</b></div>
+    </div>
+    <button class="cta" id="repOk"><span class="cta-main">GOOD</span></button>`);
+  $('repOk').onclick = closeSheet;
+}
 
 function renderHR() {
   if (!K.can(G, 'staff')) {
@@ -5574,6 +6835,10 @@ function renderProfile() {
 
   $('profileBody').innerHTML = `
     <h1 class="page">Profile</h1>
+    <button class="card rank rank-link" id="toStoryP">
+      <div class="rank-top"><span>What you are</span><b>${esc(S.rank(G).name)}</b></div>
+      <div class="rank-v">${big(S.groupValue(G))}<em>group value · chapter ${chapterNo()} of ${Em.CHAPTERS.length}</em></div>
+    </button>
 
     <div class="card">
       <div class="card-h">How you are holding up <b>${esc(cond.word)}</b></div>
@@ -5916,9 +7181,9 @@ function drawIntro() {
 function wireIntro() {
   $('introNext').onclick = () => {
     if (page < PAGES.length - 1) { page++; drawIntro(); }
-    else { $('intro').hidden = true; Snd.unlock(); }
+    else { $('intro').hidden = true; Snd.unlock(); setTimeout(maybeLetter, 350); }
   };
-  $('introSkip').onclick = () => { $('intro').hidden = true; Snd.unlock(); };
+  $('introSkip').onclick = () => { $('intro').hidden = true; Snd.unlock(); setTimeout(maybeLetter, 350); };
 }
 
 boot();

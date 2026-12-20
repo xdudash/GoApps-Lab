@@ -16,7 +16,7 @@ const RUNS = +process.argv[3] || 30;
 
 /* ------------------------------------------------------------ strategies */
 
-const STRATEGIES = {
+export const STRATEGIES = {
   /* Straight, careful, and uses everything the game offers. */
   sensible: {
     buyAt: 0.74, maxOffers: 4, declare: true, research: true, check: true,
@@ -59,7 +59,7 @@ const STRATEGIES = {
 /* ------------------------------------------------------------- the player */
 
 /** Spend on training whenever there is money spare, in the strategy's order. */
-function maybeTrain(G, st) {
+export function maybeTrain(G, st) {
   for (const id of st.train) {
     const lvl = G.skills[id] || 0;
     if (lvl >= K.MAX_LEVEL) continue;
@@ -71,7 +71,7 @@ function maybeTrain(G, st) {
 }
 
 /** Buy at most one car per visit to CarBay. */
-function maybeBuy(G, st) {
+export function maybeBuy(G, st) {
   if (S.spareSlots(G) <= 0 || G.cash < 6000) return;
   const budget = G.cash * 0.55;
   const candidates = G.carbay.filter(l => !l.dead && !l.deal && l.ask < budget);
@@ -112,7 +112,7 @@ function maybeBuy(G, st) {
 }
 
 /** Take delivery, get it ready, put it up. */
-function tendStock(G, st) {
+export function tendStock(G, st) {
   for (const item of G.incoming.filter(i => i.here)) {
     S.inspectArrival(G, item);
     S.acceptArrival(G, item);
@@ -163,7 +163,7 @@ function chooseAnswer(G, lead, answers, how) {
 }
 
 /** Deal with whoever has rung. */
-function workLeads(G, st) {
+export function workLeads(G, st) {
   for (const lead of G.leads.filter(l => !l.done)) {
     const car = G.stock.find(c => c.id === lead.carId);
     if (!car) continue;
@@ -243,6 +243,8 @@ function run(seed, st) {
   };
 }
 
+const main = import.meta.url === `file://${process.argv[1]}`;
+if (main) {
 /* ------------------------------------------------------------------ output */
 
 const median = xs => {
@@ -281,3 +283,5 @@ const quiet = median(table.quiet.map(r => r.built));
 console.log(`\n"built" is net worth plus what went into training, because money`);
 console.log(`turned into capability has left the books but not the business.`);
 console.log(`\nStraight dealing is worth ${(sens / Math.max(1, quiet)).toFixed(2)}x hiding faults.`);
+
+}
