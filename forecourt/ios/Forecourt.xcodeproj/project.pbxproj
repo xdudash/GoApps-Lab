@@ -300,7 +300,7 @@
 		A10000000000000000000A02 /* UserMessagingPlatform */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000902 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */;
-			productName = UserMessagingPlatform;
+			productName = GoogleUserMessagingPlatform;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

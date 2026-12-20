@@ -1396,7 +1396,7 @@ async function watchFor(placement, give) {
 
 function shopDoor() {
   return `<button class="skills-door shop-door" id="toShop">
-    <i class="tile-ic">${glyph('star')}</i>
+    <i class="tile-ic">${glyph('handshake')}</i>
     <div><b>Shop</b><span>${Pay.hasPass() ? 'Dealer Pass — thank you' : Pay.adFree() ? 'No Ads — thank you' : 'No Ads, the Dealer Pass, investors'}</span></div>
     <span class="chev"></span>
   </button>`;
