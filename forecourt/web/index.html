@@ -11,23 +11,20 @@
 <div id="app">
 
   <!-- ===================== the bar that is always there ==================== -->
+  <!-- Three things, because on a phone there is room for three: what time it is
+       (which decides whether anybody can walk in), what is in the bank, and the
+       one control that moves the game on. -->
   <header class="top" id="top">
-    <div class="top-row">
-      <div class="brand">
-        <b id="tBrand">Forecourt</b>
-        <span id="tWhere">The old yard</span>
-      </div>
-      <div class="bank">
-        <b id="tCash">£24,000</b>
-        <span>bank account</span>
-      </div>
+    <button class="clock" id="tClock" aria-label="Skip time">
+      <i class="live" id="tLive"></i>
+      <span class="clock-t" id="tTime">08:00</span>
+      <span class="clock-d" id="tDate">Mon 1 Jan</span>
+    </button>
+    <div class="cash">
+      <b id="tCash">£24,000</b>
+      <span id="tSub"><i class="star"></i><em id="tRep">50</em><span class="sep">·</span><em id="tStock">0/4</em></span>
     </div>
-    <div class="top-row sub">
-      <span class="chip" id="tClock">Mon 1 Jan · 08:00</span>
-      <span class="chip" id="tRep">50.0/100</span>
-      <span class="chip ghost-chip" id="tStock">0 cars</span>
-      <button class="skip" id="tSkip">Skip<i></i></button>
-    </div>
+    <button class="skip" id="tSkip" aria-label="Skip time"><i></i><i></i></button>
   </header>
 
   <!-- ============================== the screens =========================== -->

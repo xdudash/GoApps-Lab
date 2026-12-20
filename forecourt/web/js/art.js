@@ -1,174 +1,166 @@
 /* Drawing the cars.
 
-   Every car in the game is drawn here, from its segment, colour, condition and
-   equipment. Nothing is an image file: thirty-eight models across eight
-   segments would be three hundred pictures to draw and ship, and they would
-   still not show a kerbed wheel or a dented wing.
+   Every car in the game is drawn here from its segment, colour, condition and
+   equipment; nothing ships as an image. The style is flat and modern on
+   purpose — a clear silhouette, big wheels, glass you can read — because a car
+   on a phone is sixty pixels wide and detail below that size is noise.
 
-   The shape is a side elevation built from one proportion table. Each segment
-   gets its own wheelbase, overhangs, ride height, roof line and screen rake,
-   so a city car and a van are different cars rather than the same car at two
-   heights. Everything is laid out in a 1000 x 420 box and scaled to the canvas.
+   Each segment is a hand-drawn side profile: the top of the car as a run of
+   points from the front bumper to the back, in a 100 x 40 box with the road
+   at y = 40. The line is smoothed through those points, the sill runs along
+   the bottom with an arch cut round each wheel, and the glass is a set of
+   panes laid inside the cabin. A hatchback, a saloon, an estate and a van are
+   different drawings, not one drawing at four heights.
    ========================================================================= */
 
-const B = { W: 1000, H: 420 };
-const GROUND = 384;
+const GROUND = 40;
 
 /**
- * One row per segment, in the units a car is actually described in.
- *
- * Heights are given in wheel radii, because that is the proportion the eye
- * checks first: a hatchback stands about four and a half wheel-radii tall, a
- * van nearly six, a sports car under four. Real cars were measured for these —
- * a Golf's beltline sits about nine tenths of a wheel radius above the top of
- * the tyre, which is why a car drawn with the beltline level with the tyre
- * tops looks like a toy.
- *
- *   r        wheel radius, which also sets how big the car is against its length
- *   ride     ground to the sill
- *   body     sill to the beltline
- *   cabin    beltline to the roof
+ * top    the outline over the car, front bumper to back
+ * sill   where the body stops above the road
+ * r      wheel radius, and fa / ra the axle positions
+ * glass  windscreen base, windscreen top, rear top, rear base, and the beltline
+ * pillars x positions where a pillar divides the glass
+ * head / tail  where the lamps sit: x, y, width, height
  */
 const SEG = {
-  city:   { r: 66, len: 840, fa: .225, ra: .790, ride: 1.30, body: 1.55, cabin: 1.75,
-            bonnet: .30, boot: .34, wsB: .330, wsT: .530, rsT: .830, rsB: .930, drop: 3,  grille: 1 },
-  family: { r: 69, len: 910, fa: .205, ra: .800, ride: 1.28, body: 1.62, cabin: 1.64,
-            bonnet: .36, boot: .44, wsB: .325, wsT: .520, rsT: .775, rsB: .900, drop: 9,  grille: 1 },
-  estate: { r: 64, len: 928, fa: .200, ra: .790, ride: 1.28, body: 1.62, cabin: 1.74,
-            bonnet: .36, boot: .08, wsB: .315, wsT: .500, rsT: .900, rsB: .960, drop: 3,  grille: 1 },
-  exec:   { r: 67, len: 938, fa: .215, ra: .800, ride: 1.16, body: 1.78, cabin: 1.44,
-            bonnet: .42, boot: .46, wsB: .350, wsT: .555, rsT: .745, rsB: .890, drop: 13, grille: 1 },
-  suv:    { r: 71, len: 892, fa: .215, ra: .790, ride: 1.58, body: 1.76, cabin: 1.45,
-            bonnet: .26, boot: .06, wsB: .320, wsT: .500, rsT: .860, rsB: .930, drop: 3,  grille: 1 },
-  sports: { r: 71, len: 918, fa: .225, ra: .795, ride: 1.05, body: 1.52, cabin: 1.08,
-            bonnet: .54, boot: .56, wsB: .370, wsT: .580, rsT: .720, rsB: .860, drop: 16, grille: 1 },
-  van:    { r: 63, len: 924, fa: .190, ra: .820, ride: 1.34, body: 1.70, cabin: 2.70,
-            bonnet: .16, boot: .02, wsB: .280, wsT: .370, rsT: .955, rsB: .980, drop: 1,  grille: 1 },
-  ev:     { r: 68, len: 912, fa: .200, ra: .805, ride: 1.24, body: 1.66, cabin: 1.62,
-            bonnet: .24, boot: .40, wsB: .295, wsT: .480, rsT: .800, rsB: .920, drop: 7,  grille: 0 }
+  city: {
+    top: [[5, 33], [4.2, 27], [7.5, 24.4], [27, 22.2], [39, 10.6], [76, 10.4], [87, 13.6], [92.5, 21], [93.5, 33]],
+    sill: 33, r: 8.3, fa: 21.5, ra: 77.5,
+    glass: { ws: [29.5, 21.2], wt: [40.4, 12.2], rt: [75.4, 12.0], rb: [86.4, 20.4] },
+    pillars: [58], head: [5.4, 24.6, 8, 3.2], tail: [88.6, 18.4, 4.2, 4.6]
+  },
+  family: {
+    top: [[3, 33], [2.2, 27.4], [6.2, 24.6], [32, 21.8], [45, 11.6], [76, 11.8], [89.5, 16.4], [96, 22.2], [97, 33]],
+    sill: 33, r: 8.5, fa: 20.5, ra: 80,
+    glass: { ws: [34.4, 20.9], wt: [46.2, 13.2], rt: [75.4, 13.4], rb: [88.4, 20.4] },
+    pillars: [61.5], head: [3.4, 24.8, 9, 3.2], tail: [91.6, 19.2, 4.6, 4.4]
+  },
+  estate: {
+    top: [[2.5, 33], [1.8, 27.4], [5.8, 24.6], [32, 21.8], [44.5, 12.2], [88, 12.4], [96.4, 15], [97.6, 22.2], [98, 33]],
+    sill: 33, r: 8.4, fa: 20, ra: 80.5,
+    glass: { ws: [34.2, 20.9], wt: [45.8, 13.8], rt: [87.4, 14.0], rb: [94.6, 20.6] },
+    pillars: [60, 79], head: [3, 24.8, 9, 3.2], tail: [93.4, 16.6, 4.2, 5.4]
+  },
+  exec: {
+    top: [[1.5, 33], [0.8, 27.6], [5, 24.8], [36, 22.2], [48.5, 12.8], [70, 12.9], [82.5, 20.4], [95, 20.8], [98.4, 24], [98.5, 33]],
+    sill: 33, r: 8.6, fa: 20, ra: 80.5,
+    glass: { ws: [38.4, 21.4], wt: [49.4, 14.3], rt: [69.4, 14.4], rb: [80.4, 21.0] },
+    pillars: [60.5], head: [2, 25, 10, 3.0], tail: [92, 20.6, 6.2, 3.4]
+  },
+  suv: {
+    top: [[2.5, 30.5], [1.8, 24.6], [5.2, 20.4], [32, 18.4], [42.5, 7.6], [86, 7.9], [94.8, 11.2], [96.6, 19.6], [97, 30.5]],
+    sill: 30.5, r: 9.4, fa: 21, ra: 79.5,
+    glass: { ws: [34.6, 17.6], wt: [43.6, 9.4], rt: [85.4, 9.6], rb: [93.2, 17.2] },
+    pillars: [59, 77], head: [3.2, 20.8, 9.5, 3.6], tail: [92.8, 12.6, 3.8, 6.2]
+  },
+  sports: {
+    top: [[1.5, 33], [0.8, 29.4], [4.2, 27.4], [39, 23.8], [52, 16.0], [67.5, 16.4], [86, 21.2], [95.6, 22.6], [98.4, 25], [98.5, 33]],
+    sill: 33, r: 8.6, fa: 19.5, ra: 80,
+    glass: { ws: [42, 23.0], wt: [53, 17.4], rt: [67, 17.7], rb: [82, 22.2] },
+    pillars: [], head: [2, 27.2, 11, 2.6], tail: [91.6, 22.4, 6.4, 2.8]
+  },
+  van: {
+    top: [[2, 31.5], [1.4, 25.4], [4.6, 21.2], [19, 18.6], [29, 5.4], [96.6, 5.2], [98.4, 7.6], [98.6, 31.5]],
+    sill: 31.5, r: 8.6, fa: 18, ra: 82,
+    glass: { ws: [20.6, 18.0], wt: [29.6, 7.2], rt: [43, 7.2], rb: [43, 18.0] },
+    pillars: [], head: [2.6, 21.6, 7.5, 3.6], tail: [95.6, 9, 2.8, 8.4],
+    panel: true
+  },
+  ev: {
+    top: [[2.5, 33], [1.8, 27.2], [6, 24.6], [31, 22.0], [44, 11.0], [74, 11.4], [91.5, 17.6], [96.8, 22], [97.4, 33]],
+    sill: 33, r: 8.5, fa: 20, ra: 80.5,
+    glass: { ws: [33.4, 21.0], wt: [45.2, 12.6], rt: [73.2, 13.0], rb: [89.6, 20.0] },
+    pillars: [60.5], head: [3, 24.6, 10, 2.4], tail: [89.6, 19.4, 7, 2.6],
+    smooth: true
+  }
 };
-
-/** Turn a row of the table into the lines the drawing uses. */
-function geom(id) {
-  const d = SEG[id] || SEG.family;
-  const r = d.r, L = d.len;
-  const nose = (B.W - L) / 2;
-  const x = f => nose + L * f;
-  const sill = GROUND - r * d.ride;
-  const shoulder = sill - r * d.body;
-  const roof = shoulder - r * d.cabin;
-  return {
-    r, nose, tail: nose + L, len: L,
-    fa: x(d.fa), ra: x(d.ra),
-    wsB: x(d.wsB), wsT: x(d.wsT), rsT: x(d.rsT), rsB: x(d.rsB),
-    axle: GROUND - r,
-    sill, shoulder, roof, roofR: roof + d.drop,
-    bonnet: shoulder + r * d.bonnet,
-    tailTop: shoulder + r * d.boot,
-    drop: d.drop, grille: d.grille, cabin: d.cabin,
-    top: roof - 4, bottom: GROUND + 22
-  };
-}
 
 /* ------------------------------------------------------------ colour work */
 
 const hex = h => {
-  const n = parseInt(h.replace('#', ''), 16);
+  const n = parseInt(String(h || '#B9BEC6').replace('#', ''), 16);
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 };
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const lighten = (c, t) => mix(c, [255, 255, 255], t);
-const darken = (c, t) => mix(c, [12, 12, 16], t);
+const darken = (c, t) => mix(c, [14, 15, 20], t);
+const luma = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
 
-/* --------------------------------------------------------------- the body */
+/* ----------------------------------------------------------- the outline */
 
-/** The outline, from the front bumper round the roof and back along the sill. */
+/** A smooth line through points: each corner rounded at its midpoints. */
+function smoothThrough(c, pts) {
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x, y] = pts[i], [nx, ny] = pts[i + 1];
+    c.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+  }
+  const last = pts[pts.length - 1];
+  c.lineTo(last[0], last[1]);
+}
+
 function bodyPath(c, s) {
+  const t = s.top;
   c.beginPath();
-  // front bumper, then up over the bonnet
-  c.moveTo(s.nose + 6, s.sill);
-  c.quadraticCurveTo(s.nose - 4, s.sill - 8, s.nose, s.bonnet + 16);
-  c.quadraticCurveTo(s.nose + 2, s.bonnet - 2, s.nose + 30, s.bonnet - 4);
-  c.lineTo(s.wsB - 46, s.bonnet - 14);
-  c.quadraticCurveTo(s.wsB - 12, s.bonnet - 18, s.wsB, s.shoulder);
-  // windscreen, raked back to the roof
-  c.lineTo(s.wsT, s.roof + 10);
-  c.quadraticCurveTo(s.wsT + 18, s.roof, s.wsT + 46, s.roof);
-  // the roof
-  c.lineTo(s.rsT - 34, s.roofR);
-  c.quadraticCurveTo(s.rsT - 2, s.roofR, s.rsT, s.roofR + 12);
-  // rear screen down to the bootlid
-  c.lineTo(s.rsB, s.tailTop);
-  c.quadraticCurveTo(s.rsB + 16, s.tailTop + 4, s.tail - 4, s.tailTop + 14);
-  // bootlid and rear bumper
-  c.quadraticCurveTo(s.tail + 3, s.sill - 10, s.tail - 6, s.sill);
+  c.moveTo(t[0][0], t[0][1]);
+  smoothThrough(c, t);
+  // along the bottom, back to front, cutting an arch round each wheel
+  const ar = s.r + 1.4;
+  c.lineTo(s.ra + ar, s.sill);
+  c.arc(s.ra, s.sill + 0.4, ar, 0, Math.PI, true);
+  c.lineTo(s.fa + ar, s.sill);
+  c.arc(s.fa, s.sill + 0.4, ar, 0, Math.PI, true);
+  c.lineTo(t[0][0], t[0][1]);
   c.closePath();
 }
 
-/** The glass, as one piece: it reads better than three separate windows. */
-function glassPath(c, s) {
-  const lip = 9;                               // the frame round the glass
+function glassPath(c, g) {
   c.beginPath();
-  c.moveTo(s.wsB + 20, s.shoulder - lip);
-  c.lineTo(s.wsT + 12, s.roof + lip);
-  c.lineTo(s.rsT - 22, s.roofR + lip);
-  c.lineTo(s.rsB - 18, s.shoulder - lip);
+  c.moveTo(g.ws[0], g.ws[1]);
+  c.quadraticCurveTo(g.ws[0] + (g.wt[0] - g.ws[0]) * 0.55, g.wt[1] + (g.ws[1] - g.wt[1]) * 0.18, g.wt[0], g.wt[1]);
+  c.lineTo(g.rt[0], g.rt[1]);
+  c.quadraticCurveTo(g.rt[0] + (g.rb[0] - g.rt[0]) * 0.45, g.rt[1] + (g.rb[1] - g.rt[1]) * 0.2, g.rb[0], g.rb[1]);
   c.closePath();
 }
 
 /* -------------------------------------------------------------- the wheel */
 
-function wheel(c, cx, cy, r, opts = {}) {
-  const { kerbed = false, alloys = true, flat = false } = opts;
-  const squash = flat ? 0.88 : 1;
-
-  // tyre
+function wheel(c, cx, cy, r, { alloys = true, kerbed = false, flat = false } = {}) {
   c.save();
   c.translate(cx, cy);
-  c.scale(1, squash);
+  if (flat) c.scale(1, 0.92);
+  // tyre
   c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
-  const tg = c.createRadialGradient(-r * .3, -r * .3, r * .2, 0, 0, r);
-  tg.addColorStop(0, '#2E3036'); tg.addColorStop(1, '#141519');
-  c.fillStyle = tg; c.fill();
-
-  // sidewall
-  c.beginPath(); c.arc(0, 0, r * 0.80, 0, Math.PI * 2);
-  c.strokeStyle = 'rgba(255,255,255,.055)'; c.lineWidth = r * 0.10; c.stroke();
-
+  c.fillStyle = '#1E2026'; c.fill();
+  c.beginPath(); c.arc(0, 0, r * 0.93, 0, Math.PI * 2);
+  c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = r * 0.06; c.stroke();
   // rim
-  const rim = r * (alloys ? 0.64 : 0.54);
-  c.beginPath(); c.arc(0, 0, rim, 0, Math.PI * 2);
-  const rg = c.createLinearGradient(-rim, -rim, rim, rim);
-  if (kerbed) { rg.addColorStop(0, '#9A9288'); rg.addColorStop(1, '#6B655D'); }
-  else { rg.addColorStop(0, '#F2F3F5'); rg.addColorStop(.5, '#C2C6CC'); rg.addColorStop(1, '#8E939B'); }
-  c.fillStyle = rg; c.fill();
-
+  const rim = r * (alloys ? 0.64 : 0.56);
+  const g = c.createLinearGradient(-rim, -rim, rim, rim);
+  if (kerbed) { g.addColorStop(0, '#A39B90'); g.addColorStop(1, '#6E675F'); }
+  else if (alloys) { g.addColorStop(0, '#F4F5F7'); g.addColorStop(0.55, '#C3C7CE'); g.addColorStop(1, '#8D929A'); }
+  else { g.addColorStop(0, '#5A5E66'); g.addColorStop(1, '#3A3D44'); }
+  c.beginPath(); c.arc(0, 0, rim, 0, Math.PI * 2); c.fillStyle = g; c.fill();
   if (alloys) {
-    // five spokes, which is what most of them have
-    c.save();
+    c.fillStyle = 'rgba(30,32,38,.55)';
     for (let i = 0; i < 5; i++) {
-      c.rotate(Math.PI * 2 / 5);
+      c.save(); c.rotate(i * Math.PI * 2 / 5 + 0.3);
       c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(-rim * 0.22, -rim * 0.92);
-      c.lineTo(rim * 0.22, -rim * 0.92);
-      c.closePath();
-      c.fillStyle = 'rgba(20,22,26,.30)';
-      c.fill();
+      c.moveTo(-rim * 0.16, -rim * 0.3); c.lineTo(-rim * 0.24, -rim * 0.9);
+      c.lineTo(rim * 0.24, -rim * 0.9); c.lineTo(rim * 0.16, -rim * 0.3);
+      c.closePath(); c.fill();
+      c.restore();
     }
-    c.restore();
+  } else {
+    // a plain steel wheel with a trim ring
+    c.beginPath(); c.arc(0, 0, rim * 0.78, 0, Math.PI * 2);
+    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = rim * 0.1; c.stroke();
   }
-  // hub
-  c.beginPath(); c.arc(0, 0, rim * 0.26, 0, Math.PI * 2);
-  c.fillStyle = '#5C6068'; c.fill();
-  c.beginPath(); c.arc(0, 0, rim * 0.12, 0, Math.PI * 2);
-  c.fillStyle = '#2A2D33'; c.fill();
-
+  c.beginPath(); c.arc(0, 0, rim * 0.24, 0, Math.PI * 2); c.fillStyle = '#6A6F78'; c.fill();
   if (kerbed) {
-    c.beginPath();
-    c.arc(0, 0, rim * 0.92, Math.PI * 0.15, Math.PI * 0.75);
-    c.strokeStyle = '#C9BFB0'; c.lineWidth = r * 0.07; c.stroke();
+    c.beginPath(); c.arc(0, 0, rim * 0.95, 0.3, 1.9);
+    c.strokeStyle = '#D8CFC2'; c.lineWidth = rim * 0.12; c.stroke();
   }
   c.restore();
 }
@@ -178,262 +170,170 @@ function wheel(c, cx, cy, r, opts = {}) {
    ========================================================================= */
 
 export function drawCar(c, car, box, faults = [], opts = {}) {
-  const s = geom(car.model.seg);
-  // Each card shows one car, so the car is fitted to the card rather than every
-  // segment sharing one scale: a van drawn to the same scale as a sports car
-  // either overflows or leaves the card half empty.
-  const pad = 10;
-  const cw = (s.tail - s.nose) + pad * 2;
-  const ch = (s.bottom - s.top) + pad * 2;
-  const scale = Math.min(box.w / cw, box.h / ch);
-  const ox = box.x + (box.w - cw * scale) / 2 - (s.nose - pad) * scale;
-  const oy = box.y + (box.h - ch * scale) / 2 - (s.top - pad) * scale;
+  const s = SEG[car.model.seg] || SEG.family;
+  const xs = s.top.map(p => p[0]), ys = s.top.map(p => p[1]);
+  const minX = Math.min(...xs) - 2, maxX = Math.max(...xs) + 2;
+  const minY = Math.min(...ys) - 1.5, maxY = GROUND + 2.5;
+  const scale = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
+  const ox = box.x + (box.w - (maxX - minX) * scale) / 2 - minX * scale;
+  const oy = box.y + (box.h - (maxY - minY) * scale) / 2 - minY * scale;
 
   c.save();
   c.translate(ox, oy);
   c.scale(scale, scale);
+  c.lineJoin = 'round'; c.lineCap = 'round';
 
-  const base = hex(car.colour.hex || '#B9BEC6');
-  const dark = darken(base, car.colour.shade || 0.34);
-  const light = lighten(base, 0.46);
+  const base = hex(car.colour && car.colour.hex);
+  const bright = luma(base);
   const has = id => (car.kit || []).includes(id);
   const bad = id => faults.includes(id);
-  const grubby = !opts.valeted;
 
-  /* ---------------------------------------------------------- the shadow */
-  c.save();
-  c.translate(0, 0);
-  const sh = c.createRadialGradient((s.nose + s.tail) / 2, GROUND + 14, 18,
-                                    (s.nose + s.tail) / 2, GROUND + 14, (s.tail - s.nose) * 0.54);
-  sh.addColorStop(0, 'rgba(24,22,18,.26)');
-  sh.addColorStop(1, 'rgba(24,22,18,0)');
+  /* ---------------------------------------------------------- shadow */
+  const cx = (s.fa + s.ra) / 2;
+  const sh = c.createRadialGradient(cx, GROUND, 2, cx, GROUND, 52);
+  sh.addColorStop(0, 'rgba(20,18,14,.30)'); sh.addColorStop(1, 'rgba(20,18,14,0)');
   c.fillStyle = sh;
-  c.beginPath();
-  c.ellipse((s.nose + s.tail) / 2, GROUND + 14, (s.tail - s.nose) * 0.52, 17, 0, 0, Math.PI * 2);
-  c.fill();
-  c.restore();
+  c.beginPath(); c.ellipse(cx, GROUND + 0.4, 50, 2.6, 0, 0, Math.PI * 2); c.fill();
 
-  /* ------------------------------------------------------------ the body */
+  /* ------------------------------------------------------------ body */
   bodyPath(c, s);
-  const bg = c.createLinearGradient(0, s.roof - 10, 0, s.sill + 20);
-  bg.addColorStop(0, rgb(lighten(base, 0.30)));
-  bg.addColorStop(0.42, rgb(base));
-  bg.addColorStop(0.78, rgb(darken(base, 0.14)));
-  bg.addColorStop(1, rgb(darken(base, 0.34)));
-  c.fillStyle = bg;
-  c.fill();
+  const top = Math.min(...ys);
+  const bg = c.createLinearGradient(0, top, 0, s.sill + 1);
+  bg.addColorStop(0, rgb(lighten(base, 0.22)));
+  bg.addColorStop(0.45, rgb(base));
+  bg.addColorStop(1, rgb(darken(base, 0.22)));
+  c.fillStyle = bg; c.fill();
 
-  // The shoulder: one bright line along the top of the doors is most of what
-  // makes a flat shape read as a painted metal panel, and a soft dark band low
-  // down is where the body turns under towards the sill.
   c.save();
   bodyPath(c, s); c.clip();
-  c.beginPath();
-  c.moveTo(s.nose + 30, s.shoulder + 9);
-  c.lineTo(s.tail - 20, s.shoulder + 13);
-  c.lineWidth = 8;
-  c.strokeStyle = rgb(light, 0.55);
-  c.stroke();
-  c.beginPath();
-  c.moveTo(s.nose, s.sill - 30);
-  c.lineTo(s.tail, s.sill - 26);
-  c.lineWidth = 42;
-  c.strokeStyle = rgb(darken(base, 0.42), 0.40);
-  c.stroke();
-  // a crease down the flank, which catches the light on most modern cars
-  c.beginPath();
-  c.moveTo(s.wsB - 40, s.shoulder + 44);
-  c.quadraticCurveTo((s.wsB + s.rsB) / 2, s.shoulder + 38, s.rsB + 30, s.shoulder + 50);
-  c.lineWidth = 4;
-  c.strokeStyle = rgb(light, 0.26);
-  c.stroke();
-  c.restore();
-
-  /* --------------------------------------------------------- the windows */
-  c.save();
-  glassPath(c, s);
-  const gg = c.createLinearGradient(0, s.roof, 0, s.shoulder);
-  gg.addColorStop(0, '#5A6675');
-  gg.addColorStop(0.45, '#45505E');
-  gg.addColorStop(1, '#79879A');
-  c.fillStyle = gg;
-  c.fill();
-  // a diagonal reflection across the glass
-  c.clip();
-  c.beginPath();
-  c.moveTo(s.wsB - 20, s.shoulder);
-  c.lineTo(s.wsT + 150, s.roof - 20);
-  c.lineTo(s.wsT + 250, s.roof - 20);
-  c.lineTo(s.wsB + 80, s.shoulder);
-  c.closePath();
-  c.fillStyle = 'rgba(255,255,255,.22)';
-  c.fill();
-  c.restore();
-
-  // a bright line round the glass: without it the window reads as a hole
-  glassPath(c, s);
-  c.lineWidth = 3;
-  c.strokeStyle = rgb(lighten(base, 0.55), 0.45);
-  c.stroke();
-
-  // the B-pillar, which is what tells you it is a car with doors
-  const bx = (s.wsT + s.rsT) / 2 - 24;
-  c.beginPath();
-  c.moveTo(bx, s.roofR + 14);
-  c.lineTo(bx + 18, s.roofR + 14);
-  c.lineTo(bx + 23, s.shoulder - 12);
-  c.lineTo(bx + 5, s.shoulder - 12);
-  c.closePath();
-  c.fillStyle = rgb(darken(base, 0.58), 0.92);
-  c.fill();
-
-  /* ---------------------------------------------------- doors and handles */
-  c.save();
-  bodyPath(c, s); c.clip();
-  c.strokeStyle = rgb(darken(base, 0.42), 0.55);
-  c.lineWidth = 3;
-  const doors = s.cabin > 1.4 ? [s.wsB + 16] : [s.wsB + 16, bx + 11, s.rsB - 30];
+  // the shoulder catches the light: a soft band just under the glass
+  const belt = s.glass.ws[1];
+  const hl = c.createLinearGradient(0, belt - 0.5, 0, belt + 4);
+  hl.addColorStop(0, rgb(lighten(base, bright > 0.75 ? 0.0 : 0.38), 0.85));
+  hl.addColorStop(1, rgb(lighten(base, 0.1), 0));
+  c.fillStyle = hl; c.fillRect(0, belt - 0.5, 100, 4.5);
+  // the body turning under towards the sill
+  const lo = c.createLinearGradient(0, s.sill - 5, 0, s.sill);
+  lo.addColorStop(0, rgb(darken(base, 0.3), 0));
+  lo.addColorStop(1, rgb(darken(base, 0.5), 0.55));
+  c.fillStyle = lo; c.fillRect(0, s.sill - 5, 100, 5);
+  // bumpers and sill trim in a darker plastic
+  c.fillStyle = 'rgba(28,30,36,.55)';
+  c.fillRect(s.fa + s.r + 2, s.sill - 1.6, s.ra - s.fa - 2 * s.r - 4, 1.6);
+  c.fillRect(0, s.sill - 2.4, s.fa - s.r - 1.6, 2.4);
+  c.fillRect(s.ra + s.r + 1.6, s.sill - 2.4, 20, 2.4);
+  // panel lines: a door edge at each pillar and one behind the front wheel
+  c.strokeStyle = rgb(darken(base, 0.45), 0.5); c.lineWidth = 0.32;
+  const doors = s.panel ? [s.glass.rb[0] + 1.5, 70] : [s.glass.ws[0] + 0.5, ...s.pillars.slice(0, 1)];
   for (const x of doors) {
-    c.beginPath(); c.moveTo(x, s.shoulder - 8); c.lineTo(x + 5, s.sill - 16); c.stroke();
+    c.beginPath(); c.moveTo(x, belt + 0.6); c.lineTo(x + 0.4, s.sill - 1.8); c.stroke();
   }
-  // handles, one per door
-  c.fillStyle = rgb(darken(base, 0.34));
-  for (const x of doors.slice(0, 2).map(d => d + 44)) {
-    c.beginPath(); c.roundRect(x, s.shoulder + 30, 40, 10, 5); c.fill();
+  if (s.panel) {   // the van's sliding door runner
+    c.beginPath(); c.moveTo(s.glass.rb[0] + 1.5, belt + 2.5); c.lineTo(88, belt + 2.5); c.stroke();
   }
-  // the sill between the arches
-  c.beginPath();
-  c.moveTo(s.fa + 26, s.sill - 7); c.lineTo(s.ra - 26, s.sill - 7);
-  c.lineWidth = 14; c.strokeStyle = 'rgba(20,20,24,.30)'; c.stroke();
+  // door handles
+  c.fillStyle = rgb(darken(base, 0.4), 0.8);
+  const handles = s.panel ? [s.glass.rb[0] + 4] : [s.glass.ws[0] + 4, ...(s.pillars[0] ? [s.pillars[0] + 3] : [])];
+  for (const x of handles) { c.beginPath(); c.roundRect(x, belt + 2.2, 3.4, 0.9, 0.45); c.fill(); }
   c.restore();
 
-  /* -------------------------------------------------------------- lights */
+  /* ----------------------------------------------------------- glass */
+  const g = s.glass;
+  c.save();
+  glassPath(c, g);
+  const gl = c.createLinearGradient(0, g.wt[1], 0, g.ws[1]);
+  gl.addColorStop(0, '#6E7C8D'); gl.addColorStop(0.5, '#4B5664'); gl.addColorStop(1, '#2F3742');
+  c.fillStyle = gl; c.fill();
+  c.clip();
+  // a sky reflection across the screen
+  c.beginPath();
+  c.moveTo(g.ws[0] + 3, g.ws[1]); c.lineTo(g.wt[0] + 7, g.wt[1]);
+  c.lineTo(g.wt[0] + 12, g.wt[1]); c.lineTo(g.ws[0] + 9, g.ws[1]);
+  c.closePath(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+  c.beginPath();
+  c.moveTo(g.ws[0] + 13, g.ws[1]); c.lineTo(g.wt[0] + 15, g.wt[1]);
+  c.lineTo(g.wt[0] + 16.5, g.wt[1]); c.lineTo(g.ws[0] + 15, g.ws[1]);
+  c.closePath(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+  // pillars, in the body colour, dividing the panes
+  c.fillStyle = rgb(darken(base, bright > 0.7 ? 0.62 : 0.15));
+  for (const x of s.pillars) c.fillRect(x - 0.9, g.wt[1] - 1, 1.8, g.ws[1] - g.wt[1] + 2);
+  c.restore();
+  // a thin dark frame round the glass reads as a window seal
+  glassPath(c, g);
+  c.strokeStyle = 'rgba(20,22,28,.55)'; c.lineWidth = 0.45; c.stroke();
+
+  /* ----------------------------------------------------------- lamps */
+  // lamps are set into the body, so they are clipped by it
   c.save();
   bodyPath(c, s); c.clip();
-  // bumpers, a shade off the body
-  c.fillStyle = rgb(darken(base, 0.20), 0.55);
-  c.fillRect(s.nose, s.sill - 46, 56, 50);
-  c.fillRect(s.tail - 52, s.sill - 46, 52, 50);
-  // headlight
-  c.beginPath();
-  c.roundRect(s.nose + 8, s.bonnet + 4, 56, 24, [12, 4, 4, 8]);
-  const hl = c.createLinearGradient(s.nose, s.bonnet, s.nose + 64, s.bonnet + 28);
-  hl.addColorStop(0, '#FFFBEE'); hl.addColorStop(1, '#D2BE86');
-  c.fillStyle = hl; c.fill();
-  // tail light
-  c.beginPath();
-  c.roundRect(s.tail - 48, s.tailTop + 14, 40, 28, [6, 10, 8, 4]);
-  const tl = c.createLinearGradient(s.tail - 48, 0, s.tail, 0);
-  tl.addColorStop(0, '#E8503C'); tl.addColorStop(1, '#962A20');
-  c.fillStyle = tl; c.fill();
-  // grille, on anything that burns something
-  if (s.grille > 0) {
-    c.beginPath();
-    c.roundRect(s.nose + 2, s.bonnet + 32, 28, 36, 6);
-    c.fillStyle = 'rgba(22,22,26,.5)'; c.fill();
+  const [hx, hy, hw, hh] = s.head;
+  c.beginPath(); c.roundRect(hx, hy, hw, hh, Math.min(hh / 2, 1.4));
+  c.fillStyle = '#FFF6DD'; c.fill();
+  c.strokeStyle = 'rgba(40,40,46,.35)'; c.lineWidth = 0.3; c.stroke();
+  const [tx, ty, tw, th] = s.tail;
+  c.beginPath(); c.roundRect(tx, ty, tw, th, Math.min(tw / 2, 1.2));
+  c.fillStyle = '#D9352A'; c.fill();
+  if (!s.smooth) {     // a grille, on anything that burns something
+    c.beginPath(); c.roundRect(s.top[1][0] + 0.2, s.head[1] + s.head[3] + 1, 3.2, 2.6, 0.8);
+    c.fillStyle = 'rgba(25,27,32,.6)'; c.fill();
   }
   c.restore();
+  // wing mirror at the foot of the windscreen
+  c.beginPath(); c.roundRect(g.ws[0] - 1.6, g.ws[1] - 2.6, 3.4, 2.2, 0.8);
+  c.fillStyle = rgb(darken(base, 0.28)); c.fill();
 
-  /* --------------------------------------------------------- wheel arches */
-  // The arch is a hole in the body, so it is drawn as a dark opening and the
-  // wheel is put inside it. Without this the wheels look stuck on the outside.
-  const archR = s.r + 7;
-  for (const cx of [s.fa, s.ra]) {
-    c.save();
-    c.beginPath();
-    c.moveTo(cx - archR, s.sill + 4);
-    c.arc(cx, s.axle, archR, Math.PI, 0, false);
-    c.lineTo(cx + archR, s.sill + 4);
-    c.closePath();
-    c.fillStyle = 'rgba(14,14,18,.88)';
-    c.fill();
-    c.beginPath();
-    c.arc(cx, s.axle, archR, Math.PI, 0, false);
-    c.lineWidth = 6;
-    c.strokeStyle = rgb(darken(base, 0.48), 0.9);
-    c.stroke();
-    c.restore();
+  /* ---------------------------------------------------- arch shadows */
+  for (const x of [s.fa, s.ra]) {
+    c.beginPath(); c.arc(x, s.sill + 0.4, s.r + 1.4, Math.PI, 0);
+    c.lineTo(x + s.r + 1.4, s.sill + 0.4); c.closePath();
+    c.fillStyle = 'rgba(12,12,16,.75)'; c.fill();
   }
+  const wy = GROUND - s.r;
+  for (const x of [s.fa, s.ra]) wheel(c, x, wy, s.r, { alloys: has('alloys') || car.year >= 2014, kerbed: bad('kerb'), flat: bad('tyres') });
 
-  /* -------------------------------------------------------------- wheels */
-  for (const cx of [s.fa, s.ra]) {
-    wheel(c, cx, s.axle, s.r, {
-      kerbed: bad('kerb'), alloys: has('alloys'), flat: bad('tyres')
-    });
-  }
-
-  /* -------------------------------------------------------------- mirror */
-  c.beginPath();
-  c.moveTo(s.wsB + 26, s.shoulder - 6);
-  c.lineTo(s.wsB - 10, s.shoulder + 4);
-  c.lineTo(s.wsB - 8, s.shoulder + 24);
-  c.lineTo(s.wsB + 28, s.shoulder + 12);
-  c.closePath();
-  c.fillStyle = rgb(darken(base, 0.34));
-  c.fill();
-
-  /* --------------------------------------------------- what is wrong with it */
+  /* ------------------------------------------- what is wrong with it */
   c.save();
   bodyPath(c, s); c.clip();
-
-  if (bad('paint') || bad('dent')) {
-    // a dent reads as a soft dark pool with a bright edge above it
-    const dx = s.wsB + 150, dy = s.shoulder + 70;
-    const dg = c.createRadialGradient(dx, dy, 4, dx, dy, 64);
-    dg.addColorStop(0, 'rgba(16,16,20,.40)');
-    dg.addColorStop(1, 'rgba(16,16,20,0)');
-    c.fillStyle = dg;
-    c.beginPath(); c.ellipse(dx, dy, 60, 34, -0.2, 0, Math.PI * 2); c.fill();
-    c.beginPath();
-    c.ellipse(dx - 6, dy - 16, 42, 10, -0.22, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+  if (bad('dent') || bad('paint')) {
+    const dx = (s.glass.ws[0] + s.pillars[0] || 55) / 2 + 6, dy = belt + 5.5;
+    const dg = c.createRadialGradient(dx, dy, 0.3, dx, dy, 5);
+    dg.addColorStop(0, 'rgba(16,16,20,.42)'); dg.addColorStop(1, 'rgba(16,16,20,0)');
+    c.fillStyle = dg; c.beginPath(); c.ellipse(dx, dy, 5, 2.8, -0.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(dx - 0.6, dy - 1.4, 3.4, 0.7, -0.2, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,255,255,.26)'; c.fill();
   }
   if (bad('rust')) {
-    const rx = s.ra - 110;
-    for (let i = 0; i < 16; i++) {
-      const a = Math.sin(i * 12.9898) * 43758.5453;
-      const t = a - Math.floor(a);
+    for (let i = 0; i < 14; i++) {
+      const t = (Math.sin(i * 12.9898) * 43758.5453) % 1, u = Math.abs(t);
       c.beginPath();
-      c.ellipse(rx + (t - .5) * 90, s.sill - 24 + (t * 17 % 14), 5 + t * 9, 3 + t * 5, 0, 0, Math.PI * 2);
-      c.fillStyle = `rgba(${140 + t * 40},${74 + t * 26},${30 + t * 16},${.35 + t * .3})`;
-      c.fill();
+      c.ellipse(s.ra - 12 + u * 9, s.sill - 2.2 + (i % 3) * 0.6, 0.6 + u * 1, 0.4 + u * 0.5, 0, 0, Math.PI * 2);
+      c.fillStyle = `rgba(${140 + u * 40},${72 + u * 26},${28 + u * 14},${0.4 + u * 0.3})`; c.fill();
     }
   }
-  if (grubby) {
-    // road film, which is most of what makes a car look unsold
-    const g = c.createLinearGradient(0, s.sill - 70, 0, s.sill);
-    g.addColorStop(0, 'rgba(120,108,92,0)');
-    g.addColorStop(1, 'rgba(120,108,92,.30)');
-    c.fillStyle = g;
-    c.fillRect(s.nose, s.sill - 70, s.tail - s.nose, 70);
+  if (!opts.valeted) {
+    const film = c.createLinearGradient(0, s.sill - 8, 0, s.sill);
+    film.addColorStop(0, 'rgba(122,108,90,0)'); film.addColorStop(1, 'rgba(122,108,90,.34)');
+    c.fillStyle = film; c.fillRect(0, s.sill - 8, 100, 8);
   }
   c.restore();
-
-  if (bad('exhaust')) {
-    // smoke, which has to sit outside the body
-    for (let i = 0; i < 5; i++) {
-      const t = i / 5;
-      c.beginPath();
-      c.arc(s.tail + 20 + t * 76, s.sill - 24 - t * 46, 13 + t * 26, 0, Math.PI * 2);
-      c.fillStyle = `rgba(96,92,88,${0.26 - t * 0.045})`;
-      c.fill();
-    }
-  }
   if (bad('glass')) {
-    c.save();
-    glassPath(c, s); c.clip();
-    c.strokeStyle = 'rgba(255,255,255,.75)';
-    c.lineWidth = 2.5;
-    const sx = (s.wsB + s.rsB) / 2, sy = s.shoulder - 48;
+    c.save(); glassPath(c, g); c.clip();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.28;
+    const sx = (g.ws[0] + g.wt[0]) / 2 + 1, sy = (g.ws[1] + g.wt[1]) / 2;
     for (let i = 0; i < 6; i++) {
       const a = i * 1.05 + 0.4;
-      c.beginPath(); c.moveTo(sx, sy);
-      c.lineTo(sx + Math.cos(a) * 70, sy + Math.sin(a) * 46);
-      c.stroke();
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a) * 6, sy + Math.sin(a) * 4); c.stroke();
     }
     c.restore();
   }
-
+  if (bad('exhaust')) {
+    const ex = s.top[s.top.length - 1][0] + 1;
+    for (let i = 0; i < 5; i++) {
+      const t = i / 5;
+      c.beginPath(); c.arc(ex + t * 7, s.sill - 1.5 - t * 4, 1.2 + t * 2.4, 0, Math.PI * 2);
+      c.fillStyle = `rgba(96,92,88,${0.28 - t * 0.05})`; c.fill();
+    }
+  }
   c.restore();
 }
 
@@ -449,14 +349,14 @@ export function paintCar(cv, car, faults = [], opts = {}) {
   const c = cv.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, w, h);
-  drawCar(c, car, { x: 0, y: 0, w, h }, faults, opts);
+  const pad = Math.min(w, h) * 0.06;
+  drawCar(c, car, { x: pad, y: pad * 0.6, w: w - pad * 2, h: h - pad * 1.2 }, faults, opts);
 }
 
-/** A flat colour swatch with the marque's initial, for a list with no room. */
+/** A flat swatch with the marque's initial, for a list with no room. */
 export function drawBadge(c, marqueId, name, box) {
   const n = [...String(marqueId)].reduce((a, ch) => a + ch.charCodeAt(0), 0);
-  const hue = n % 360;
-  c.fillStyle = `hsl(${hue} 42% 52%)`;
+  c.fillStyle = `hsl(${n % 360} 42% 52%)`;
   c.beginPath(); c.roundRect(box.x, box.y, box.w, box.h, box.w * 0.28); c.fill();
   c.fillStyle = '#fff';
   c.font = `800 ${box.h * 0.46}px ui-sans-serif, system-ui`;

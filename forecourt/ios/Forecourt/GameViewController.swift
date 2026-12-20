@@ -7,8 +7,6 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     private var webView: WKWebView!
 
-    /// Matches the page background, so the gap during the first paint and the
-    /// area behind a rubber-band scroll are the same colour as the app.
     /// The same colour as the page's own background, so there is no flash of a
     /// different shade while the web view is coming up, and nothing dark
     /// showing under the safe areas.
@@ -34,6 +32,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.userContentController.addUserScript(
             WKUserScript(source: css, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
+        // The page asks for a tap it can feel -- a deal done, a buyer walking
+        // out -- and this turns it into the Taptic Engine. A proxy holds the
+        // handler weakly, because the content controller retains whatever it
+        // is given and would otherwise keep this view controller alive forever.
+        config.userContentController.add(WeakMessageProxy(Haptics.shared), name: "haptic")
+
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -55,7 +59,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    // Not hidden: this is a game of menus, not of thumbs on the bottom edge, and
+    // a hidden indicator makes going home a two-swipe job for no reason.
+    override var prefersHomeIndicatorAutoHidden: Bool { false }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
     /// Anything that is not the game itself — a support link, say — opens in
@@ -79,5 +85,36 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     /// leaving a white screen.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         webView.load(URLRequest(url: AppSchemeHandler.start))
+    }
+}
+
+
+/// Feedback for the page's `haptic(kind)` calls.
+final class Haptics: NSObject, WKScriptMessageHandler {
+    static let shared = Haptics()
+    private let select = UISelectionFeedbackGenerator()
+    private let light = UIImpactFeedbackGenerator(style: .light)
+    private let notify = UINotificationFeedbackGenerator()
+
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        switch message.body as? String ?? "light" {
+        case "select":  select.selectionChanged()
+        case "success": notify.notificationOccurred(.success)
+        case "warning": notify.notificationOccurred(.warning)
+        case "error":   notify.notificationOccurred(.error)
+        default:        light.impactOccurred()
+        }
+    }
+}
+
+/// Holds a script message handler weakly, so registering it does not create a
+/// retain cycle through WKUserContentController.
+final class WeakMessageProxy: NSObject, WKScriptMessageHandler {
+    private weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ controller: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        target?.userContentController(controller, didReceive: message)
     }
 }

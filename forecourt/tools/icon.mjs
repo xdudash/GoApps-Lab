@@ -43,7 +43,7 @@ await page.evaluate(async () => {
 
   // the ground the car stands on
   c.fillStyle = 'rgba(255,255,255,.14)';
-  c.beginPath(); c.ellipse(512, 706, 364, 44, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(512, 760, 430, 46, 0, 0, Math.PI * 2); c.fill();
 
   // one car, drawn by the game
   let r = 20250101;
@@ -60,20 +60,20 @@ await page.evaluate(async () => {
   car.colour = { name: 'Cream', hex: '#FBF6EC', shade: 0.30 };
   car.faults = []; car.knownFaults = []; car.disclosed = [];
   car.kit = [...new Set([...(car.kit || []), 'alloys'])];
-  drawCar(c, car, { x: 96, y: 300, w: 832, h: 460 }, [], { valeted: true });
+  drawCar(c, car, { x: 18, y: 318, w: 988, h: 470 }, [], { valeted: true });
 
   // the price ticket, which is the other half of the job
   c.save();
-  c.translate(654, 196);
+  c.translate(618, 150);
   c.rotate(-0.08);
   c.fillStyle = '#171511';
-  c.beginPath(); c.roundRect(0, 0, 228, 150, 30); c.fill();
+  c.beginPath(); c.roundRect(0, 0, 290, 190, 38); c.fill();
   c.fillStyle = 'rgba(255,255,255,.92)';
-  c.beginPath(); c.arc(42, 42, 15, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(52, 52, 19, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#fff';
-  c.font = '800 96px ui-sans-serif, system-ui, sans-serif';
+  c.font = '800 124px ui-sans-serif, system-ui, sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('\u00a3', 134, 82);
+  c.fillText('\u00a3', 168, 104);
   c.restore();
 });
 

@@ -47,6 +47,7 @@ function boot() {
   wireTabs();
   wireIntro();
   $('tSkip').onclick = skipSheet;
+  $('tClock').onclick = skipSheet;
   go(view.tab);
   setInterval(save, 8000);
   window.addEventListener('beforeunload', save);
@@ -88,24 +89,70 @@ function render() {
     shop: renderShop, profile: renderProfile
   })[view.tab]();
 
+  nativise();
   const scroll = document.querySelector('.screen.on .scroll');
   if (scroll && view.keepScroll) { scroll.scrollTop = view.keepScroll; view.keepScroll = 0; }
   paintAll();
 }
 
+/**
+ * Makes whatever was just rendered behave like a phone screen.
+ *
+ * Every screen renders its own HTML, back button and buttons included. This
+ * runs afterwards and moves the back button into a navigation bar at the top
+ * and anything marked `data-dock` into an action bar at the bottom, so the one
+ * thing a screen is for is always under the thumb rather than at the end of a
+ * page the player has to scroll to find. Nodes are moved, not copied, so the
+ * handlers the screen attached come with them.
+ */
+function nativise() {
+  const sec = document.querySelector('.screen.on');
+  if (!sec) return;
+  const body = sec.querySelector('.scroll');
+  let nav = sec.querySelector(':scope > .nav');
+  if (!nav) { nav = document.createElement('div'); nav.className = 'nav'; sec.insertBefore(nav, body); }
+  let act = sec.querySelector(':scope > .actionbar');
+  if (!act) { act = document.createElement('div'); act.className = 'actionbar'; sec.appendChild(act); }
+  nav.innerHTML = ''; act.innerHTML = '';
+
+  const backBtn = body.querySelector(':scope > .back');
+  if (backBtn) {
+    const named = body.querySelector('.hero h2, :scope > .person b, :scope > h1.page');
+    nav.appendChild(backBtn);
+    const t = document.createElement('b');
+    t.className = 'nav-title';
+    t.textContent = named ? named.textContent : '';
+    nav.appendChild(t);
+    const sp = document.createElement('span'); sp.className = 'nav-spacer'; nav.appendChild(sp);
+    // the title arrives in the bar once the big one has scrolled away, as on iOS
+    const onScroll = () => nav.classList.toggle('titled', body.scrollTop > 56);
+    body.onscroll = onScroll; onScroll();
+  } else {
+    body.onscroll = null;
+  }
+  nav.hidden = !backBtn;
+  sec.classList.toggle('navved', !!backBtn && !sec.classList.contains('deep'));
+
+  const docked = [...body.querySelectorAll('[data-dock]')];
+  docked.forEach(el => act.appendChild(el));
+  act.hidden = !docked.length;
+  sec.classList.toggle('has-act', docked.length > 0);
+  document.body.classList.toggle('in-deep', !!view.deep);
+}
+
+/** A drawn icon, to stand where an emoji used to. */
+const glyph = name => `<i class="glyph-ic gi-${name}"></i>`;
+
 function renderTop() {
-  $('tBrand').textContent = 'Forecourt';
-  $('tWhere').textContent = S.pitch(G).name;
+  const resting = S.restingUntil(G);
+  const open = C.isOpen(G.clock) && !resting;
+  $('tTime').textContent = C.clockFace(G.clock);
+  $('tDate').textContent = resting ? `Shut · ${resting}d` : C.dateLine(G.clock).replace(/, \d{4}$/, '');
+  $('tClock').className = 'clock ' + (resting ? 'shut' : open ? 'open' : '');
   $('tCash').textContent = money(G.cash);
   $('tCash').style.color = G.cash < 0 ? 'var(--bad)' : '';
-  $('tClock').textContent = C.fullLine(G.clock);
-  const resting = S.restingUntil(G);
-  $('tClock').className = 'chip' + (resting ? ' bad' : C.isOpen(G.clock) ? ' good' : '');
-  if (resting) $('tClock').textContent = `${C.fullLine(G.clock)} · shut`;
-  $('tRep').textContent = `${G.rep.toFixed(1)}/100`;
-  $('tRep').className = 'chip ' + (G.rep >= 65 ? 'good' : G.rep < 35 ? 'bad' : 'ghost-chip');
-  const forSale = G.stock.filter(c => c.ask && !c.repairing).length;
-  $('tStock').textContent = `${G.stock.length} in stock · ${forSale} up`;
+  $('tRep').textContent = Math.round(G.rep);
+  $('tStock').textContent = `${G.stock.length}/${S.slots(G)} cars`;
 
   const waiting = G.leads.filter(l => !l.done).length;
   $('dPhone').classList.toggle('on', waiting > 0);
@@ -167,7 +214,7 @@ function renderPhone() {
     <p class="sub-line">People only ring while the gate is open and there is something
       up for sale with a price on it.</p>
     ${live.length ? live.map(l => leadRow(l)).join('') : `
-      <div class="empty"><div class="glyph">☎</div><b>Nobody has rung.</b>
+      <div class="empty"><div class="glyph">${glyph('phone')}</div><b>Nobody has rung.</b>
         <p>Put a car up with a sensible price on it, then let some time pass.</p></div>`}
     ${past.length ? `<div class="card-h" style="margin-top:16px">Earlier</div>
       ${past.map(l => leadRow(l, true)).join('')}` : ''}`;
@@ -258,7 +305,7 @@ function renderVehicles() {
     ${idle.length ? `<div class="card-h">Not up yet</div>${idle.map(carRow).join('')}` : ''}
 
     ${!G.stock.length && !G.incoming.length ? `
-      <div class="empty"><div class="glyph">🚗</div><b>Nothing on the pitch.</b>
+      <div class="empty"><div class="glyph">${glyph('car')}</div><b>Nothing on the pitch.</b>
         <p>An empty forecourt costs the same as a full one. Open the browser and find
           something worth having.</p>
         <button class="cta" id="toBrowser" style="max-width:260px;margin-inline:auto">
@@ -347,10 +394,10 @@ function carService(c) {
         </div>`).join('')
         : '<p class="hint-line" style="margin:0">Nothing found.</p>'}
       ${known.length ? (S.bays(G) === 0
-        ? `<button class="cta ghost-cta" id="fixAll">
+        ? `<button class="cta ghost-cta" id="fixAll" data-dock>
              <span class="cta-main">NO WORKSHOP HERE</span>
              <span class="cta-sub">${money(bill)} of work, and nowhere to do it</span></button>`
-        : `<button class="cta" id="fixAll" ${
+        : `<button class="cta" id="fixAll" data-dock ${
              G.stock.filter(x => x.repairing).length >= S.bays(G) ? 'disabled' : ''}>
              <span class="cta-main">PUT IT THROUGH THE BAY</span>
              <span class="cta-sub">${money(bill)} · ${
@@ -445,19 +492,19 @@ function carSale(c, est) {
         Market Sense — narrow it in Skills and you will stop guessing.</p>
     </div>
 
-    <div class="card">
+    <div class="card" data-dock>
       <div class="card-h">Asking price</div>
-      <div class="price-set">
+      <div class="price-set" style="margin:4px 0 2px">
         <input type="range" id="askRange" min="${Math.round(band.low * 0.6 / 25) * 25}"
                max="${Math.round(band.high * 1.25 / 25) * 25}" step="25" value="${start}">
         <div class="price-now" id="askNow">${money(start)}</div>
       </div>
       <div class="price-note" id="askNote"></div>
-      <button class="cta" id="doList"><span class="cta-main">${
+      <button class="cta" id="doList" style="margin-top:8px"><span class="cta-main">${
         c.ask ? 'CHANGE THE PRICE' : 'PUT IT UP FOR SALE'}</span>
         <span class="cta-sub">${c.photos ? 'With photographs' : 'No photographs — it will get fewer calls'}</span></button>
-      ${c.ask ? '<button class="ghost" id="doUnlist">Take it back off</button>' : ''}
     </div>
+    ${c.ask ? '<button class="ghost" id="doUnlist">Take it off sale</button>' : ''}
 
     ${c.clocked ? `<div class="card" style="background:${
         c.clockTold ? 'var(--go-soft)' : 'var(--bad-soft)'};border-color:transparent">
@@ -600,7 +647,7 @@ function renderArrival() {
         : 'Worse than the advert made out. That is the cost of not looking first.'}</p>
     </div>
 
-    <button class="cta" id="arrAccept">
+    <button class="cta" id="arrAccept" data-dock>
       <span class="cta-main">TAKE IT IN</span>
       <span class="cta-sub">Paperwork takes ${C.span(S.HANDOVER_HOURS)}</span></button>`;
 
@@ -642,18 +689,22 @@ function renderDeal() {
       <div class="face">${esc(lead.who[0])}</div>
       <div><b>${esc(lead.who)}</b><span>${esc(lead.type.name)} · here about the ${esc(carName(car))}</span></div>
     </div>
-    <div class="card" style="margin-top:12px">
-      <div class="kv"><span>Asking</span><b>${money(car.ask)}</b></div>
-      <div class="kv"><span>Stands you at</span><b>${money(cost)}</b></div>
-      ${lead.finance ? `<div class="kv"><span>On finance</span><b style="color:var(--accent)">you keep ${
-        Math.round(S.FINANCE_COMMISSION * 100)}%</b></div>` : ''}
+    <div class="figures" style="margin-top:10px">
+      <div><b>${money(car.ask)}</b><span>asking</span></div>
+      <div><b>${money(cost)}</b><span>stands you at</span></div>
+      ${lead.finance ? `<div><b style="color:var(--accent)">${
+        Math.round(S.FINANCE_COMMISSION * 100)}%</b><span>finance cut</span></div>` : ''}
     </div>
 
     ${px && !px.agreed ? `<div class="card">
       <div class="card-h">They have one to part-exchange</div>
-      <canvas class="car-art wide" data-art="px:${px.car.id}"></canvas>
-      <div class="car-name">${esc(carTitle(px.car))}</div>
-      <div class="car-spec">${esc(shortSpec(px.car))} · ${px.car.miles.toLocaleString()} mi</div>
+      <div class="px-row">
+        <canvas class="car-art" data-art="px:${px.car.id}"></canvas>
+        <div style="min-width:0">
+          <div class="car-name">${esc(carTitle(px.car))}</div>
+          <div class="car-spec">${esc(shortSpec(px.car))} · ${px.car.miles.toLocaleString()} mi</div>
+        </div>
+      </div>
       <p class="hint-line" style="margin:9px 0 0">They are hoping for about
         <b>${money(px.hopes)}</b>. You put it nearer <b>${money(S.estimate(G, px.car, 'trade').mid)}</b>.</p>
       <div class="price-set">
@@ -672,30 +723,31 @@ function renderDeal() {
 
     ${!lead.done && lead.objection ? (() => {
       const obj = S.OBJECTIONS.find(o => o.id === lead.objection);
-      return `<div class="card">
-        <div class="card-h">They have a point to make</div>
-        <p class="hint-line" style="margin:0 0 10px">What you say next is checked against the
-          car. Claiming something you cannot show costs more than saying nothing.</p>
+      return `<div class="answers" data-dock>
+        <div class="card-h" style="margin-bottom:8px">Your answer · checked against the car</div>
         ${obj.answers.map(a => `<button class="ghost" data-answer="${a.id}">
           ${esc(a.text)}${a.money ? `<b style="float:right;color:var(--bad)">−${
             (a.money * 100).toFixed(1)}%</b>` : ''}</button>`).join('')}
       </div>` })() : ''}
 
-    ${lead.done ? `<button class="cta dark" id="dealDone"><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : lead.objection ? '' : `
-      <div class="card">
-        <div class="price-set">
+    ${lead.done ? `<button class="cta dark" id="dealDone" data-dock><span class="cta-main">BACK TO THE ENQUIRIES</span></button>` : lead.objection ? '' : `
+      <div class="card" data-dock>
+        <div class="price-set" style="margin-top:0">
           <input type="range" id="dealRange" min="${Math.round(cost * 0.7 / 25) * 25}"
                  max="${Math.round((car.ask || cost * 1.4) * 1.15 / 25) * 25}" step="25" value="${start}">
           <div class="price-now" id="dealNow">${money(start)}</div>
         </div>
         <div class="price-note" id="dealNote"></div>
-        <button class="cta" id="dealSay"><span class="cta-main">SAY THAT</span></button>
-        <button class="ghost" id="dealTake">Take their ${money(lead.offer)}</button>
-        ${lead.spotted.length ? `<button class="ghost" id="dealTell">Mention the ${
+        <div class="row2" style="margin-top:8px">
+          <button class="ghost" id="dealTake" style="margin:0">Take ${money(lead.offer)}</button>
+          <button class="cta" id="dealSay" style="margin:0"><span class="cta-main">SAY THAT</span></button>
+        </div>
+        ${lead.spotted.length ? `<button class="ghost" id="dealTell" style="margin:8px 0 0">Mention the ${
           esc(FAULT_BY_ID[lead.spotted[0]].name.toLowerCase())} first</button>` : ''}
       </div>`}`;
 
   $('dealBack').onclick = () => { view.tab = 'phone'; back(); };
+  requestAnimationFrame(() => { const b = $('dealBody'); if (b) b.scrollTop = b.scrollHeight; });
   if ($('dealDone')) { $('dealDone').onclick = () => { view.tab = 'phone'; back(); }; paintAll(); return; }
 
   const note = () => {
@@ -779,12 +831,12 @@ function renderDeal() {
    ====================================================================== */
 
 const SITES = [
-  { id: 'carbay', name: 'CarBay', what: 'Vehicle marketplace', glyph: '🚗', gate: null },
-  { id: 'trade',  name: 'DealerConnect', what: 'Wholesale', glyph: '🤝', gate: 'secondLot' },
-  { id: 'pro',    name: 'ProShop', what: 'Equipment and fleet', glyph: '🛠', gate: 'proshop' },
-  { id: 'bank',   name: 'Online Banking', what: 'Floorplan and loans', glyph: '🏦', gate: null },
-  { id: 'estate', name: 'LandLot', what: 'Property', glyph: '🏢', gate: 'property' },
-  { id: 'news',   name: 'TradeWeek', what: 'What the market is doing', glyph: '📰', gate: null }
+  { id: 'carbay', name: 'CarBay', what: 'Vehicle marketplace', glyph: 'car', gate: null },
+  { id: 'trade',  name: 'DealerConnect', what: 'Wholesale', glyph: 'handshake', gate: 'secondLot' },
+  { id: 'pro',    name: 'ProShop', what: 'Equipment and fleet', glyph: 'wrench', gate: 'proshop' },
+  { id: 'bank',   name: 'Online Banking', what: 'Floorplan and loans', glyph: 'bank', gate: null },
+  { id: 'estate', name: 'LandLot', what: 'Property', glyph: 'house', gate: 'property' },
+  { id: 'news',   name: 'TradeWeek', what: 'What the market is doing', glyph: 'news', gate: null }
 ];
 
 function renderBrowser() {
@@ -801,7 +853,7 @@ function renderBrowser() {
       ${SITES.map(s => {
         const locked = s.gate && !K.can(G, s.gate);
         return `<button class="site ${locked ? 'locked' : ''}" data-site="${s.id}" ${locked ? 'disabled' : ''}>
-          <div class="glyph">${s.glyph}</div>
+          <div class="glyph">${glyph(s.glyph)}</div>
           <b>${s.name}</b><span>${locked ? 'Needs ' + K.gateNote(s.gate) : s.what}</span>
         </button>`;
       }).join('')}
@@ -972,13 +1024,14 @@ function renderListing() {
         <b style="font-size:14px;color:#0A7A46">Agreed at ${money(l.deal.price)}${
           l.deal.saved ? ` — ${money(l.deal.saved)} off the advert` : ''}.</b>
       </div>
-      <button class="cta" id="doPickup"><span class="cta-main">CHOOSE HOW TO GET IT HOME</span>
+      <button class="cta" id="doPickup" data-dock><span class="cta-main">CHOOSE HOW TO GET IT HOME</span>
         <span class="cta-sub">${l.city.km} km from here</span></button>`
       : l.dead ? `<div class="card" style="background:var(--bad-soft);border-color:transparent">
           <b style="font-size:14px;color:var(--bad)">They have stopped talking to you.</b></div>`
-      : `<button class="cta" id="doHaggle"><span class="cta-main">MAKE AN OFFER</span>
-           <span class="cta-sub">Asking ${money(l.ask)}</span></button>
-         <button class="ghost" id="doAccept">Pay the asking price · ${money(l.ask)}</button>`}
+      : `<div class="row2" data-dock>
+           <button class="ghost" id="doAccept" style="margin:0">Pay ${money(l.ask)}</button>
+           <button class="cta" id="doHaggle"><span class="cta-main">MAKE AN OFFER</span></button>
+         </div>`}
 
     ${view.talk.length ? `<div class="talk">${view.talk.map(t =>
       `<div class="said ${t.who}">${esc(t.text)}</div>`).join('')}</div>` : ''}`;
@@ -1291,7 +1344,7 @@ function renderSkills() {
         <div class="now">${esc(s.show(s.at(lv)))}</div>
         ${next ? `<div class="next">Next: ${esc(next)}</div>` : ''}
         ${un.map(u => `<div class="unlock ${u.got ? 'got' : ''}">
-          ${u.got ? '✓' : '🔒'} <b>Lv ${u.level}</b> · ${esc(u.what)}</div>`).join('')}
+          ${u.got ? '✓' : '<i class="mini-lock"></i>'} <b>Lv ${u.level}</b> · ${esc(u.what)}</div>`).join('')}
         ${maxed ? '<button class="ghost wide" disabled>Nothing more to learn</button>'
           : `<button class="ghost wide" data-train="${s.id}" ${G.cash >= cost ? '' : 'disabled'}>
               ${G.cash >= cost ? 'Train' : 'Not enough'} <b style="float:right">${money(cost)}</b></button>`}
@@ -1563,6 +1616,19 @@ function stepsCard(compact = false) {
   const left = S.firstStepsLeft(G);
   if (!left.length) return '';
   const done = S.FIRST_STEPS.length - left.length;
+  // On the screen a new player lands on, the next thing to do is one line,
+  // not a list of three: the list is on Profile for anyone who wants it.
+  if (compact) {
+    const st = left[0];
+    return `<button class="next-step" data-step="${st.tab}">
+      <div class="ns-n">
+        <span>Step ${done + 1} of ${S.FIRST_STEPS.length} · ${money(st.cash)}</span>
+        <b>${esc(st.text)}</b>
+        <div class="ns-bar"><i style="width:${(done / S.FIRST_STEPS.length * 100).toFixed(0)}%"></i></div>
+      </div>
+      <span class="ns-go">Go</span>
+    </button>`;
+  }
   const show = compact ? left.slice(0, 3) : S.FIRST_STEPS;
   return `<div class="card">
     <div class="card-h">Getting started <b>${done}/${S.FIRST_STEPS.length}</b></div>
@@ -1587,7 +1653,7 @@ function wireSteps() {
 
 function locked(title, why, need) {
   return `<div class="locked">
-    <div class="pad-lock">🔒</div>
+    <div class="pad-lock">${glyph('lock')}</div>
     <b>${esc(title)}</b>
     <p>${esc(why)}</p>
     <p style="color:var(--accent);font-weight:700">Needs ${esc(need)}</p>

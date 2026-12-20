@@ -101,7 +101,12 @@ const picked = await page.evaluate(() => {
     .sort((a, b) => (b.car.kit.length) - (a.car.kit.length))[0] || G.carbay[0];
   return G.carbay.indexOf(best);
 });
-await page.locator('[data-listing]').nth(picked).click();
+// open it directly: the list on screen is filtered, so its order is not
+// the order of G.carbay and an index would land on the wrong car
+await page.evaluate(i => {
+  const { G, view, go } = window.__game;
+  const l = G.carbay[i]; view.listingId = l.id; view.talk = []; go(null, 'listing');
+}, picked);
 await page.waitForTimeout(500);
 await page.click('#doResearch');
 await page.waitForTimeout(400);
