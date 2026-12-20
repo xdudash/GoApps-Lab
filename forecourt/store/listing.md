@@ -68,7 +68,7 @@ No energy timers. No crates. The clock runs in hours, and it is the only
 currency that matters.
 
 ## Keywords
-car dealer,dealership,tycoon,business sim,used cars,empire,story,management,garage,flip,haggle,franchise
+car dealer,dealership,tycoon,business sim,used cars,empire,management,garage,flip,haggle,franchise
 
 ## ASO notes
 
