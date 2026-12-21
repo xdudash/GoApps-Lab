@@ -67,3 +67,10 @@ in flight mode; say so if it comes up.
 - No advertising. Adding AdMob later is a decision about the product, not a gap.
 - English only.
 - The save lives on the device. Reinstalling the app starts a new game.
+
+## Status
+- 21 Dec 2026: version 1.0 (build 1) submitted for App Review with two consumables
+  (An Investor $1.99, A Big Investor $4.99). App Store Connect app id 6849904677.
+  No Ads and Dealer Pass exist as drafts for the version that turns adverts on.
+  China mainland excluded (games there need a licence). Privacy: Data Not Collected.
+- Uploading: `Forecourt-Release.command` (unsigned archive, signed at export).
