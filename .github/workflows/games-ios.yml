@@ -1,0 +1,43 @@
+# Builds every game's iOS project on a Mac whenever any of them changes, and
+# posts one line per game on the commit. Forecourt has its own workflow.
+name: games-ios
+on:
+  push:
+    branches: [main]
+    paths: ['*/ios/**', '!forecourt/**', '.github/workflows/games-ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build each project
+        run: |
+          set +e
+          : > report.md
+          for proj in */ios/*.xcodeproj; do
+            case "$proj" in forecourt/*) continue;; esac
+            dir=$(dirname "$proj"); name=$(basename "$proj" .xcodeproj)
+            (cd "$dir" && xcodebuild -project "$name.xcodeproj" -scheme "$name" \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -configuration Release CODE_SIGNING_ALLOWED=NO build > "$GITHUB_WORKSPACE/$name.log" 2>&1)
+            code=$?
+            if [ $code -eq 0 ]; then echo "- $dir: **ok**" >> report.md
+            else
+              echo "- $dir: **FAILED**" >> report.md
+              echo '```' >> report.md
+              grep -E "error:" "$GITHUB_WORKSPACE/$name.log" | sort -u | head -20 >> report.md
+              echo '```' >> report.md
+            fi
+          done
+          cat report.md
+      - name: Report
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo "games-ios"; echo; cat report.md; } > body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@body.md
