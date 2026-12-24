@@ -35,10 +35,26 @@ let g = null, raf = null, last = null, cancelCd = null, lastFrame = 0, lastEarne
 let heroStop = null;
 
 /* ---------------------------------------------------------- scoring */
+/**
+ * Metric to score. The straight line from floor to ceiling still sets the top
+ * of the scale, but a real attempt below the floor no longer scores zero: a
+ * first run that scores 0, and a best of 0, tells a new player the game is
+ * broken. Below the floor the score tails off from 80 towards 1, so every run
+ * still ranks against the last one. Only doing nothing at all (no distance, no
+ * hits) is still 0.
+ */
+function curveScore(metric, c) {
+  const t = (metric - c.floor) / (c.ceil - c.floor);
+  const higherIsBetter = c.ceil > c.floor;
+  if (higherIsBetter && metric <= 0) return 0;
+  if (t >= 0) return clamp(Math.round(80 + 920 * t), 0, 1000);
+  return Math.max(1, Math.round(80 * Math.exp(3 * t)));
+}
+
 function score(metric, accuracy, modeId) {
   const c = modeDef(modeId).curve || GAME.curve;
   if (!isFinite(metric)) return 0;
-  let s = clamp(Math.round(1000 * (metric - c.floor) / (c.ceil - c.floor)), 0, 1000);
+  let s = curveScore(metric, c);
   if (GAME.useAccuracy && accuracy != null) s = Math.round(s * (0.55 + 0.45 * clamp(accuracy, 0, 1)));
   return s;
 }

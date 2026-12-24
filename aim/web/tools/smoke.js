@@ -4,14 +4,14 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const OUT = path.join(__dirname, '..', '..', 'mockups', 'shots');
+const OUT = process.env.OUT || path.join(__dirname, '..', '..', 'mockups', 'shots');
 const BASE = process.env.BASE || 'http://127.0.0.1:8777/';
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+    viewport: { width: +(process.env.W || 390), height: +(process.env.H || 844) }, deviceScaleFactor: +(process.env.DPR || 2),
     hasTouch: true, isMobile: true
   });
   const page = await ctx.newPage();

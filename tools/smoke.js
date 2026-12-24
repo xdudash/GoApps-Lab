@@ -182,7 +182,7 @@ const BOTS = {
   }
 };
 
-(async () => {
+if (require.main !== module) { module.exports = { BOTS }; } else (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const results = [];
