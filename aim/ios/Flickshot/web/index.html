@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0D0E10">
+<title>Flickshot — Aim Trainer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== HOME ===================== -->
+  <section class="screen" data-screen="home">
+    <header class="topbar">
+      <div class="brand"><span class="mark" aria-hidden="true"></span><span class="wordmark">FLICKSHOT</span></div>
+      <div class="streak" id="homeStreak">0 day streak</div>
+    </header>
+    <div class="scroll">
+      <div class="rating-block">
+        <div class="label">RATING</div>
+        <div class="rating-row">
+          <div class="rating" id="homeRating">0</div>
+          <div class="rank-pill" id="homeRank">BRONZE</div>
+        </div>
+        <div class="muted small" id="homeNext">Play every mode to build a rating</div>
+      </div>
+
+      <div class="card">
+        <div class="label">COMPONENTS</div>
+        <canvas id="radar" width="320" height="260"></canvas>
+      </div>
+
+      <button class="card daily-card" id="dailyBtn">
+        <div class="daily-text">
+          <div class="label lime">DAILY CHALLENGE</div>
+          <div class="h3">Same run for everyone</div>
+          <div class="muted small" id="dailyStatus">One attempt</div>
+        </div>
+        <span class="btn-sm">PLAY</span>
+      </button>
+
+      <div class="duo">
+        <div class="card small-card">
+          <div class="label">LAST RUN</div>
+          <div class="big" id="homeLast">—</div>
+          <div class="small lime" id="homeLastSub">no runs yet</div>
+        </div>
+        <div class="card small-card">
+          <div class="label">THIS WEEK</div>
+          <div class="big" id="homeWeek">0</div>
+          <div class="small muted" id="homeWeekSub">runs</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MODES ===================== -->
+  <section class="screen" data-screen="modes">
+    <div class="scroll">
+      <h1 class="title">MODES</h1>
+      <p class="muted sub">Best score per component</p>
+      <div id="modeList" class="mode-list"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PRE-RUN ===================== -->
+  <section class="screen plain" data-screen="prerun">
+    <div class="center-col">
+      <div class="label" id="preKind">MODE</div>
+      <h1 class="title xl" id="preName">GRIDSHOT</h1>
+      <p class="muted sub center" id="preRules">—</p>
+      <div class="pre-stats">
+        <div><div class="label">BEST</div><div class="big" id="preBest">—</div></div>
+        <div><div class="label">LENGTH</div><div class="big" id="preLen">—</div></div>
+      </div>
+      <button class="btn primary wide" id="startBtn">START</button>
+      <button class="btn ghost wide" data-go="modes">BACK</button>
+    </div>
+  </section>
+
+  <!-- ===================== RUN ===================== -->
+  <section class="screen plain" data-screen="run">
+    <div class="hud">
+      <div class="hud-cell">
+        <div class="hud-val" id="hudTime">0:00</div>
+        <div class="hud-key" id="hudMode">GRIDSHOT</div>
+      </div>
+      <div class="hud-cell center">
+        <div class="hud-val" id="hudCombo">x0</div>
+        <div class="hud-key">COMBO</div>
+      </div>
+      <div class="hud-cell right">
+        <div class="hud-val lime" id="hudHits">0</div>
+        <div class="hud-key" id="hudHitsKey">HITS</div>
+      </div>
+    </div>
+    <div class="progress"><div class="progress-fill" id="hudProgress"></div></div>
+    <div class="stage-wrap"><canvas id="stage"></canvas></div>
+    <div class="run-foot">
+      <div class="muted small" id="runHint">Tap the lime targets</div>
+      <button class="btn ghost sm" id="quitBtn">QUIT</button>
+    </div>
+    <div class="countdown" id="countdown" hidden><span id="countdownNum">3</span></div>
+  </section>
+
+  <!-- ===================== RESULT ===================== -->
+  <section class="screen" data-screen="result">
+    <div class="scroll">
+      <div class="result-head">
+        <div class="label center" id="resMode">GRIDSHOT</div>
+        <div class="score" id="resScore">0</div>
+        <div class="center"><span class="rank-pill" id="resBadge">+0</span></div>
+      </div>
+      <div class="bars" id="resBars"></div>
+      <div class="card">
+        <div class="label">LAST 20 RUNS</div>
+        <canvas id="trend" width="320" height="120"></canvas>
+      </div>
+      <div class="duo gap">
+        <button class="btn primary" id="retryBtn">RETRY</button>
+        <button class="btn ghost" id="shareBtn">SHARE</button>
+      </div>
+      <button class="btn ghost wide" data-go="modes">ALL MODES</button>
+    </div>
+  </section>
+
+  <!-- ===================== STATS ===================== -->
+  <section class="screen" data-screen="stats">
+    <div class="scroll">
+      <h1 class="title">STATS</h1>
+      <div class="chips" id="statChips"></div>
+      <div class="card">
+        <div class="label">REACTION TIME</div>
+        <div class="big" id="statMedian">—</div>
+        <div class="small muted" id="statMedianSub">median</div>
+        <canvas id="hist" width="320" height="120"></canvas>
+      </div>
+      <div class="card">
+        <div class="label">SCORE TREND</div>
+        <canvas id="trend2" width="320" height="140"></canvas>
+        <div class="small lime" id="statDelta">—</div>
+      </div>
+      <div class="trio" id="statTotals"></div>
+      <button class="btn ghost wide" id="resetBtn">RESET ALL DATA</button>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="screen" data-screen="settings">
+    <div class="scroll">
+      <h1 class="title">SETTINGS</h1>
+      <label class="row-toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="row-toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <div class="card">
+        <div class="label">TARGET SIZE</div>
+        <input type="range" id="setSize" min="70" max="140" value="100">
+        <div class="small muted" id="setSizeVal">100%</div>
+      </div>
+      <p class="muted small">Flickshot measures reaction, travel, stability, switching and
+      discrimination. Every run is kept locally and contributes to your rating.</p>
+      <p class="muted small">GoApps Lab · web build</p>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-go="home"><i></i><span>Home</span></button>
+    <button data-go="modes"><i></i><span>Modes</span></button>
+    <button data-go="stats"><i></i><span>Stats</span></button>
+    <button data-go="settings"><i></i><span>More</span></button>
+  </nav>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
