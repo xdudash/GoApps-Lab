@@ -43,7 +43,12 @@ async function finish(page) {
     // the shown run: a frame mid-play, then its result
     await startRun(page);
     const bot = BOTS[game](page);
-    await sleep(game === 'spot' ? 900 : 1600);
+    if (game === 'trap') {
+      // the shot sells the game only with a clay in the air, about mid-flight
+      await page.waitForFunction(() => { const c = window.__game.g && window.__game.g.custom.clay;
+        return c && window.__game.g.custom.state === 'flight'; }, null, { timeout: 20000 }).catch(() => {});
+      await sleep(330);
+    } else await sleep({ spot: 900, weave: 5200 }[game] || 1600);
     await page.screenshot({ path: path.join(OUT, 'raw-2-run.png') });
     await bot; await finish(page);
     await page.screenshot({ path: path.join(OUT, 'raw-3-result.png') });

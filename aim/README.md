@@ -3,9 +3,9 @@
 A touch aim trainer for iOS. Not a game with levels — a trainer with a
 measurable personal curve, the way a running app measures pace.
 
-**Status:** web build playable · iOS port not started
-**Working title:** Flickshot (App Store availability not yet verified)
-**Bundle id (proposed):** `com.goappslab.flickshot`
+**Status:** store-ready — iOS build compiles, listing and screenshots in `store/` (see `REPORT.md`)
+**App Store name:** Flickshot: Aim Trainer
+**Bundle id:** `com.worldwork.flickshot`
 
 ## What the player does
 

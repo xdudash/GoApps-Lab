@@ -28,14 +28,15 @@ it is not finished.
 
 | Folder | Product | Status |
 |---|---|---|
-| [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Web build playable |
+| [`forecourt/`](forecourt/) | **Forecourt** — used-car dealer tycoon | 1.0 submitted to the App Store |
+| [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Store-ready: iOS builds, listing, screenshots |
 | [`trace/`](trace/) | **Trace** — follow the line without leaving it | Two modes, missions, statistics |
 | [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Two modes, missions, statistics |
 | [`pour/`](pour/) | **Pour** — fill to an exact volume | Two modes, missions, statistics |
-| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Two modes, missions, statistics |
-| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Two modes, missions, statistics |
+| [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Store-ready: iOS builds, listing, screenshots |
+| [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Store-ready: iOS builds, listing, screenshots |
 | [`flags/`](flags/) | **Flags** — flags and capitals against the clock | 5 modes, atlas, records, store assets |
-| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Two modes, missions, statistics |
+| [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Store-ready: iOS builds, listing, screenshots |
 
 ## Starting a new product
 
@@ -58,7 +59,7 @@ feedback and animated home motif.
 
 ## Advertising
 
-All seven ship with advertising switched off: `ADS_ENABLED` is `false` in each
+All eight arcade games ship with advertising switched off: `ADS_ENABLED` is `false` in each
 game's own `web/js/ads.js`. The placements, the per-game frequency cap, the
 rewarded flow, the consent gate and the remove-ads purchase remain written and
 are switched on by that one flag, with real unit ids in place of the test ones

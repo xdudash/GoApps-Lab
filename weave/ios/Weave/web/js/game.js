@@ -7,21 +7,27 @@ import { mulberry32 } from './rng.js';
 const ACC = '#FF4D8D';
 const LANES = 5;
 const STEP = 1000 / 120;
-const SPACING = 42;                       // metres between formations
+// Metres between formations. The screen shows about 46 m of road, so at 42 m
+// there was one row of traffic on screen at a time and the first car arrived
+// eleven seconds in: an empty road is not a driving game. At 19 m there are
+// always two or three rows in view and the first one is there in two seconds.
+const SPACING = 19;
 
 /** Pure: (seed, index) -> formation. No state, so web and Flutter can be
  *  compared value by value. */
 function formation(seed, index) {
   const r = mulberry32((seed ^ (index * 2654435761)) >>> 0);
   r(); r();
-  // The first two formations are empty: a run that can end before the player
-  // has moved is not a difficulty curve, it is a coin toss.
-  if (index < 2) return { lanes: [], offset: 0, speedDelta: 0, index };
+  // The first formation is empty and the next few hold a single car: the
+  // player gets a second to find the controls before the road fills up.
+  if (index < 1) return { lanes: [], offset: 0, speedDelta: 0, index };
   const difficulty = Math.min(1, index * SPACING / 4200);
-  const blocked = 1 + Math.floor(difficulty * 2.4 + r() * 0.6);
+  // Rows are closer now, so at most three of five lanes are ever blocked:
+  // there are always two ways through, and the skill is choosing early.
+  const blocked = index < 5 ? 1 : 1 + Math.floor(difficulty * 1.7 + r() * 0.75);
   const lanes = [];
   const pool = [0, 1, 2, 3, 4];
-  for (let i = 0; i < Math.min(blocked, LANES - 1); i++) {
+  for (let i = 0; i < Math.min(blocked, LANES - 2); i++) {
     lanes.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   }
   return { lanes, offset: (r() - 0.5) * 0.5, speedDelta: (r() - 0.5) * 0.3, index };
@@ -35,7 +41,7 @@ export const GAME = {
       tagline: "The traffic is the same for every player today. The ranking is who drove it better." },
     { id: 'rush', name: 'Rush',
       tagline: 'Starts at full speed and keeps climbing. Shorter runs, higher stakes.',
-      curve: { floor: 150, ceil: 2600 } }
+      curve: { floor: 100, ceil: 1800 } }
   ],
 
   missions: [
@@ -52,7 +58,7 @@ export const GAME = {
   rules: 'One finger. The traffic is the same for every player today — the ranking is who drove it better.',
   hint: 'Drag to steer',
   metricLabelShort: 'distance',
-  curve: { floor: 250, ceil: 3800 },
+  curve: { floor: 150, ceil: 2600 },
   useAccuracy: false,
 
   init(g) {
@@ -104,7 +110,7 @@ export const GAME = {
       const carLane = C.carX * LANES - 0.5;
       for (let i = C.cars.length - 1; i >= 0; i--) {
         const o = C.cars[i];
-        o.y -= o.speed * h * 8;
+        o.y -= o.speed * h * 4;            // slow drift: rows never close into a wall
         const rel = o.y - C.dist;                     // metres ahead of the player
         if (rel < -18) { C.cars.splice(i, 1); continue; }
         const laneDist = Math.abs((o.lane + o.off) - carLane);
@@ -221,14 +227,14 @@ export const GAME = {
       { v: `${((g.mode === 'rush' ? 9.6 : 7.4) + 6.2 * Math.min(1, (g.mode === 'rush' ? 0.55 : 0) + C.dist / (g.mode === 'rush' ? 2600 : 4200))).toFixed(1)}`, k: 'SPEED' }
     ];
   },
-  progress(g) { return Math.min(1, g.custom.dist / 3800); },
+  progress(g) { return Math.min(1, g.custom.dist / 2600); },
   done(g) { return !!g.custom.dead; },
   metric(g) { return g.custom.dist; },
   metricLabel(g) { return `${Math.round(g.custom.dist)} m · ${g.custom.near} near misses`; },
   breakdown(g) {
     const C = g.custom;
     return [
-      { name: 'Distance', value: `${Math.round(C.dist)} m`, frac: Math.min(1, C.dist / 3800) },
+      { name: 'Distance', value: `${Math.round(C.dist)} m`, frac: Math.min(1, C.dist / 2600) },
       { name: 'Near misses', value: String(C.near), frac: Math.min(1, C.near / 40) },
       { name: 'Top speed', value: `${(7.4 + 6.2 * Math.min(1, C.dist / 4200)).toFixed(1)} m/s`,
         frac: Math.min(1, C.dist / 4200) }

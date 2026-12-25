@@ -138,7 +138,7 @@ function home() {
   const st = Store.streak();
   $('streak').textContent = st === 1 ? '1 day streak' : `${st} day streak`;
   const l = Store.last();
-  $('lastScore').textContent = l ? l.score : '—';
+  $('lastScore').textContent = l ? (isFinite(l.metric) ? Math.round(l.metric) : l.score) : '—';
   $('weekRuns').textContent = Store.since(7 * 864e5).length;
   trend($('trendHome'), Store.runsIn(activeMode).slice(-20).map(x => x.score));
   const d = dailySeed(), done = Store.dailyResult(d.key);
@@ -244,7 +244,7 @@ function loop(ts) {
  *  buy your way up is worthless. */
 async function offerContinue() {
   stop();
-  if (!GAME.canContinue || g.daily || g.continued >= 1 || Ads.removed || !GAME.canContinue(g)) {
+  if (!Ads.enabled || !GAME.canContinue || g.daily || g.continued >= 1 || Ads.removed || !GAME.canContinue(g)) {
     end(); return;
   }
   const choice = await new Promise(resolve => {
