@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#140F33">
+<title>Surge — Gate Rush</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section class="screen tabbed" data-screen="home">
+    <header class="topbar">
+      <div class="brand">SURGE<i>!</i></div>
+      <div class="top-right">
+        <div class="coins" id="coinsHome"><i class="gem"></i><b>0</b></div>
+        <button class="icon-btn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.7 4.6-1.9-.3a7 7 0 0 1-.6 1.5l1.1 1.6a.9.9 0 0 1-.1 1.1l-1.2 1.2a.9.9 0 0 1-1.1.1l-1.6-1.1a7 7 0 0 1-1.5.6l-.3 1.9a.9.9 0 0 1-.9.7h-1.7a.9.9 0 0 1-.9-.7l-.3-1.9a7 7 0 0 1-1.5-.6l-1.6 1.1a.9.9 0 0 1-1.1-.1L4.3 18a.9.9 0 0 1-.1-1.1l1.1-1.6a7 7 0 0 1-.6-1.5l-1.9-.3a.9.9 0 0 1-.7-.9v-1.7c0-.4.3-.8.7-.9l1.9-.3c.1-.5.3-1 .6-1.5L4.2 6.6a.9.9 0 0 1 .1-1.1l1.2-1.2a.9.9 0 0 1 1.1-.1l1.6 1.1c.5-.3 1-.5 1.5-.6l.3-1.9c.1-.4.5-.7.9-.7h1.7c.4 0 .8.3.9.7l.3 1.9c.5.1 1 .3 1.5.6l1.6-1.1a.9.9 0 0 1 1.1.1l1.2 1.2c.3.3.4.8.1 1.1l-1.1 1.6c.3.5.5 1 .6 1.5l1.9.3c.4.1.7.5.7.9v1.7c0 .4-.3.8-.7.9Z"/></svg></button>
+      </div>
+    </header>
+    <div class="scroll">
+      <div class="battle-card">
+        <canvas class="hero-art" id="heroArt"></canvas>
+        <div class="bc-body">
+          <div class="bc-row"><span class="lvl" id="homeLevelNo">LEVEL 1</span><span class="stars" id="homeStars"></span></div>
+          <div class="bc-name" id="homeFort">—</div>
+          <button class="btn primary big" id="play">BATTLE</button>
+        </div>
+      </div>
+      <div class="sec-title">UPGRADES</div>
+      <div class="ups" id="ups"></div>
+      <button class="daily" id="daily">
+        <span class="d-badge" id="dailyBadge">DAILY</span>
+        <span class="d-text"><b>Daily Fort</b><small id="dailySub">Same fort for everyone today</small></span>
+        <span class="d-go">›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- LEVELS -->
+  <section class="screen tabbed" data-screen="levels">
+    <header class="topbar"><div class="h1">Levels</div><div class="coins" id="coinsLevels"><i class="gem"></i><b>0</b></div></header>
+    <div class="scroll" id="levelScroll"><div class="lgrid" id="levelGrid"></div></div>
+  </section>
+
+  <!-- SQUADS -->
+  <section class="screen tabbed" data-screen="shop">
+    <header class="topbar"><div class="h1">Squads</div><div class="coins" id="coinsShop"><i class="gem"></i><b>0</b></div></header>
+    <div class="scroll">
+      <p class="muted small">How your units look. Looks only: upgrades decide how they fight.</p>
+      <div class="skins" id="skinGrid"></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="screen tabbed" data-screen="stats">
+    <header class="topbar"><div class="h1">Stats</div></header>
+    <div class="scroll">
+      <div class="panel"><div class="k">LAST 20 BATTLES · UNITS SENT</div><canvas id="histChart"></canvas></div>
+      <div class="sgrid" id="statGrid"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" data-screen="settings">
+    <header class="topbar"><button class="icon-btn" data-go="home" aria-label="Back">‹</button><div class="h1">Settings</div><span style="width:40px"></span></header>
+    <div class="scroll">
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound"><i></i></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics"><i></i></label>
+      <button class="btn ghost" id="resetData">DELETE ALL DATA</button>
+      <a class="btn ghost" href="https://www.naoberuky.com/dev/privacy/surge.html" target="_blank" rel="noopener">PRIVACY POLICY</a>
+      <p class="muted small center">Surge — Gate Rush · GoApps Lab<br>Your progress is kept on this device only.</p>
+    </div>
+  </section>
+
+  <!-- BATTLE -->
+  <section class="screen run" data-screen="run">
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <div class="hud-row">
+        <button class="icon-btn small" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
+        <div class="fort-bar"><div class="fb-name" id="fortName">—</div><div class="fb-track"><i id="fortFill"></i><b id="fortNum">0</b></div></div>
+        <div class="count-chip"><svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10.5" r="8" fill="#FFC531" stroke="#C98F00" stroke-width="1.5"/><circle cx="7.2" cy="9" r="2" fill="#fff"/><circle cx="12.8" cy="9" r="2" fill="#fff"/><circle cx="7.4" cy="8.6" r="1" fill="#1B1640"/><circle cx="13" cy="8.6" r="1" fill="#1B1640"/></svg><b id="unitCount">0</b></div>
+      </div>
+      <div class="wall-row"><span>WALL</span><div class="pips" id="pips"></div></div>
+    </div>
+    <button class="champ" id="champBtn" aria-label="Launch champion"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="4"/><circle id="champRing" cx="20" cy="20" r="17" fill="none" stroke="#FFC531" stroke-width="4" stroke-linecap="round" stroke-dasharray="106.8" stroke-dashoffset="106.8" transform="rotate(-90 20 20)"/><path d="M11 25 9.5 14l6 4.5L20 11l4.5 7.5 6-4.5L29 25Z" fill="#FFC531"/></svg><span>CHAMPION</span></button>
+    <div class="tip" id="tip" hidden></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="hand" id="hand" hidden><svg viewBox="0 0 48 48" width="56" height="56"><path d="M19 6c1.7 0 3 1.3 3 3v13l1-.2V18c0-1.6 1.3-2.8 2.9-2.8s2.9 1.2 2.9 2.8v4.4l1-.1v-2.8c0-1.6 1.3-2.8 2.8-2.8 1.6 0 2.9 1.2 2.9 2.8v3.6l.8-.1c1.5 0 2.7 1.2 2.7 2.8V32c0 6-4.6 10-10.5 10h-2.2c-3.4 0-6.4-1.6-8.4-4.3l-6.4-8.8c-1-1.3-.7-3.1.6-4 1.2-.9 2.9-.7 3.9.4L16 28V9c0-1.7 1.3-3 3-3Z" fill="#fff" stroke="#140F33" stroke-width="2.2" stroke-linejoin="round"/></svg></div>
+    <div class="modal" id="pauseModal" hidden>
+      <div class="sheet">
+        <div class="h2">Paused</div>
+        <button class="btn primary" id="resume">RESUME</button>
+        <button class="btn ghost" id="restart">RESTART</button>
+        <button class="btn ghost" id="quit">LEAVE BATTLE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen result" data-screen="result">
+    <div class="scroll center">
+      <div class="r-kicker" id="rKicker">—</div>
+      <div class="r-title" id="rTitle">VICTORY</div>
+      <div class="r-stars" id="rStars"></div>
+      <div class="r-line" id="rLine">—</div>
+      <div class="r-grid">
+        <div><b id="rMade">0</b><span>units sent</span></div>
+        <div><b id="rPeak">0</b><span>biggest surge</span></div>
+        <div><b id="rKilled">0</b><span>enemies</span></div>
+        <div><b id="rTime">0s</b><span>time</span></div>
+      </div>
+      <div class="r-coins"><i class="gem"></i><b id="rCoins">+0</b></div>
+      <div class="r-hint" id="rHint"></div>
+      <button class="btn primary big" id="rNext">NEXT LEVEL</button>
+      <div class="row">
+        <button class="btn ghost" id="rRetry">RETRY</button>
+        <button class="btn ghost" id="rShare">SHARE</button>
+      </div>
+      <button class="btn ghost" id="rHome">HOME</button>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M12 3 4 8v5c0 4.5 3.3 7.6 8 8.5 4.7-.9 8-4 8-8.5V8Z" fill="currentColor"/></svg><span>Battle</span></button>
+    <button data-tab="levels"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/></svg><span>Levels</span></button>
+    <button data-tab="shop"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="8" fill="currentColor"/><circle cx="9" cy="10" r="1.8" fill="#140F33"/><circle cx="15" cy="10" r="1.8" fill="#140F33"/></svg><span>Squads</span></button>
+    <button data-tab="stats"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Stats</span></button>
+  </nav>
+
+  <div class="modal" id="confirmModal" hidden>
+    <div class="sheet">
+      <div class="h2">Delete all data?</div>
+      <p class="muted small">Levels, stars, coins, upgrades, squads and stats on this device are erased. This cannot be undone.</p>
+      <button class="btn danger" id="confirmYes">DELETE</button>
+      <button class="btn ghost" id="confirmNo">CANCEL</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

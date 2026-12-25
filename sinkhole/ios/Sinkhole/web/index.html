@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#FFF3E4">
+<title>Sinkhole — Swallow the Town</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================== HOME ============================== -->
+  <section class="screen" data-screen="home">
+    <header class="top">
+      <div class="logo"><span class="logo-dot"></span>SINKHOLE</div>
+      <div class="coins" id="homeCoins"><i class="coin"></i><span>0</span></div>
+    </header>
+    <div class="scroll">
+      <div class="hero-card">
+        <canvas id="homeArt"></canvas>
+        <div class="hero-tag" id="homeTier">Swallow the town</div>
+      </div>
+      <button class="big-btn primary" id="playLevel">
+        <span class="bb-k">CLEAN SWEEP</span>
+        <span class="bb-v" id="playLevelTxt">LEVEL 1</span>
+      </button>
+      <button class="big-btn violet" id="playRush">
+        <span class="bb-k">CITY RUSH</span>
+        <span class="bb-v">2 minutes · 7 holes</span>
+      </button>
+      <button class="daily" id="playDaily">
+        <div>
+          <div class="kicker">DAILY TOWN</div>
+          <div class="daily-t" id="dailyTitle">Same town for everyone</div>
+          <div class="daily-s" id="dailySub">One attempt today</div>
+        </div>
+        <span class="pill" id="dailyPill">PLAY</span>
+      </button>
+      <div class="duo">
+        <div class="card mini"><div class="kicker">STARS</div><div class="mini-v" id="homeStars">0</div></div>
+        <div class="card mini"><div class="kicker">STREAK</div><div class="mini-v" id="homeStreak">0</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== MAP =============================== -->
+  <section class="screen" data-screen="map">
+    <header class="top"><div class="title">Towns</div>
+      <div class="coins"><i class="coin"></i><span class="coinsTxt">0</span></div></header>
+    <div class="scroll" id="mapScroll"><div class="map" id="map"></div></div>
+  </section>
+
+  <!-- ============================== SHOP ============================== -->
+  <section class="screen" data-screen="shop">
+    <header class="top"><div class="title">Holes</div>
+      <div class="coins"><i class="coin"></i><span class="coinsTxt">0</span></div></header>
+    <div class="scroll">
+      <p class="note">Every look is earned with coins from towns, rushes and the daily. Nothing here costs money.</p>
+      <div class="skins" id="skins"></div>
+    </div>
+  </section>
+
+  <!-- ============================== STATS ============================= -->
+  <section class="screen" data-screen="stats">
+    <header class="top"><div class="title">Records</div></header>
+    <div class="scroll">
+      <div class="card"><div class="kicker">CITY RUSH — LAST 20 ROUNDS</div><canvas id="rushChart"></canvas></div>
+      <div class="card" id="statRush"></div>
+      <div class="card" id="statSolo"></div>
+      <div class="card" id="statAll"></div>
+    </div>
+  </section>
+
+  <!-- ============================ SETTINGS ============================ -->
+  <section class="screen" data-screen="settings">
+    <header class="top"><div class="title">Settings</div></header>
+    <div class="scroll">
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <button class="row-btn" id="howTo">How to play</button>
+      <button class="row-btn danger" id="resetData">Delete all data</button>
+      <p class="note">Sinkhole · GoApps Lab · World Work s.r.o.<br>
+        No account, no internet, no ads. Progress is kept on this device only.</p>
+    </div>
+  </section>
+
+  <!-- =============================== RUN ============================== -->
+  <section class="screen run" data-screen="run">
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <div class="hud-l">
+        <div class="timer" id="hudTime">2:00</div>
+        <div class="tier" id="hudTier">POTHOLE</div>
+      </div>
+      <div class="hud-c" id="hudCenter"></div>
+      <button class="pause" id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
+    </div>
+    <div class="board" id="hudBoard"></div>
+    <div class="pctbar" id="pctWrap"><div class="pct-fill" id="pctFill"></div>
+      <i class="pct-mark" style="left:70%"></i><i class="pct-mark" style="left:88%"></i><i class="pct-mark" style="left:99%"></i>
+      <span id="pctTxt">0%</span></div>
+    <div class="combo" id="combo"></div>
+    <div class="banner" id="banner"></div>
+    <div class="coach" id="coach" hidden><div class="hand"></div><div class="coach-t">Drag anywhere to move</div></div>
+    <div class="layer" id="pauseLayer" hidden>
+      <div class="sheet">
+        <div class="sheet-t">Paused</div>
+        <button class="big-btn primary" id="resumeBtn"><span class="bb-v">RESUME</span></button>
+        <button class="big-btn ghost" id="quitBtn"><span class="bb-v">LEAVE</span></button>
+      </div>
+    </div>
+    <div class="layer soft" id="deadLayer" hidden>
+      <div class="sheet"><div class="sheet-t" id="deadTitle">Swallowed!</div>
+        <div class="note" id="deadSub">Back in 3</div></div>
+    </div>
+  </section>
+
+  <!-- ============================= RESULT ============================= -->
+  <section class="screen" data-screen="result">
+    <div class="scroll center">
+      <div class="kicker" id="resKicker" style="margin-top:18px">LEVEL 1</div>
+      <div class="res-title" id="resTitle">Town cleaned</div>
+      <div class="stars" id="resStars"><i></i><i></i><i></i></div>
+      <div class="podium" id="podium"></div>
+      <div class="res-big" id="resBig">0%</div>
+      <div class="note" id="resSub"></div>
+      <div class="card left" id="resBoard"></div>
+      <div class="earn" id="resCoins"><i class="coin"></i><span>+0</span></div>
+      <button class="big-btn primary" id="resNext"><span class="bb-v">NEXT TOWN</span></button>
+      <div class="duo">
+        <button class="big-btn ghost" id="resRetry"><span class="bb-v">AGAIN</span></button>
+        <button class="big-btn ghost" id="resShare"><span class="bb-v">SHARE</span></button>
+      </div>
+      <button class="big-btn ghost" id="resHome"><span class="bb-v">HOME</span></button>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="on"><i class="ti ti-home"></i>Play</button>
+    <button data-tab="map"><i class="ti ti-map"></i>Towns</button>
+    <button data-tab="shop"><i class="ti ti-shop"></i>Holes</button>
+    <button data-tab="stats"><i class="ti ti-stats"></i>Records</button>
+    <button data-tab="settings"><i class="ti ti-set"></i>Settings</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

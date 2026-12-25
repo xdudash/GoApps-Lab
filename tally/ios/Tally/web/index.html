@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0A0B1E">
+<title>Tally — Count &amp; Crash</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section class="screen" data-screen="home">
+    <header class="top">
+      <div class="coins" id="homeCoins"><i class="coin"></i><span>0</span></div>
+      <button class="icon-btn" id="gear" aria-label="Settings"><i class="ic gear"></i></button>
+    </header>
+    <div class="scroll home">
+      <h1 class="logo">TALLY<span>count · crash · grow</span></h1>
+      <canvas class="home-art" id="homeArt"></canvas>
+      <div class="modes">
+        <button class="mode lv" id="playLevel">
+          <span class="mk">LEVELS</span><span class="mv" id="playLevelN">Level 1</span>
+          <span class="ms" id="playLevelS">Reach the finish line</span>
+        </button>
+        <button class="mode en" id="playEndless">
+          <span class="mk">ENDLESS</span><span class="mv" id="playEndlessBest">Best 0</span>
+          <span class="ms" id="playEndlessS">How far can you count?</span>
+        </button>
+      </div>
+      <button class="daily" id="dailyBtn">
+        <span class="dk">DAILY TRACK</span>
+        <span class="dv" id="dailyTitle">Same track for everyone today</span>
+        <span class="ds" id="dailySub">Score the most points</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- LEVELS -->
+  <section class="screen" data-screen="levels">
+    <header class="top"><div class="h1">Levels</div><div class="coins" id="lvStars"><i class="star-i"></i><span>0</span></div></header>
+    <div class="scroll"><div class="lv-grid" id="lvGrid"></div><p class="fine" style="margin-top:16px">Every level after ten is built from its number, so it is the same track for every player. There is no last level.</p></div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="screen" data-screen="shop">
+    <header class="top"><div class="h1">Snakes</div><div class="coins" id="shopCoins"><i class="coin"></i><span>0</span></div></header>
+    <div class="scroll">
+      <p class="lede">Coins come from finished levels, endless runs and the daily track.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="screen" data-screen="stats">
+    <header class="top"><div class="h1">Stats</div></header>
+    <div class="scroll">
+      <div class="hero2">
+        <div><b id="stBest">0</b><span>endless best</span></div>
+        <div><b id="stDist">0</b><span>farthest, m</span></div>
+      </div>
+      <div class="card"><div class="k">LAST 20 ENDLESS RUNS · SCORE</div><canvas id="stChart"></canvas></div>
+      <div class="card" id="stRows"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" data-screen="settings">
+    <header class="top">
+      <button class="icon-btn" data-go="home" aria-label="Back"><i class="ic back"></i></button>
+      <div class="h1">Settings</div><div style="width:42px"></div>
+    </header>
+    <div class="scroll">
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <button class="btn ghost" id="resetBtn">Delete all data</button>
+      <a class="btn ghost" href="https://www.naoberuky.com/dev/privacy/tally.html" target="_blank" rel="noopener">Privacy policy</a>
+      <p class="fine">Tally keeps your progress on this device only. No account, no internet, no tracking.<br>GoApps Lab · World Work, s.r.o.</p>
+    </div>
+  </section>
+
+  <!-- RUN -->
+  <section class="screen" data-screen="run">
+    <div class="hud">
+      <button class="icon-btn sm" id="runBack" aria-label="Leave run"><i class="ic back"></i></button>
+      <div class="hud-mid">
+        <div class="hud-k" id="hudK">LEVEL 1</div>
+        <div class="bar" id="hudBarWrap"><i id="hudBar"></i></div>
+        <div class="hud-v" id="hudDist" hidden>0 m</div>
+      </div>
+      <div class="hud-score"><b id="hudScore">0</b><span>points</span></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="ready" id="ready"><div class="hand"></div><div class="ready-t" id="readyT">Drag to steer</div></div>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <div class="res-card">
+        <div class="res-k" id="resK">LEVEL 1</div>
+        <div class="res-t" id="resT">Finished!</div>
+        <div class="res-stars" id="resStars"><i></i><i></i><i></i></div>
+        <div class="res-row">
+          <div><b id="resA">0</b><span id="resAk">points</span></div>
+          <div><b id="resB">0</b><span id="resBk">balls left</span></div>
+          <div><b id="resC">+0</b><span>coins</span></div>
+        </div>
+        <div class="res-note" id="resNote"></div>
+        <button class="btn primary" id="resMain">Next level</button>
+        <div class="row2">
+          <button class="btn ghost" id="resRetry">Retry</button>
+          <button class="btn ghost" id="resHome">Home</button>
+          <button class="btn ghost" id="resShare" hidden>Share</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-go="home"><i class="ic t-play"></i><span>Play</span></button>
+    <button data-go="levels"><i class="ic t-lv"></i><span>Levels</span></button>
+    <button data-go="shop"><i class="ic t-shop"></i><span>Snakes</span></button>
+    <button data-go="stats"><i class="ic t-stats"></i><span>Stats</span></button>
+  </nav>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

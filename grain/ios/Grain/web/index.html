@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#3F3150">
+<title>Grain — Sand Picture Puzzle</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="top" id="top">
+    <div class="brand" id="brand">Grain</div>
+    <div class="top-mid" id="topMid"></div>
+    <div class="purse"><i class="shell"></i><span data-coins>0</span></div>
+    <button class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  </header>
+
+  <main class="views">
+    <!-- HOME -->
+    <section class="view" data-view="home">
+      <div class="home">
+        <canvas id="homeArt" class="home-art"></canvas>
+        <div class="home-cap"><span id="homePic">Sunset Sea</span><small id="homeSub">Picture 1</small></div>
+        <button class="btn primary" id="playBtn">Play picture <b id="playN">1</b></button>
+        <button class="daily" id="dailyBtn">
+          <span class="sun"></span>
+          <span class="daily-t"><b id="dailyTitle">Daily dune</b><small id="dailySub">The same picture for everyone today</small></span>
+          <span class="pill" id="dailyPill">+50</span>
+        </button>
+        <p class="lede">Tap a bucket. Sand of its colour pours from the bottom of the picture as it passes beneath.</p>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="view" data-view="gallery">
+      <div class="scroll">
+        <h2 class="h">Gallery</h2>
+        <p class="sub" id="galSub">Every picture you empty is kept here.</p>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="view" data-view="shop">
+      <div class="scroll">
+        <h2 class="h">Market</h2>
+        <div class="tabs2" id="shopTabs"><button data-tab="buckets" class="on">Buckets</button><button data-tab="frames">Frames</button></div>
+        <div class="goods" id="goods"></div>
+        <p class="sub center">Shells come from emptying pictures and the daily dune.</p>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="view" data-view="journal">
+      <div class="scroll">
+        <h2 class="h">Journal</h2>
+        <div class="hero2"><div><small>Pictures emptied</small><b id="jPics">0</b></div><div><small>Grains poured</small><b id="jGrains">0</b></div></div>
+        <div class="lines" id="jLines"></div>
+        <div class="card"><div class="card-h">Grains poured per picture</div><canvas id="jChart" height="140"></canvas></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" data-view="settings">
+      <div class="scroll">
+        <h2 class="h">Settings</h2>
+        <label class="opt"><span>Sound</span><input type="checkbox" id="setSound"><i class="tg"></i></label>
+        <label class="opt"><span>Haptics</span><input type="checkbox" id="setHaptics"><i class="tg"></i></label>
+        <button class="btn quiet" id="howBtn">How to play</button>
+        <a class="btn quiet" href="https://www.naoberuky.com/dev/privacy/grain.html" target="_blank" rel="noopener">Privacy policy</a>
+        <button class="btn quiet warn" id="resetBtn">Delete all data</button>
+        <p class="sub center">Grain 1.0 · GoApps Lab<br>Your progress stays on this device. No account, no tracking.</p>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section class="view" data-view="play">
+      <div class="stage"><canvas id="board"></canvas></div>
+      <div class="tools">
+        <button class="tool" id="homeBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="7" y="6" width="3.4" height="12" rx="1.2"/><rect x="13.6" y="6" width="3.4" height="12" rx="1.2"/></svg></button>
+        <button class="tool wide" id="hintBtn"><span>Hint</span><em>25</em></button>
+        <button class="tool wide" id="spareBtn"><span>Extra spot</span><em>60</em></button>
+        <button class="tool" id="restartBtn" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="home" class="on"><i class="ic ic-play"></i>Play</button>
+    <button data-tab="gallery"><i class="ic ic-gal"></i>Gallery</button>
+    <button data-tab="shop"><i class="ic ic-shop"></i>Market</button>
+    <button data-tab="journal"><i class="ic ic-jour"></i>Journal</button>
+  </nav>
+</div>
+<div class="veil" id="veil" hidden><div class="card-sheet" id="sheet"></div></div>
+<div class="note" id="toast" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -37,6 +37,16 @@ it is not finished.
 | [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Store-ready: iOS builds, listing, screenshots |
 | [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Store-ready: iOS builds, listing, screenshots |
 | [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Store-ready: iOS builds, listing, screenshots |
+| [`tumble/`](tumble/) | **Tumble** — marbles off a belt into matching jars | Store-ready: listing, screenshots, iOS project |
+| [`grain/`](grain/) | **Grain** — drain falling sand to empty a picture | Store-ready: listing, screenshots, iOS project |
+| [`bastion/`](bastion/) | **Keepfall** — turn-based toy castle siege against an AI | Store-ready: listing, screenshots, iOS project |
+| [`sinkhole/`](sinkhole/) | **Sinkhole** — a hole that swallows the town | Store-ready: listing, screenshots, iOS project |
+| [`claim/`](claim/) | **Claim** — loop back home to claim land from rivals | Store-ready: listing, screenshots, iOS project |
+| [`spiral/`](spiral/) | **Spiral** — turn the tower, drop through the rings | Store-ready: listing, screenshots, iOS project |
+| [`rally/`](rally/) | **Rally** — grow the biggest crowd in the city | Store-ready: listing, screenshots, iOS project |
+| [`surge/`](surge/) | **Surge** — fire through multiplier gates at a fort | Store-ready: listing, screenshots, iOS project |
+| [`glaze/`](glaze/) | **Glaze** — one-swipe slide puzzle that paints tiles | Store-ready: listing, screenshots, iOS project |
+| [`tally/`](tally/) | **Tally** — number snake that pays its way through blocks | Store-ready: listing, screenshots, iOS project |
 
 ## Starting a new product
 

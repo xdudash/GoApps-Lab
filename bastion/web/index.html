@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F4E4C1">
+<title>Keepfall — Toy Castle Siege</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================== HOME ============================== -->
+  <section class="screen" data-screen="home">
+    <header class="top">
+      <div class="logo">Keepfall</div>
+      <div class="coins"><i class="coin"></i><span class="coinsTxt">0</span></div>
+    </header>
+    <div class="scroll">
+      <div class="diorama"><canvas id="homeArt"></canvas></div>
+      <button class="toy-btn red" id="playCampaign">
+        <span class="tb-k" id="campK">CAMPAIGN · BATTLE 1</span>
+        <span class="tb-v" id="campV">Baron Bramble</span>
+      </button>
+      <button class="scroll-card" id="playDaily">
+        <div><div class="kicker">DAILY SIEGE</div>
+          <div class="sc-t" id="dailyT">Topple today’s keep</div>
+          <div class="sc-s" id="dailyS">Same castle and wind for everyone</div></div>
+        <span class="seal" id="dailySeal">GO</span>
+      </button>
+      <div class="duo">
+        <div class="panel mini"><div class="kicker">STARS</div><div class="mini-v" id="homeStars">0</div></div>
+        <div class="panel mini"><div class="kicker">KEEPS TOPPLED</div><div class="mini-v" id="homeWins">0</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== MAP =============================== -->
+  <section class="screen" data-screen="map">
+    <header class="top"><div class="title">The Realm</div>
+      <div class="coins"><i class="coin"></i><span class="coinsTxt">0</span></div></header>
+    <div class="scroll"><div class="realm" id="realm"></div></div>
+  </section>
+
+  <!-- ============================= ARMORY ============================= -->
+  <section class="screen" data-screen="armory">
+    <header class="top"><div class="title">Armory</div>
+      <div class="coins"><i class="coin"></i><span class="coinsTxt">0</span></div></header>
+    <div class="seg" id="armSeg"><button data-seg="units" class="on">Squad</button><button data-seg="banners">Banners</button></div>
+    <div class="scroll">
+      <p class="note">Recruit with coins won in battle. Nothing here costs money.</p>
+      <div id="armList"></div>
+    </div>
+  </section>
+
+  <!-- ============================== STATS ============================= -->
+  <section class="screen" data-screen="stats">
+    <header class="top"><div class="title">Chronicle</div></header>
+    <div class="scroll">
+      <div class="panel"><div class="kicker">LAST 20 BATTLES</div><canvas id="histChart"></canvas></div>
+      <div class="panel" id="statA"></div>
+      <div class="panel" id="statB"></div>
+    </div>
+  </section>
+
+  <!-- ============================ SETTINGS ============================ -->
+  <section class="screen" data-screen="settings">
+    <header class="top"><div class="title">Settings</div></header>
+    <div class="scroll">
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <button class="row-btn" id="howTo">How to play</button>
+      <button class="row-btn danger" id="resetData">Delete all data</button>
+      <p class="note">Keepfall · GoApps Lab · World Work s.r.o.<br>No account, no internet, no ads. Progress stays on this device.</p>
+    </div>
+  </section>
+
+  <!-- ============================== DRAFT ============================= -->
+  <section class="screen" data-screen="draft">
+    <header class="top"><button class="back" id="draftBack" aria-label="Back"></button><div class="title sm" id="draftTitle">Battle 1</div><div style="width:40px"></div></header>
+    <div class="scroll">
+      <div class="panel foe">
+        <canvas id="foeArt"></canvas>
+        <div class="foe-info">
+          <div class="kicker">YOUR OPPONENT</div>
+          <div class="foe-n" id="foeName">Baron Bramble</div>
+          <div class="foe-s" id="foeSub">Keep 6 · Wind calm</div>
+          <div class="foe-u" id="foeUnits"></div>
+        </div>
+      </div>
+      <div class="kicker" style="margin:14px 4px 8px">PICK YOUR SQUAD — THREE</div>
+      <div class="draft" id="draftList"></div>
+      <div class="note" id="draftNote"></div>
+      <button class="toy-btn red" id="draftGo"><span class="tb-v">TO BATTLE</span></button>
+    </div>
+  </section>
+
+  <!-- ============================== BATTLE ============================ -->
+  <section class="screen battle" data-screen="battle">
+    <div class="bhud">
+      <div class="side l"><div class="sn" id="hudMeName">You</div><div class="hp"><i id="hpMe"></i></div><div class="hpn" id="hpMeN">10</div></div>
+      <div class="mid"><div class="wind" id="wind"><i id="windArrow"></i><span id="windTxt">calm</span></div><div class="rnd" id="rnd">Round 1</div></div>
+      <div class="side r"><div class="sn" id="hudFoeName">Foe</div><div class="hp"><i id="hpFoe"></i></div><div class="hpn" id="hpFoeN">6</div></div>
+    </div>
+    <div class="stage" id="stage"><canvas id="cv"></canvas>
+      <div class="tbanner" id="tbanner"></div>
+      <div class="coach" id="coach" hidden><div class="hand"></div><div class="coach-t">Pull back · let go</div></div>
+      <button class="pause" id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
+    </div>
+    <div class="tray" id="tray"></div>
+    <div class="layer" id="pauseLayer" hidden><div class="sheet"><div class="sheet-t">Paused</div>
+      <button class="toy-btn red" id="resumeBtn"><span class="tb-v">RESUME</span></button>
+      <button class="toy-btn paper" id="quitBtn"><span class="tb-v">RETREAT</span></button></div></div>
+  </section>
+
+  <!-- ============================== RESULT ============================ -->
+  <section class="screen" data-screen="result">
+    <div class="scroll center">
+      <div class="ribbon" id="resRibbon">VICTORY</div>
+      <div class="res-sub" id="resSub">Baron Bramble’s keep has fallen</div>
+      <div class="stars" id="resStars"><i></i><i></i><i></i></div>
+      <div class="panel left" id="resRows"></div>
+      <div class="earn"><i class="coin"></i><span id="resCoins">+0</span></div>
+      <button class="toy-btn red" id="resNext"><span class="tb-v">NEXT BATTLE</span></button>
+      <div class="duo"><button class="toy-btn paper" id="resRetry"><span class="tb-v">AGAIN</span></button>
+        <button class="toy-btn paper" id="resShare"><span class="tb-v">SHARE</span></button></div>
+      <button class="toy-btn paper" id="resHome"><span class="tb-v">HOME</span></button>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="on"><i class="ti ti-home"></i>Play</button>
+    <button data-tab="map"><i class="ti ti-map"></i>Realm</button>
+    <button data-tab="armory"><i class="ti ti-arm"></i>Armory</button>
+    <button data-tab="stats"><i class="ti ti-stats"></i>Chronicle</button>
+    <button data-tab="settings"><i class="ti ti-set"></i>Settings</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

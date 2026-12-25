@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2A1D33">
+<title>Glaze — Slide &amp; Paint</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <section class="screen" data-screen="home">
+    <header class="top">
+      <div class="coins" id="homeCoins"><i class="coin"></i><span>0</span></div>
+      <button class="icon-btn" id="gear" aria-label="Settings"><i class="gear"></i></button>
+    </header>
+    <div class="scroll home-scroll">
+      <div class="wordmark"><span>G</span><span>l</span><span>a</span><span>z</span><span>e</span></div>
+      <div class="tagline">slide · glaze · fire</div>
+      <canvas class="home-art" id="homeArt"></canvas>
+      <button class="btn primary big" id="playBtn"><span class="btn-k" id="playRoom">Bisque Studio</span><span id="playLabel">Level 1</span></button>
+      <button class="daily" id="dailyBtn">
+        <div class="daily-tile" id="dailyTile"></div>
+        <div class="daily-text">
+          <div class="k">DAILY BOARD</div>
+          <div class="v" id="dailyTitle">Same board for everyone</div>
+          <div class="s" id="dailySub">Par —</div>
+        </div>
+        <div class="daily-go">›</div>
+      </button>
+      <div class="home-strip">
+        <div><b id="hsStars">0</b><span>stars</span></div>
+        <div><b id="hsPerfect">0</b><span>perfect</span></div>
+        <div><b id="hsStreak">0</b><span>day streak</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="screen" data-screen="map">
+    <header class="top">
+      <div class="h1">Studio map</div>
+      <div class="coins" id="mapStars"><i class="star-i"></i><span>0</span></div>
+    </header>
+    <div class="scroll" id="mapScroll"><div id="mapList"></div></div>
+  </section>
+
+  <!-- SHOP -->
+  <section class="screen" data-screen="shop">
+    <header class="top">
+      <div class="h1">Glazes</div>
+      <div class="coins" id="shopCoins"><i class="coin"></i><span>0</span></div>
+    </header>
+    <div class="scroll">
+      <p class="lede">Coins come from fired boards. A glaze colours your bead and every tile it touches.</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="screen" data-screen="stats">
+    <header class="top"><div class="h1">Your studio</div></header>
+    <div class="scroll">
+      <div class="stat-hero">
+        <div><b id="stBoards">0</b><span>boards fired</span></div>
+        <div><b id="stTiles">0</b><span>tiles glazed</span></div>
+      </div>
+      <div class="card">
+        <div class="k">LAST 20 BOARDS · MOVES OVER PAR</div>
+        <canvas id="stChart"></canvas>
+        <div class="s muted" id="stChartNote"></div>
+      </div>
+      <div class="card" id="stRows"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" data-screen="settings">
+    <header class="top">
+      <button class="icon-btn" data-go="home" aria-label="Back"><i class="back"></i></button>
+      <div class="h1">Settings</div><div style="width:40px"></div>
+    </header>
+    <div class="scroll">
+      <label class="toggle"><span>Sound</span><input type="checkbox" id="setSound" checked></label>
+      <label class="toggle"><span>Haptics</span><input type="checkbox" id="setHaptics" checked></label>
+      <button class="btn ghost" id="resetBtn">Delete all data</button>
+      <a class="btn ghost link" href="https://www.naoberuky.com/dev/privacy/glaze.html" target="_blank" rel="noopener">Privacy policy</a>
+      <p class="fine">Glaze keeps your progress on this device only. No account, no internet, no tracking.<br>GoApps Lab · World Work, s.r.o.</p>
+    </div>
+  </section>
+
+  <!-- PLAY -->
+  <section class="screen" data-screen="play">
+    <header class="play-top">
+      <button class="icon-btn" id="playBack" aria-label="Back"><i class="back"></i></button>
+      <div class="play-title">
+        <div class="pt-k" id="ptRoom">Bisque Studio</div>
+        <div class="pt-v" id="ptLevel">Level 1</div>
+      </div>
+      <div class="coins sm" id="playCoins"><i class="coin"></i><span>0</span></div>
+    </header>
+    <div class="play-meta">
+      <div class="moves"><b id="pmMoves">0</b><span id="pmPar">par 3</span></div>
+      <div class="stars-live" id="pmStars"><i></i><i></i><i></i></div>
+      <div class="fillbar"><i id="pmFill"></i></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+    <footer class="play-foot">
+      <button class="tool" id="undoBtn"><i class="undo"></i><span>Undo</span></button>
+      <button class="tool" id="hintBtn"><i class="bulb"></i><span id="hintLabel">Hint · 20</span></button>
+      <button class="tool" id="restartBtn"><i class="redo"></i><span>Restart</span></button>
+    </footer>
+
+    <div class="done" id="done" hidden>
+      <div class="done-card">
+        <div class="done-k" id="doneK">LEVEL 1</div>
+        <div class="done-t" id="doneT">Fired!</div>
+        <div class="done-m" id="doneM">Ripple mosaic</div>
+        <div class="done-stars" id="doneStars"><i></i><i></i><i></i></div>
+        <div class="done-row">
+          <div><b id="doneMoves">0</b><span>moves</span></div>
+          <div><b id="donePar">0</b><span>par</span></div>
+          <div><b id="doneCoins">+0</b><span>coins</span></div>
+        </div>
+        <div class="done-note" id="doneNote"></div>
+        <button class="btn primary" id="nextBtn">Next board</button>
+        <div class="row2">
+          <button class="btn ghost" id="replayBtn">Replay</button>
+          <button class="btn ghost" id="doneMap">Map</button>
+          <button class="btn ghost" id="shareBtn" hidden>Share</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-go="home"><i class="t-home"></i><span>Play</span></button>
+    <button data-go="map"><i class="t-map"></i><span>Map</span></button>
+    <button data-go="shop"><i class="t-shop"></i><span>Glazes</span></button>
+    <button data-go="stats"><i class="t-stats"></i><span>Stats</span></button>
+  </nav>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -9,8 +9,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     /// Matches the page background, so the gap during the first paint and the
     /// area behind a rubber-band scroll are the same colour as the app.
-    private let backdrop = UIColor(red: 0x06 / 255.0, green: 0x12 / 255.0,
-                                   blue: 0x1E / 255.0, alpha: 1)
+    /// The launch screen's colour (Assets → LaunchBackground), so the hand-over
+    /// from launch screen to page shows no flash of another colour.
+    private let backdrop = UIColor(named: "LaunchBackground")
+        ?? UIColor(red: 0x06 / 255.0, green: 0x12 / 255.0, blue: 0x1E / 255.0, alpha: 1)
 
     override func loadView() {
         let config = WKWebViewConfiguration()
