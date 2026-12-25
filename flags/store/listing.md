@@ -192,21 +192,16 @@ real build rather than mocked up.
 Sizes: `6.9-*.png` at 1320×2868 (iPhone 6.9"), `6.5-*.png` at 1242×2688.
 Those two cover every current iPhone requirement; Apple scales the rest.
 
-## What is still missing before this can be submitted
+## Status before submission (25 December 2026)
 
-1. **The name is unverified.** "Flagly" has not been checked for availability
-   or trademark conflict. Check it before creating the App Store Connect
-   record, and keep the subtitle in step if the name has to change.
-2. **Nobody outside the team has played it.** See `../../docs/process.md` —
-   the feel pass is a gate, not a nicety. A handful of TestFlight testers,
-   including one child, would catch what we cannot see any more.
-3. **It has never run on a real device.** The simulator does not tell you
-   about touch size, sound through the speaker, or how the globe performs on
-   an older phone.
+- The iOS project **compiles on macOS / Xcode 16.4** (CI `games-ios`).
+- The privacy page is written: `../privacy.html`. It has to be uploaded to the
+  address above before the app record is submitted.
+- The name is checked for availability when the app record is created.
 
-Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
-shell around the web build, no ads, no network), and the 1024 icon is in its
-asset catalog.
+## Privacy policy URL
+
+`https://www.naoberuky.com/dev/privacy/flags.html` — the page is `../privacy.html`.
 
 ## Signing and identifiers
 

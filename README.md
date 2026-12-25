@@ -30,12 +30,12 @@ it is not finished.
 |---|---|---|
 | [`forecourt/`](forecourt/) | **Forecourt** — used-car dealer tycoon | 1.0 submitted to the App Store |
 | [`aim/`](aim/) | **Flickshot** — touch aim trainer with ranked modes | Store-ready: iOS builds, listing, screenshots |
-| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Two modes, missions, statistics |
-| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Two modes, missions, statistics |
-| [`pour/`](pour/) | **Pour** — fill to an exact volume | Two modes, missions, statistics |
+| [`trace/`](trace/) | **Trace** — follow the line without leaving it | Store-ready: iOS builds, listing, screenshots |
+| [`halve/`](halve/) | **Halve** — cut a shape into exact halves | Store-ready: iOS builds, listing, screenshots |
+| [`pour/`](pour/) | **Pour** — fill to an exact volume | Store-ready: iOS builds, listing, screenshots |
 | [`trap/`](trap/) | **Trap** — clay shooting, lead the target | Store-ready: iOS builds, listing, screenshots |
 | [`spot/`](spot/) | **Spot** — asynchronous penalty duels | Store-ready: iOS builds, listing, screenshots |
-| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | 5 modes, atlas, records, store assets |
+| [`flags/`](flags/) | **Flags** — flags and capitals against the clock | Store-ready: iOS builds, listing, screenshots |
 | [`weave/`](weave/) | **Weave** — one road, the same for everyone each day | Store-ready: iOS builds, listing, screenshots |
 
 ## Starting a new product

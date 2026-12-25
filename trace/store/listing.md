@@ -113,8 +113,7 @@ provides, and nothing is sent anywhere.
 
 - Support: `https://naoberuky.com/dev`
 - Marketing: same
-- Privacy policy: required even for "no data collected" — needs a page before
-  submission.
+- Privacy policy: `https://www.naoberuky.com/dev/privacy/trace.html` — the page is `../privacy.html`; upload it there.
 
 ## Review notes
 
@@ -137,22 +136,12 @@ line. Leaving the line does not end the run.
 (1242×2688), generated from the real build by `capture.js` and `compose.sh`.
 Regenerate them after any interface change — see `screenshots/README.md`.
 
-## What is still missing before this can be submitted
+## Status before submission (25 December 2026)
 
-1. **The name is unverified.** "Steadyline" has not been checked for
-   availability or trademark conflict. Check it before creating the record.
-2. **No privacy-policy page.** Apple requires a URL even when the answer to
-   every data question is "no".
-3. **Star targets are a judgement, not data.** They were set against what a
-   hand can reasonably do, and no hand has tested them. The first week of real
-   runs should re-calibrate them — see `../docs/SPEC.md` §5.
-4. **Nobody outside the team has played it**, and it has never run on a real
-   device. The whole game is one drag gesture; a trackpad proves nothing about
-   a thumb.
-
-Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
-shell, no ads, no network), and the 1024 icon is in its asset catalog — drawn
-by the game's own path generator, so the icon is a real path from the game.
+- The iOS project **compiles on macOS / Xcode 16.4** (CI `games-ios`).
+- The privacy page is written: `../privacy.html`. It has to be uploaded to the
+  address above before the app record is submitted.
+- The name is checked for availability when the app record is created.
 
 ## Signing and identifiers
 

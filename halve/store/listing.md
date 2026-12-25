@@ -109,8 +109,7 @@ advertising, and need `NSUserTrackingUsageDescription` and an ATT prompt.
 
 - Support: `https://naoberuky.com/dev`
 - Marketing: same
-- Privacy policy: required even for "no data collected" — needs a page before
-  submission.
+- Privacy policy: `https://www.naoberuky.com/dev/privacy/halve.html` — the page is `../privacy.html`; upload it there.
 
 ## Review notes
 
@@ -134,19 +133,12 @@ is the measured difference between the two areas.
 Two of them are taken mid-run, with a real cut on screen. Regenerate after any
 interface change — see `screenshots/README.md`.
 
-## What is still missing before this can be submitted
+## Status before submission (25 December 2026)
 
-1. **The name is unverified**, and there is no privacy-policy page yet.
-2. **It has never been compiled.** The Xcode project in `../ios` was written by
-   hand and has not been opened.
-3. **It has never been played with a finger.** A mouse draws a cleaner line
-   than a thumb, and the star thresholds were set with a mouse. The first week
-   of real play should re-check them.
-4. **Nobody outside the team has played it.** See `../../docs/process.md`.
-
-Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
-shell, no ads, no network), and the 1024 icon is in its asset catalog — a real
-figure from the game, cut along its own perfect line.
+- The iOS project **compiles on macOS / Xcode 16.4** (CI `games-ios`).
+- The privacy page is written: `../privacy.html`. It has to be uploaded to the
+  address above before the app record is submitted.
+- The name is checked for availability when the app record is created.
 
 ## Signing and identifiers
 

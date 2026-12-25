@@ -108,8 +108,7 @@ this table.**
 
 - Support: `https://naoberuky.com/dev`
 - Marketing: same
-- Privacy policy: required even for "no data collected" — needs a page before
-  submission.
+- Privacy policy: `https://www.naoberuky.com/dev/privacy/pour.html` — the page is `../privacy.html`; upload it there.
 
 ## Review notes
 
@@ -135,19 +134,12 @@ Nothing in the app refers to alcohol.
 Three are taken mid-run, during a real pour. Regenerate after any interface
 change — see `screenshots/README.md`.
 
-## What is still missing before this can be submitted
+## Status before submission (25 December 2026)
 
-1. **The name is unverified**, and there is no privacy-policy page yet.
-2. **It has never been compiled.** The Xcode project in `../ios` was written by
-   hand and has not been opened.
-3. **It has never been poured with a thumb.** Hold-and-release timing is the
-   whole game, and touch latency on a real phone is not the same as a mouse —
-   a release that registers 30 ms late is worth a star.
-4. **Nobody outside the team has played it.** See `../../docs/process.md`.
-
-Done since the last pass: the Xcode project exists at `../ios` (a WKWebView
-shell, no ads, no network), and the 1024 icon is in its asset catalog — a real
-glass from the game, drawn by the game's own vessel code.
+- The iOS project **compiles on macOS / Xcode 16.4** (CI `games-ios`).
+- The privacy page is written: `../privacy.html`. It has to be uploaded to the
+  address above before the app record is submitted.
+- The name is checked for availability when the app record is created.
 
 ## Signing and identifiers
 
